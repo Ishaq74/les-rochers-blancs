@@ -18,7 +18,13 @@
     "db:pull": "drizzle-kit pull",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file=.env scripts/seed.ts",
-    "seed:admin": "tsx --env-file=.env scripts/create-admin.ts"
+    "seed:admin": "tsx --env-file=.env scripts/create-admin.ts",
+    "test": "node --env-file=.env ./node_modules/vitest/vitest.mjs run",
+    "test:watch": "node --env-file=.env ./node_modules/vitest/vitest.mjs",
+    "test:unit": "node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/unit",
+    "test:integration": "node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/integration",
+    "i18n:check": "tsx scripts/check-i18n.ts",
+    "typecheck": "astro check"
   },
   "dependencies": {
     "@astrojs/node": "^10.0.6",
@@ -49,7 +55,8 @@
     "drizzle-kit": "^0.31.10",
     "tailwindcss": "^4.2.2",
     "tsx": "^4.21.0",
-    "typescript": "5.7.3"
+    "typescript": "5.7.3",
+    "vitest": "^4.1.12"
   },
   "pnpm": {
     "overrides": {
