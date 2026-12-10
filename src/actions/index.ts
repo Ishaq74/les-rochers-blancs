@@ -4,7 +4,7 @@ import { db } from '@/db';
 import { eq, desc, asc, and, or, sql, count, ilike, inArray } from 'drizzle-orm';
 import * as schema from '@/db/schema';
 import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
-import { invalidateSettingsCache } from '@/lib/settings';
+import { freshness } from '@/lib/freshness';
 import { LOCALES } from '@/lib/i18n';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
@@ -205,7 +205,7 @@ export const server = {
           updatedAt: new Date(),
         },
       }).returning({ id: schema.cmsContent.id });
-      invalidateSettingsCache();
+      freshness.declareChange('cms');
       return row.id;
     },
   }),
@@ -215,7 +215,7 @@ export const server = {
     handler: async (input, ctx) => {
       adminGuard(ctx);
       await db.delete(schema.cmsContent).where(eq(schema.cmsContent.id, input.id));
-      invalidateSettingsCache();
+      freshness.declareChange('cms');
       return { success: true };
     },
   }),
@@ -251,7 +251,7 @@ export const server = {
             })
           )
         );
-        invalidateSettingsCache();
+        freshness.declareChange('cms');
         return { success: true };
       },
     }),
@@ -1609,7 +1609,7 @@ export const server = {
           updatedAt: new Date(),
         },
       }).returning({ id: schema.siteSettings.id });
-      invalidateSettingsCache();
+      freshness.declareChange('site');
       return { id: row.id };
     },
   }),
@@ -1642,7 +1642,7 @@ export const server = {
           updatedAt: new Date(),
         },
       }).returning({ id: schema.themeSettings.id });
-      invalidateSettingsCache();
+      freshness.declareChange('theme');
       return { id: row.id };
     },
   }),
@@ -1805,7 +1805,7 @@ export const server = {
           },
         });
       }
-      invalidateSettingsCache();
+      freshness.declareChange('sections');
       return { success: true };
     },
   }),
