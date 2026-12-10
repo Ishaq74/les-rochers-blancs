@@ -8,7 +8,7 @@ import winterImage from '@/assets/season-winter.jpg';
 import { db } from '@/db';
 import { openings as openingsTable, openingTranslations } from '@/db/schema';
 import { eq, asc, desc } from 'drizzle-orm';
-import { cms } from '@/lib/settings';
+import { localizedRead } from '@/lib/localized-read';
 
 interface Props {
   lang: Locale;
@@ -142,10 +142,10 @@ if (useFallback) {
 }
 
 const [sectionTitle, openLabel, closedLabel, openingLabel] = await Promise.all([
-  cms('openings', 'title', lang, 'openings.title'),
-  cms('openings', 'statusOpen', lang, 'openings.statusOpen'),
-  cms('openings', 'statusClosed', lang, 'openings.statusClosed'),
-  cms('openings', 'openingLabel', lang, 'openings.openingLabel'),
+  localizedRead.sectionText('openings', 'title', lang, 'openings.title'),
+  localizedRead.sectionText('openings', 'statusOpen', lang, 'openings.statusOpen'),
+  localizedRead.sectionText('openings', 'statusClosed', lang, 'openings.statusClosed'),
+  localizedRead.sectionText('openings', 'openingLabel', lang, 'openings.openingLabel'),
 ]);
 ---
 

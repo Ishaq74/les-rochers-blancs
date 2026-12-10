@@ -1,0 +1,69 @@
+import fs from "node:fs";
+import path from "node:path";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createLocalizedRead } from "@/lib/localized-read";
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is required for integration tests");
+
+const adminUrl = new URL(url);
+adminUrl.pathname = "/postgres";
+adminUrl.search = "";
+const dbName = `lrbc_read_${Date.now()}`;
+const testUrl = new URL(url);
+testUrl.pathname = `/${dbName}`;
+testUrl.search = "";
+
+const admin = postgres(adminUrl.toString(), { max: 1 });
+let client: ReturnType<typeof postgres>;
+let read: ReturnType<typeof createLocalizedRead>;
+
+beforeAll(async () => {
+  await admin.unsafe(`CREATE DATABASE "${dbName}"`);
+  client = postgres(testUrl.toString(), { max: 1 });
+
+  const root = path.resolve(process.cwd(), "drizzle");
+  for (const file of fs.readdirSync(root).filter((f) => f.endsWith(".sql")).sort()) {
+    const content = fs.readFileSync(path.join(root, file), "utf8");
+    for (const statement of content.split(/-->\s*statement-breakpoint/)) {
+      if (statement.trim()) await client.unsafe(statement);
+    }
+  }
+
+  await client`INSERT INTO blog_posts (slug, is_published, published_at)
+    VALUES ('with-en', true, now()), ('fr-only', true, now())`;
+  const [withEn] = await client`SELECT id FROM blog_posts WHERE slug = 'with-en'`;
+  const [frOnly] = await client`SELECT id FROM blog_posts WHERE slug = 'fr-only'`;
+  await client`INSERT INTO blog_post_translations (post_id, locale, title)
+    VALUES (${withEn.id}, 'fr', 'Bonjour'), (${withEn.id}, 'en', 'Hello'), (${frOnly.id}, 'fr', 'Autre')`;
+
+  read = createLocalizedRead(drizzle(client) as never);
+});
+
+afterAll(async () => {
+  await client?.end();
+  await admin.unsafe(`DROP DATABASE IF EXISTS "${dbName}"`);
+  await admin.end();
+});
+
+describe("localized read model", () => {
+  it("uses the requested locale and falls back to the default", async () => {
+    const result = await read.listPublishedPosts({ locale: "en", page: 1, limit: 10 });
+    const titles = result.items.map((item) => item.title).sort();
+    expect(titles).toEqual(["Autre", "Hello"]);
+  });
+
+  it("treats LIKE wildcards as literal characters", async () => {
+    const result = await read.listPublishedPosts({ locale: "fr", page: 1, limit: 10, search: "%" });
+    expect(result.items).toHaveLength(0);
+  });
+
+  it("counts one view per public read", async () => {
+    await read.getPublishedPostBySlug("with-en", "en");
+    await read.getPublishedPostBySlug("with-en", "en");
+    const [post] = await client`SELECT views_count FROM blog_posts WHERE slug = 'with-en'`;
+    expect(post.views_count).toBe(2);
+  });
+});

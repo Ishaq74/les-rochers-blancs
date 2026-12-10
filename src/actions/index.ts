@@ -8,6 +8,7 @@ import { freshness } from '@/lib/freshness';
 import { intake } from '@/lib/intake-policy';
 import { MODERATION_STATES, moderation } from '@/lib/moderation';
 import { LOCALES } from '@/lib/i18n';
+import { escapeLikePattern, localizedRead, paginate } from '@/lib/localized-read';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
 // =====================================================
@@ -25,10 +26,6 @@ const paginationInput = {
   limit: z.number().int().min(1).max(100).default(20),
 };
 
-function paginate(page: number, limit: number) {
-  return { offset: (page - 1) * limit, limit };
-}
-
 const localeField = z.enum(LOCALES);
 
 const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
@@ -42,10 +39,6 @@ const ALLOWED_UPLOAD_TYPES = new Set([
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_MEDIA_FOLDERS = ['general', 'rooms', 'restaurant', 'blog', 'partners'] as const;
 const mediaFolderField = z.enum(ALLOWED_MEDIA_FOLDERS);
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[%_\\]/g, '\\$&');
-}
 
 const FILE_EXTENSION_BY_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -571,12 +564,7 @@ export const server = {
   listServices: defineAction({
     handler: async (_input, ctx) => {
       adminGuard(ctx);
-      const rows = await db.select().from(schema.services).orderBy(asc(schema.services.sortOrder));
-      const translations = await db.select().from(schema.serviceTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.serviceId === r.id),
-      }));
+      return localizedRead.listServices();
     },
   }),
 
@@ -1662,47 +1650,20 @@ export const server = {
   getPublicBlogPosts: defineAction({
     input: z.object({ locale: localeField, ...paginationInput }),
     handler: async (input) => {
-      const { offset, limit } = paginate(input.page, input.limit);
-      const rows = await db.select().from(schema.blogPosts)
-        .where(eq(schema.blogPosts.isPublished, true))
-        .orderBy(desc(schema.blogPosts.publishedAt))
-        .limit(limit).offset(offset);
-      const translations = await db.select().from(schema.blogPostTranslations)
-        .where(eq(schema.blogPostTranslations.locale, input.locale));
-      const [total] = await db.select({ value: count() }).from(schema.blogPosts).where(eq(schema.blogPosts.isPublished, true));
-      return {
-        items: rows.map(r => {
-          const trans = translations.find(t => t.postId === r.id);
-          return { ...r, title: trans?.title ?? '', excerpt: trans?.excerpt ?? '', content: trans?.content ?? '' };
-        }),
-        total: total.value,
+      return localizedRead.listPublishedPosts({
+        locale: input.locale,
         page: input.page,
-        totalPages: Math.ceil(total.value / input.limit),
-      };
+        limit: input.limit,
+      });
     },
   }),
 
   getPublicBlogPost: defineAction({
     input: z.object({ slug: z.string(), locale: localeField }),
     handler: async (input) => {
-      const [post] = await db.select().from(schema.blogPosts)
-        .where(and(eq(schema.blogPosts.slug, input.slug), eq(schema.blogPosts.isPublished, true)));
+      const post = await localizedRead.getPublishedPostBySlug(input.slug, input.locale);
       if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
-
-      // Increment view count
-      await db.update(schema.blogPosts).set({ viewsCount: sql`${schema.blogPosts.viewsCount} + 1` }).where(eq(schema.blogPosts.id, post.id));
-
-      const [trans] = await db.select().from(schema.blogPostTranslations)
-        .where(and(eq(schema.blogPostTranslations.postId, post.id), eq(schema.blogPostTranslations.locale, input.locale)));
-
-      return {
-        ...post,
-        title: trans?.title ?? '',
-        excerpt: trans?.excerpt ?? '',
-        content: trans?.content ?? '',
-        metaTitle: trans?.metaTitle ?? trans?.title ?? '',
-        metaDescription: trans?.metaDescription ?? trans?.excerpt ?? '',
-      };
+      return post;
     },
   }),
 

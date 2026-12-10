@@ -8,7 +8,8 @@ import { format } from 'date-fns';
 import { getDateFnsLocale } from '@/lib/i18n';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/starwind/tabs';
 import { Icon } from 'astro-icon/components';
-import { cms, getSetting } from '@/lib/settings';
+import { getSetting } from '@/lib/settings';
+import { localizedRead } from '@/lib/localized-read';
 
 interface Props {
   lang: Locale;
@@ -154,21 +155,21 @@ const [
   brandName, heroSubtitle,
   contactAddress, contactPhone, contactEmail,
 ] = await Promise.all([
-  cms('menuSection', 'title', lang, 'menuSection.title'),
-  cms('menuSection', 'subtitle', lang, 'menuSection.subtitle'),
-  cms('menuSection', 'vegetarian', lang, 'menuSection.vegetarian'),
-  cms('menuSection', 'glutenFree', lang, 'menuSection.glutenFree'),
-  cms('menuSection', 'chefSignature', lang, 'menuSection.chefSignature'),
-  cms('menuSection', 'active', lang, 'menuSection.active'),
-  cms('menuSection', 'inactive', lang, 'menuSection.inactive'),
-  cms('menuSection', 'allYear', lang, 'menuSection.allYear'),
-  cms('menuSection', 'menuPrice', lang, 'menuSection.menuPrice'),
-  cms('menuSection', 'person', lang, 'menuSection.person'),
-  cms('menuSection', 'printThisMenu', lang, 'menuSection.printThisMenu'),
-  cms('menuSection', 'comingSoon', lang, 'menuSection.comingSoon'),
-  cms('menuSection', 'availableFrom', lang, 'menuSection.availableFrom'),
+  localizedRead.sectionText('menuSection', 'title', lang, 'menuSection.title'),
+  localizedRead.sectionText('menuSection', 'subtitle', lang, 'menuSection.subtitle'),
+  localizedRead.sectionText('menuSection', 'vegetarian', lang, 'menuSection.vegetarian'),
+  localizedRead.sectionText('menuSection', 'glutenFree', lang, 'menuSection.glutenFree'),
+  localizedRead.sectionText('menuSection', 'chefSignature', lang, 'menuSection.chefSignature'),
+  localizedRead.sectionText('menuSection', 'active', lang, 'menuSection.active'),
+  localizedRead.sectionText('menuSection', 'inactive', lang, 'menuSection.inactive'),
+  localizedRead.sectionText('menuSection', 'allYear', lang, 'menuSection.allYear'),
+  localizedRead.sectionText('menuSection', 'menuPrice', lang, 'menuSection.menuPrice'),
+  localizedRead.sectionText('menuSection', 'person', lang, 'menuSection.person'),
+  localizedRead.sectionText('menuSection', 'printThisMenu', lang, 'menuSection.printThisMenu'),
+  localizedRead.sectionText('menuSection', 'comingSoon', lang, 'menuSection.comingSoon'),
+  localizedRead.sectionText('menuSection', 'availableFrom', lang, 'menuSection.availableFrom'),
   getSetting('brand_name', 'footer.brandName', lang),
-  cms('hero', 'subtitle', lang, 'hero.subtitle'),
+  localizedRead.sectionText('hero', 'subtitle', lang, 'hero.subtitle'),
   getSetting('address', 'contact.addressValue', lang),
   getSetting('phone', 'contact.phoneValue', lang),
   getSetting('email', 'contact.emailValue', lang),

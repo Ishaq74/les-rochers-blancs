@@ -1,7 +1,8 @@
 ---
 import { Icon } from 'astro-icon/components';
 import type { Locale } from '@/lib/i18n';
-import { cms, getSetting } from '@/lib/settings';
+import { getSetting } from '@/lib/settings';
+import { localizedRead } from '@/lib/localized-read';
 
 interface Props {
   lang: Locale;
@@ -11,8 +12,8 @@ const { lang } = Astro.props;
 
 // CMS-driven content with i18n fallback
 const [accessTitle, accessSubtitle] = await Promise.all([
-  cms('access', 'title', lang),
-  cms('access', 'subtitle', lang),
+  localizedRead.sectionText('access', 'title', lang),
+  localizedRead.sectionText('access', 'subtitle', lang),
 ]);
 
 const accessItemDefs = [
@@ -24,14 +25,14 @@ const accessItemDefs = [
 const accessItems = await Promise.all(
   accessItemDefs.map(async (item) => ({
     icon: item.icon,
-    title: await cms('access', `${item.key}.title`, lang, `access.${item.key}.title`),
-    description: await cms('access', `${item.key}.description`, lang, `access.${item.key}.description`),
+    title: await localizedRead.sectionText('access', `${item.key}.title`, lang, `access.${item.key}.title`),
+    description: await localizedRead.sectionText('access', `${item.key}.description`, lang, `access.${item.key}.description`),
   }))
 );
 
 // Map URL from site settings
 const mapQuery = await getSetting('map_query', '', lang) || 'Les%20Rochers%20Blancs%20Semnoz';
-const mapLabel = await cms('access', 'gps.title', lang, 'access.gps.title');
+const mapLabel = await localizedRead.sectionText('access', 'gps.title', lang, 'access.gps.title');
 ---
 
 <section id="access" class="relative overflow-hidden section-padding bg-primary text-primary-foreground">
