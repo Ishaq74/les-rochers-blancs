@@ -629,3 +629,14 @@ export const restaurantPricingTranslations = pgTable('restaurant_pricing_transla
   }).onDelete('cascade'),
   uniqueIndex('rest_pricing_trans_unique').on(table.itemId, table.locale),
 ]);
+
+// =====================================================
+// INTAKE RATE LIMITS
+// One counter per scope and identity, shared across instances.
+// =====================================================
+
+export const rateLimitCounters = pgTable('rate_limit_counters', {
+  key: text('key').primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+});

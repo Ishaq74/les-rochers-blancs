@@ -5,6 +5,7 @@ import { eq, desc, asc, and, or, sql, count, ilike, inArray } from 'drizzle-orm'
 import * as schema from '@/db/schema';
 import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
 import { freshness } from '@/lib/freshness';
+import { intake } from '@/lib/intake-policy';
 import { LOCALES } from '@/lib/i18n';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
@@ -145,7 +146,7 @@ export const server = {
       _honey: z.string().max(0).default(''), // honeypot
     }),
     handler: async (input) => {
-      if (input._honey) throw new ActionError({ code: 'BAD_REQUEST', message: 'Bot detected' });
+      if (intake.isHoneypot(input._honey)) throw new ActionError({ code: 'BAD_REQUEST', message: 'Bot detected' });
       const [msg] = await db.insert(schema.contactMessages).values({
         name: input.name,
         email: input.email,
