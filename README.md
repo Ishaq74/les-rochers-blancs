@@ -54,7 +54,7 @@ cp .env.example .env
 # 2. Définir les secrets obligatoires dans .env :
 #    DATABASE_URL=postgresql://user:pass@db-host:5432/dbname?sslmode=require
 #    BETTER_AUTH_SECRET=<chaîne_aléatoire_32_car>
-#    APP_DOMAIN=votre-domaine.fr   # sans https://
+#    SITE_URL=https://votre-domaine.fr   # origine publique unique
 
 # 3. Construire et démarrer les conteneurs
 docker compose up -d --build
@@ -83,7 +83,7 @@ docker compose --profile local-db up -d --build migrate app proxy
 
 L'image Docker est séparée en deux cibles: une image `runtime` minimale pour l'application SSR Astro, et une image `migrate` dédiée aux scripts Drizzle/seed. L'application n'embarque donc plus l'outillage de migration dans son conteneur de prod.
 
-En Docker, `BETTER_AUTH_URL` est dérivé automatiquement en `https://${APP_DOMAIN}` pour éviter une dérive entre le domaine public du proxy et le domaine de confiance de l'auth.
+En Docker, l'authentification, la CSP, le sitemap, les canonical et Caddy dérivent tous de `SITE_URL`. Une origine absente ou invalide fait échouer le démarrage.
 
 `BETTER_AUTH_SECRET` doit faire au moins 32 caractères. Côté auth, l'inscription publique par email/mot de passe est désactivée et le bootstrap admin exige désormais un mot de passe d'au moins 12 caractères.
 
@@ -99,9 +99,8 @@ Quand `UPLOADS_DIR` est défini, le serveur ne retombe plus silencieusement sur 
 | --- | --- | --- |
 | `DATABASE_URL` | ✅ | URL PostgreSQL complète — ex. `postgresql://user:pass@host:5432/db` |
 | `BETTER_AUTH_SECRET` | ✅ | Secret de session (≥ 32 caractères aléatoires) |
-| `BETTER_AUTH_URL` | ✅ hors Docker | URL publique de l'application (ex. `https://lesrochersblancs.fr`) |
-| `APP_DOMAIN` | Docker | Domaine public utilisé par Caddy pour le reverse proxy et TLS, sans `https://` |
-| `SITE_URL` | — | Override pour les canonical/OG ; défaut = `https://lesrochersblancs.fr` |
+| `SITE_URL` | ✅ | Origine publique unique : auth, CSP, sitemap, canonical et Caddy (ex. `https://lesrochersblancs.fr`) |
+| `BETTER_AUTH_URL` | — | Alias déprécié, lu uniquement si `SITE_URL` est absent |
 | `POSTGRES_PASSWORD` | Profil `local-db` | Mot de passe de la PostgreSQL embarquée optionnelle |
 | `DB_WAIT_MAX_ATTEMPTS` | — | Nombre maximal de tentatives avant échec du service `migrate` |
 | `DB_WAIT_DELAY_MS` | — | Délai entre deux tentatives de connexion DB au démarrage |
@@ -159,7 +158,7 @@ Utilisé par le `HEALTHCHECK` Docker et docker-compose `depends_on`.
 
 - **CSRF** : vérification Origin/Referer sur toutes les mutations
 - **Rate limiting** : 10 tentatives / 15 min sur le login ; 5 soumissions / 60 min sur le formulaire de contact
-- **CSP** : Content-Security-Policy stricte (pas de CDN externe)
+- **CSP** : Content-Security-Policy stricte, dérivée de `SITE_URL` (pas de CDN externe)
 - **HSTS** : max-age 2 ans avec `includeSubDomains; preload`
 - **Auth guards** : toutes les actions admin vérifient `adminGuard(ctx)`
 - **SQL** : Drizzle ORM paramétré, `escapeLikePattern()` sur les recherches LIKE

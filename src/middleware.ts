@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { middleware } from 'astro:i18n';
 import { auth } from '@/auth';
+import { getDeploymentConfig } from '@/lib/deployment-config';
 
 // ---- Rate limiter (in-memory, per-IP) ----
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -74,6 +75,8 @@ function hasSessionCookie(request: Request): boolean {
   return Boolean(request.headers.get('cookie'));
 }
 
+const deployment = getDeploymentConfig();
+
 const i18nMiddleware = middleware({
   fallbackType: 'rewrite',
   prefixDefaultLocale: true,
@@ -88,7 +91,7 @@ function setSecurityHeaders(response: Response): Response {
   response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   response.headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src 'self' ws:; frame-src https://www.youtube-nocookie.com https://www.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    `default-src 'self' ${deployment.publicOrigin}; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src 'self' ${deployment.publicOrigin} ws:; frame-src https://www.youtube-nocookie.com https://www.google.com; frame-ancestors 'none'; base-uri 'self' ${deployment.publicOrigin}; form-action 'self' ${deployment.publicOrigin}`,
   );
   return response;
 }

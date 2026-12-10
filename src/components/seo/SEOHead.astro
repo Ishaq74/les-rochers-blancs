@@ -1,5 +1,6 @@
 ---
 import { LOCALES, type Locale } from '@/lib/i18n';
+import { getDeploymentConfig } from '@/lib/deployment-config';
 
 interface Props {
   title: string;
@@ -27,7 +28,7 @@ const {
   author,
 } = Astro.props;
 
-const siteUrl = (import.meta.env.SITE_URL || 'https://lesrochersblancs.fr').replace(/\/$/, '');
+const siteUrl = getDeploymentConfig().publicOrigin;
 const currentPath = canonicalPath ?? Astro.url.pathname;
 const canonicalUrl = `${siteUrl}${currentPath}`;
 const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;

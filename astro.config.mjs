@@ -4,9 +4,12 @@ import icon from 'astro-icon';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { fontProviders } from 'astro/config';
+import { getDeploymentConfig } from './src/lib/deployment-config.ts';
+
+const deployment = getDeploymentConfig();
 
 export default defineConfig({
-  site: 'https://lesrochersblancs.fr',
+  site: deployment.publicOrigin,
 
   adapter: node({ mode: 'standalone' }),
 

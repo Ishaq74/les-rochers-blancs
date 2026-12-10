@@ -1,4 +1,4 @@
-{$APP_DOMAIN:localhost} {
+{$SITE_URL} {
     encode zstd gzip
 
     header {
