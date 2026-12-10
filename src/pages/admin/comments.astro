@@ -98,9 +98,7 @@ const i18n = {
     }
 
     function getStatus(r){
-      if(r.isApproved) return 'approved';
-      if(r.isRejected) return 'rejected';
-      return 'pending';
+      return r.moderationState || 'pending';
     }
 
     function statusBadge(s){

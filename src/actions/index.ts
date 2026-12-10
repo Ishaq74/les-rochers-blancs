@@ -6,6 +6,7 @@ import * as schema from '@/db/schema';
 import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
 import { freshness } from '@/lib/freshness';
 import { intake } from '@/lib/intake-policy';
+import { MODERATION_STATES, moderation } from '@/lib/moderation';
 import { LOCALES } from '@/lib/i18n';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
@@ -167,7 +168,7 @@ export const server = {
       const [reservationsCount] = await db.select({ value: count() }).from(schema.reservations).where(eq(schema.reservations.status, 'pending'));
       const [postsCount] = await db.select({ value: count() }).from(schema.blogPosts).where(eq(schema.blogPosts.isPublished, true));
       const [messagesCount] = await db.select({ value: count() }).from(schema.contactMessages).where(eq(schema.contactMessages.isRead, false));
-      const [pendingCommentsCount] = await db.select({ value: count() }).from(schema.comments).where(and(eq(schema.comments.isApproved, false), eq(schema.comments.isRejected, false)));
+      const [pendingCommentsCount] = await db.select({ value: count() }).from(schema.comments).where(eq(schema.comments.moderationState, 'pending'));
       return {
         clients: clientsCount.value,
         pendingReservations: reservationsCount.value,
@@ -990,20 +991,16 @@ export const server = {
   listComments: defineAction({
     input: z.object({
       ...paginationInput,
-      status: z.enum(['pending', 'approved', 'rejected']).optional(),
+      status: z.enum(MODERATION_STATES).optional(),
       search: z.string().optional(),
     }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
       const { offset, limit } = paginate(input.page, input.limit);
 
-      const statusCond = input.status === 'pending'
-        ? and(eq(schema.comments.isApproved, false), eq(schema.comments.isRejected, false))
-        : input.status === 'approved'
-          ? eq(schema.comments.isApproved, true)
-          : input.status === 'rejected'
-            ? eq(schema.comments.isRejected, true)
-            : undefined;
+      const statusCond = input.status
+        ? eq(schema.comments.moderationState, input.status)
+        : undefined;
 
       const searchCond = input.search
         ? or(
@@ -1021,8 +1018,7 @@ export const server = {
         authorName: schema.comments.authorName,
         authorEmail: schema.comments.authorEmail,
         content: schema.comments.content,
-        isApproved: schema.comments.isApproved,
-        isRejected: schema.comments.isRejected,
+        moderationState: schema.comments.moderationState,
         createdAt: schema.comments.createdAt,
         postSlug: schema.blogPosts.slug,
       })
@@ -1042,9 +1038,15 @@ export const server = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
+      const [current] = await db.select({ moderationState: schema.comments.moderationState })
+        .from(schema.comments)
+        .where(eq(schema.comments.id, input.id))
+        .limit(1);
+      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
+      moderation.assertTransition(current.moderationState, 'approved', { role: ctx.locals.user?.role });
       await db.update(schema.comments)
-        .set({ isApproved: true, isRejected: false })
-        .where(eq(schema.comments.id, input.id));
+        .set({ moderationState: 'approved' })
+        .where(and(eq(schema.comments.id, input.id), eq(schema.comments.moderationState, current.moderationState)));
       return { success: true };
     },
   }),
@@ -1053,9 +1055,15 @@ export const server = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
+      const [current] = await db.select({ moderationState: schema.comments.moderationState })
+        .from(schema.comments)
+        .where(eq(schema.comments.id, input.id))
+        .limit(1);
+      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
+      moderation.assertTransition(current.moderationState, 'rejected', { role: ctx.locals.user?.role });
       await db.update(schema.comments)
-        .set({ isRejected: true, isApproved: false })
-        .where(eq(schema.comments.id, input.id));
+        .set({ moderationState: 'rejected' })
+        .where(and(eq(schema.comments.id, input.id), eq(schema.comments.moderationState, current.moderationState)));
       return { success: true };
     },
   }),

@@ -33,6 +33,10 @@ export const quoteStatusEnum = pgEnum('quote_status', [
   'draft', 'sent', 'accepted', 'rejected', 'expired', 'converted',
 ]);
 
+export const moderationStateEnum = pgEnum('moderation_state', [
+  'pending', 'approved', 'rejected',
+]);
+
 // =====================================================
 // BETTER-AUTH TABLES
 // =====================================================
@@ -257,11 +261,10 @@ export const comments = pgTable('comments', {
   authorName: text('author_name').notNull(),
   authorEmail: text('author_email').notNull(),
   content: text('content').notNull(),
-  isApproved: boolean('is_approved').notNull().default(false),
-  isRejected: boolean('is_rejected').notNull().default(false),
+  moderationState: moderationStateEnum('moderation_state').notNull().default('pending'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
-  index('idx_comments_post').on(table.postId, table.isApproved),
+  index('idx_comments_post').on(table.postId, table.moderationState),
 ]);
 
 // =====================================================
