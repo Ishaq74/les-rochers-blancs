@@ -5,6 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { fontProviders } from 'astro/config';
 import { getDeploymentConfig } from './src/lib/deployment-config.ts';
+import { DEFAULT_LOCALE, LOCALES } from './src/lib/catalogue.ts';
 
 const deployment = getDeploymentConfig();
 
@@ -24,7 +25,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.includes('/admin'),
       i18n: {
-        defaultLocale: 'fr',
+        defaultLocale: DEFAULT_LOCALE,
         locales: {
           fr: 'fr-FR',
           en: 'en-US',
@@ -54,8 +55,8 @@ export default defineConfig({
   ],
 
   i18n: {
-    defaultLocale: 'fr',
-    locales: ['fr', 'en', 'ar', 'zh'],
+    defaultLocale: DEFAULT_LOCALE,
+    locales: [...LOCALES],
     routing: 'manual',
   },
 

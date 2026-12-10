@@ -75,6 +75,7 @@ export async function getSetting(siteKey: string, i18nKey: string, locale: Local
   const settings = await getSiteSettings();
   const val = settings.get(siteKey);
   if (val && val.trim()) return val;
+  if (!i18nKey) return '';
   return t(i18nKey, locale);
 }
 
@@ -115,6 +116,7 @@ export async function cms(sectionKey: string, fieldKey: string, locale: Locale, 
   if (val && val.trim()) return val;
   // Fallback to i18n
   const fallbackKey = i18nKey ?? `${sectionKey}.${fieldKey}`;
+  if (!fallbackKey) return '';
   return t(fallbackKey, locale);
 }
 

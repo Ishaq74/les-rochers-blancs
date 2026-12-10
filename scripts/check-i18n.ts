@@ -1,11 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-
-const DEFAULT_LOCALE = "fr";
+import {
+  DEFAULT_LOCALE,
+  type Catalogues,
+  extractUsedKeys,
+  findLocaleDrift,
+  findMissingDefaultKeys,
+} from "../src/lib/catalogue";
 
 export function findMissingNamespaces(
-  catalogues: Record<string, Record<string, unknown>>,
+  catalogues: Catalogues,
 ): Array<{ locale: string; namespace: string }> {
   const reference = catalogues[DEFAULT_LOCALE];
   if (!reference) return [{ locale: DEFAULT_LOCALE, namespace: "(catalogue)" }];
@@ -23,23 +28,35 @@ export function findMissingNamespaces(
 
 function main() {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const dir = path.resolve(here, "../src/i18n/locales");
-  const catalogues: Record<string, Record<string, unknown>> = {};
+  const localesDir = path.resolve(here, "../src/i18n/locales");
+  const catalogues: Catalogues = {};
 
-  for (const file of fs.readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+  for (const file of fs.readdirSync(localesDir).filter((name) => name.endsWith(".json"))) {
     const locale = path.basename(file, ".json");
-    catalogues[locale] = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+    catalogues[locale] = JSON.parse(fs.readFileSync(path.join(localesDir, file), "utf8"));
   }
 
-  const missing = findMissingNamespaces(catalogues);
-  if (missing.length > 0) {
-    for (const item of missing) {
+  const usedKeys = extractUsedKeys(path.resolve(here, "../src"));
+  const namespaces = findMissingNamespaces(catalogues);
+  const drift = findLocaleDrift(catalogues);
+  const missingDefaultKeys = findMissingDefaultKeys(catalogues, usedKeys);
+
+  if (namespaces.length > 0 || drift.length > 0 || missingDefaultKeys.length > 0) {
+    for (const item of namespaces) {
       console.error(`Missing namespace "${item.namespace}" in ${item.locale}`);
+    }
+    for (const item of drift) {
+      console.error(`Locale ${item.locale}: ${item.problem}`);
+    }
+    for (const key of missingDefaultKeys) {
+      console.error(`Missing used key "${key}" in default locale ${DEFAULT_LOCALE}`);
     }
     process.exit(1);
   }
 
-  console.log(`i18n: ${Object.keys(catalogues).length} catalogues, namespaces aligned.`);
+  console.log(
+    `i18n: ${Object.keys(catalogues).length} catalogues, ${usedKeys.size} used keys present in ${DEFAULT_LOCALE}.`,
+  );
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";

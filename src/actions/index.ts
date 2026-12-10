@@ -5,6 +5,7 @@ import { eq, desc, asc, and, or, sql, count, ilike, inArray } from 'drizzle-orm'
 import * as schema from '@/db/schema';
 import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
 import { invalidateSettingsCache } from '@/lib/settings';
+import { LOCALES } from '@/lib/i18n';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
 // =====================================================
@@ -26,7 +27,7 @@ function paginate(page: number, limit: number) {
   return { offset: (page - 1) * limit, limit };
 }
 
-const localeField = z.enum(['fr', 'en', 'ar', 'zh']);
+const localeField = z.enum(LOCALES);
 
 const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
 const datetimeField = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+\-]\d{2}:\d{2})$/, 'Must be ISO 8601 datetime');
