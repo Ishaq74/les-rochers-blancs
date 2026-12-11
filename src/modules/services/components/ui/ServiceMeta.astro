@@ -1,0 +1,13 @@
+---
+import { Badge } from '@/components/starwind/badge';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  icon?: string | null;
+  lang: Locale;
+}
+
+const { icon, lang } = Astro.props;
+---
+
+{icon && <Badge variant="secondary" size="sm">{icon} · {t('services.activeLabel', lang)}</Badge>}

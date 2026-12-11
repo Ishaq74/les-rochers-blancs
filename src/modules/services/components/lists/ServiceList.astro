@@ -1,0 +1,19 @@
+---
+import { ServiceCard } from '../cards';
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  services: Array<{
+    slug: string;
+    name: string;
+    description?: string | null;
+  }>;
+  lang: Locale;
+}
+
+const { services, lang } = Astro.props;
+---
+
+<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+  {services.map((service) => <ServiceCard service={service} lang={lang} />)}
+</div>

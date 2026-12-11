@@ -1,0 +1,27 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  service: {
+    slug: string;
+    name: string;
+    description?: string | null;
+  };
+  lang: Locale;
+}
+
+const { service, lang } = Astro.props;
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle>
+      <Button href={`/${lang}/services/${service.slug}`} variant="ghost" class="h-auto p-0 font-heading text-2xl">
+        {service.name || t('services.title', lang)}
+      </Button>
+    </CardTitle>
+    {service.description && <CardDescription>{service.description}</CardDescription>}
+  </CardHeader>
+</Card>

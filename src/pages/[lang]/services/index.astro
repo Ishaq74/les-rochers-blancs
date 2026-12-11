@@ -1,0 +1,27 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import { ServiceList } from '@/modules/services/components';
+import { servicesLoaders } from '@/modules/services/loaders';
+import { t, type Locale } from '@/lib/i18n';
+
+export const prerender = false;
+
+const { lang } = Astro.params as { lang: Locale };
+const services = await servicesLoaders.listPublicServices(lang);
+const title = t('services.title', lang);
+---
+
+<BaseLayout title={`${title} — Les Rochers Blancs`} description={t('services.subtitle', lang)} lang={lang} canonicalPath={`/${lang}/services`}>
+  <Navbar lang={lang} opaqueNavbar={true} />
+  <main class="mx-auto w-full max-w-5xl px-4 py-24">
+    <h1 class="font-heading text-4xl font-semibold">{title}</h1>
+    {services.length === 0 ? (
+      <p class="mt-10 text-muted-foreground">{t('services.noItems', lang)}</p>
+    ) : (
+      <div class="mt-10"><ServiceList services={services} lang={lang} /></div>
+    )}
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

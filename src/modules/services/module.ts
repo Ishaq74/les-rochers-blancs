@@ -47,7 +47,7 @@ export const servicesPresentations = defineModulePresentations({
   card: ['default'],
   list: ['default'],
   single: ['default'],
-  ui: [],
+  ui: ['meta'],
 });
 
 export const servicesModule: ModuleDefinition = {
