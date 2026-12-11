@@ -1,7 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import type { Locale } from '@/lib/i18n';
-import { localizedRead } from '@/lib/localized-read';
+import { sectionText } from '@/core/localized-read';
 
 interface Props {
   lang: Locale;
@@ -10,10 +10,10 @@ interface Props {
 const { lang } = Astro.props;
 
 const [sectionLabel, aboutTitle, aboutSubtitle, aboutDescription] = await Promise.all([
-  localizedRead.sectionText('about', 'sectionLabel', lang),
-  localizedRead.sectionText('about', 'title', lang),
-  localizedRead.sectionText('about', 'subtitle', lang),
-  localizedRead.sectionText('about', 'description', lang),
+  sectionText('about', 'sectionLabel', lang),
+  sectionText('about', 'title', lang),
+  sectionText('about', 'subtitle', lang),
+  sectionText('about', 'description', lang),
 ]);
 
 const values = [
@@ -26,8 +26,8 @@ const values = [
 const valueCards = await Promise.all(
   values.map(async (v) => ({
     icon: v.icon,
-    title: await localizedRead.sectionText('about', `values.${v.key}.title`, lang, `about.values.${v.key}.title`),
-    description: await localizedRead.sectionText('about', `values.${v.key}.description`, lang, `about.values.${v.key}.description`),
+    title: await sectionText('about', `values.${v.key}.title`, lang, `about.values.${v.key}.title`),
+    description: await sectionText('about', `values.${v.key}.description`, lang, `about.values.${v.key}.description`),
   }))
 );
 ---

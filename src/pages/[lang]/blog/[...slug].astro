@@ -1,0 +1,31 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import { BlogPostDetail } from '@/modules/blog/components';
+import { blogLoaders } from '@/modules/blog/loaders';
+import { t, type Locale } from '@/lib/i18n';
+
+export const prerender = false;
+
+const { lang, slug } = Astro.params as { lang: Locale; slug: string };
+const post = await blogLoaders.getPublishedPostBySlug(slug, lang);
+if (!post) return Astro.redirect(`/${lang}/blog`);
+
+const title = post.title || t('blog.untitled', lang);
+---
+
+<BaseLayout
+  title={`${title} — Les Rochers Blancs`}
+  description={post.metaDescription || post.excerpt || ''}
+  lang={lang}
+  canonicalPath={`/${lang}/blog/${slug}`}
+  ogType="article"
+  publishedTime={post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined}
+>
+  <Navbar lang={lang} opaqueNavbar={true} />
+  <main class="mx-auto w-full max-w-3xl px-4 py-24">
+    <BlogPostDetail post={post} lang={lang} />
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

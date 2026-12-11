@@ -280,6 +280,7 @@
       "services": "Services",
       "formations": "Formations",
       "blog": "Blog",
+      "blogCategories": "Catégories blog",
       "comments": "Commentaires",
       "clients": "Clients CRM",
       "reservations": "Réservations",
@@ -662,7 +663,9 @@
       "excerpt": "Extrait",
       "content": "Contenu",
       "metaTitle": "Meta Title (SEO)",
-      "metaDescription": "Meta Description (SEO)"
+      "metaDescription": "Meta Description (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "Aperçu SEO",
@@ -673,7 +676,9 @@
     },
     "table": {
       "title": "Titre",
-      "date": "Date",
+      "date": "Publié le",
+      "author": "Auteur",
+      "categories": "Catégories",
       "views": "Vues",
       "status": "Statut",
       "actions": "Actions"

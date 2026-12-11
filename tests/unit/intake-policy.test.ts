@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createIntakePolicy, scopeForPath } from "@/lib/intake-policy";
+import { createIntakePolicy, scopeForPath } from "@/core/intake-policy";
 import { createMemoryCounterStore } from "../fakes/memory-counter-store";
 
 function policy(nowRef: { value: number }) {

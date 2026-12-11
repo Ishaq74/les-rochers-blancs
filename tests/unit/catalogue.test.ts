@@ -10,7 +10,7 @@ import {
   findMissingDefaultKeys,
   getCatalogueSection,
   getTranslation,
-} from "@/lib/catalogue";
+} from "@/core/catalogue";
 
 describe("catalogue", () => {
   it("owns the single locale list and its default", () => {

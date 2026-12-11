@@ -1,0 +1,35 @@
+---
+import { Badge } from '@/components/starwind/badge';
+import { Button } from '@/components/starwind/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  post: {
+    slug: string;
+    title: string;
+    excerpt?: string | null;
+    publishedAt?: Date | string | null;
+  };
+  lang: Locale;
+}
+
+const { post, lang } = Astro.props;
+const href = `/${lang}/blog/${post.slug}`;
+---
+
+<Card>
+  <CardHeader>
+    {post.publishedAt && (
+      <Badge variant="secondary" size="sm" class="w-fit">
+        {new Date(post.publishedAt).toLocaleDateString(lang)}
+      </Badge>
+    )}
+    <CardTitle>
+      <Button href={href} variant="ghost" class="h-auto p-0 font-heading text-2xl">
+        {post.title || t('blog.untitled', lang)}
+      </Button>
+    </CardTitle>
+    {post.excerpt && <CardDescription>{post.excerpt}</CardDescription>}
+  </CardHeader>
+</Card>

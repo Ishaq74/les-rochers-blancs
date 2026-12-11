@@ -3,7 +3,7 @@ import {
   RTL_LOCALES,
   getCatalogueSection,
   getTranslation,
-} from "./catalogue";
+} from "@/core/catalogue";
 
 export {
   DEFAULT_LOCALE,
@@ -11,8 +11,8 @@ export {
   RTL_LOCALES,
   getCatalogueSection,
   getTranslation,
-} from "./catalogue";
-export type { Locale } from "./catalogue";
+} from "@/core/catalogue";
+export type { Locale } from "@/core/catalogue";
 
 export const t = getTranslation;
 export const getSection = getCatalogueSection;

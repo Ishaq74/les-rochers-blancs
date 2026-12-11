@@ -2,7 +2,7 @@ import { db } from '@/db';
 import { themeSettings, siteSettings, cmsContent, pageSections } from '@/db/schema';
 import { asc, eq } from 'drizzle-orm';
 import { t, type Locale } from '@/lib/i18n';
-import { freshness } from '@/lib/freshness';
+import { freshness } from '@/core/freshness';
 
 // =====================================================
 // THEME SETTINGS — CSS custom properties from DB

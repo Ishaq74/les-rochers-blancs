@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createModerationPolicy } from "@/lib/moderation";
+import { createModerationPolicy } from "@/core/moderation";
 
 const policy = createModerationPolicy();
 const admin = { role: "admin" };

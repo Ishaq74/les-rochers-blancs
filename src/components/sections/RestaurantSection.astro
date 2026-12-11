@@ -8,7 +8,7 @@ import { db } from '@/db';
 import { galleryImages, restaurantPricingItems, restaurantPricingTranslations } from '@/db/schema';
 import { and, asc, eq } from 'drizzle-orm';
 import { getSetting } from '@/lib/settings';
-import { localizedRead } from '@/lib/localized-read';
+import { sectionText } from '@/core/localized-read';
 import { DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
 
 interface Props {
@@ -19,13 +19,13 @@ const { lang } = Astro.props;
 
 // CMS-driven content with i18n fallback
 const [restTitle, restSubtitle, restDescription, groupTitle, groupDescription, contactUs, pricingTitle] = await Promise.all([
-  localizedRead.sectionText('restaurant', 'title', lang),
-  localizedRead.sectionText('restaurant', 'subtitle', lang),
-  localizedRead.sectionText('restaurant', 'description', lang),
-  localizedRead.sectionText('restaurant', 'groupTitle', lang),
-  localizedRead.sectionText('restaurant', 'groupDescription', lang),
-  localizedRead.sectionText('restaurant', 'contactUs', lang),
-  localizedRead.sectionText('restaurant', 'pricingTitle', lang),
+  sectionText('restaurant', 'title', lang),
+  sectionText('restaurant', 'subtitle', lang),
+  sectionText('restaurant', 'description', lang),
+  sectionText('restaurant', 'groupTitle', lang),
+  sectionText('restaurant', 'groupDescription', lang),
+  sectionText('restaurant', 'contactUs', lang),
+  sectionText('restaurant', 'pricingTitle', lang),
 ]);
 
 const contactEmail = await getSetting('contact_email', 'contact.emailValue', lang);
@@ -68,7 +68,7 @@ if (pricingItems.length === 0) {
   const pricingKeys = ['dailySpecial', 'specialty', 'menu', 'childMenu'] as const;
   pricingItems = await Promise.all(
     pricingKeys.map(async (key) => ({
-      label: await localizedRead.sectionText('restaurant', `pricing.${key}`, lang, `restaurant.pricing.${key}`),
+      label: await sectionText('restaurant', `pricing.${key}`, lang, `restaurant.pricing.${key}`),
       price: null,
       description: null,
     }))

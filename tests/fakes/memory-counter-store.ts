@@ -1,1 +1,1 @@
-export { createMemoryCounterStore, type CounterStore } from "@/lib/intake-policy";
+export { createMemoryCounterStore, type CounterStore } from "@/core/intake-policy";

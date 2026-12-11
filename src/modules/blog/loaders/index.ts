@@ -1,0 +1,154 @@
+import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { db as defaultDb } from '@/db';
+import {
+  escapeLikePattern,
+  paginate,
+  pickTranslation,
+} from '@/core/localized-read';
+import {
+  blogCategories,
+  blogCategoryTranslations,
+  blogPostCategories,
+  blogPostTranslations,
+  blogPosts,
+  comments,
+} from '@/modules/blog/schema';
+
+type Database = typeof defaultDb;
+
+export function createBlogLoaders(database: Database = defaultDb) {
+  return {
+    async listPublishedPosts(options: {
+      locale: string;
+      page?: number;
+      limit?: number;
+      search?: string;
+      categorySlug?: string;
+    }) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const { offset } = paginate(page, limit);
+      const escaped = options.search ? escapeLikePattern(options.search.trim()) : undefined;
+      const published = eq(blogPosts.isPublished, true);
+      let condition = published;
+
+      if (escaped) {
+        const matches = await database
+          .select({ postId: blogPostTranslations.postId })
+          .from(blogPostTranslations)
+          .where(ilike(blogPostTranslations.title, `%${escaped}%`));
+        condition = and(
+          published,
+          matches.length > 0
+            ? or(
+                ilike(blogPosts.slug, `%${escaped}%`),
+                inArray(blogPosts.id, matches.map((row) => row.postId)),
+              )
+            : ilike(blogPosts.slug, `%${escaped}%`),
+        );
+      }
+
+      if (options.categorySlug) {
+        const [category] = await database
+          .select({ id: blogCategories.id })
+          .from(blogCategories)
+          .where(and(
+            eq(blogCategories.slug, options.categorySlug),
+            eq(blogCategories.isActive, true),
+          ));
+        if (!category) return { items: [], total: 0, page, totalPages: 0 };
+        const links = await database
+          .select({ postId: blogPostCategories.postId })
+          .from(blogPostCategories)
+          .where(eq(blogPostCategories.categoryId, category.id));
+        if (links.length === 0) return { items: [], total: 0, page, totalPages: 0 };
+        condition = and(condition, inArray(blogPosts.id, links.map((link) => link.postId)));
+      }
+
+      const rows = await database
+        .select()
+        .from(blogPosts)
+        .where(condition)
+        .orderBy(desc(blogPosts.publishedAt))
+        .limit(limit)
+        .offset(offset);
+      const translations = await database.select().from(blogPostTranslations);
+      const [total] = await database.select({ value: count() }).from(blogPosts).where(condition);
+
+      return {
+        items: rows.map((row) => {
+          const translation = pickTranslation(
+            translations.filter((item) => item.postId === row.id),
+            options.locale,
+          );
+          return {
+            ...row,
+            title: translation?.title ?? '',
+            excerpt: translation?.excerpt ?? '',
+            content: translation?.content ?? '',
+          };
+        }),
+        total: total.value,
+        page,
+        totalPages: Math.ceil(total.value / limit),
+      };
+    },
+
+    async getPublishedPostBySlug(slug: string, locale: string) {
+      const [post] = await database
+        .select()
+        .from(blogPosts)
+        .where(and(eq(blogPosts.slug, slug), eq(blogPosts.isPublished, true)));
+      if (!post) return null;
+
+      await database
+        .update(blogPosts)
+        .set({ viewsCount: sql`${blogPosts.viewsCount} + 1` })
+        .where(eq(blogPosts.id, post.id));
+
+      const translations = await database
+        .select()
+        .from(blogPostTranslations)
+        .where(eq(blogPostTranslations.postId, post.id));
+      const translation = pickTranslation(translations, locale);
+      return {
+        ...post,
+        title: translation?.title ?? '',
+        excerpt: translation?.excerpt ?? '',
+        content: translation?.content ?? '',
+        metaTitle: translation?.metaTitle ?? translation?.title ?? '',
+        metaDescription: translation?.metaDescription ?? translation?.excerpt ?? '',
+      };
+    },
+
+    async listCategories(locale: string) {
+      const rows = await database
+        .select()
+        .from(blogCategories)
+        .where(eq(blogCategories.isActive, true))
+        .orderBy(blogCategories.sortOrder);
+      const translations = await database.select().from(blogCategoryTranslations);
+      return rows.map((row) => {
+        const translation = pickTranslation(
+          translations.filter((item) => item.categoryId === row.id),
+          locale,
+        );
+        return {
+          ...row,
+          name: translation?.name ?? '',
+          description: translation?.description ?? '',
+        };
+      });
+    },
+
+    async pendingCommentCount() {
+      const [row] = await database
+        .select({ value: count() })
+        .from(comments)
+        .where(eq(comments.moderationState, 'pending'));
+      return row.value;
+    },
+  };
+}
+
+export const blogLoaders = createBlogLoaders();

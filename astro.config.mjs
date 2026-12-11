@@ -4,8 +4,8 @@ import icon from 'astro-icon';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { fontProviders } from 'astro/config';
-import { getDeploymentConfig } from './src/lib/deployment-config.ts';
-import { DEFAULT_LOCALE, LOCALES } from './src/lib/catalogue.ts';
+import { getDeploymentConfig } from './src/core/deployment-config.ts';
+import { DEFAULT_LOCALE, LOCALES } from './src/core/catalogue.ts';
 
 const deployment = getDeploymentConfig();
 

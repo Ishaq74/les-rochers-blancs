@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   index,
   foreignKey,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
 
 // =====================================================
@@ -643,3 +644,37 @@ export const rateLimitCounters = pgTable('rate_limit_counters', {
   count: integer('count').notNull().default(0),
   resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
 });
+
+// =====================================================
+// BLOG CATEGORIES
+// Many-to-many: one post can belong to several categories.
+// =====================================================
+
+export const blogCategories = pgTable('blog_categories', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  slug: text('slug').notNull().unique(),
+  imageUrl: text('image_url'),
+  isActive: boolean('is_active').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_blog_categories_slug').on(table.slug),
+]);
+
+export const blogCategoryTranslations = pgTable('blog_category_translations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  categoryId: uuid('category_id').notNull().references(() => blogCategories.id, { onDelete: 'cascade' }),
+  locale: text('locale').notNull(),
+  name: text('name').notNull(),
+  description: text('description'),
+}, (table) => [
+  uniqueIndex('blog_category_trans_unique').on(table.categoryId, table.locale),
+]);
+
+export const blogPostCategories = pgTable('blog_post_categories', {
+  postId: uuid('post_id').notNull().references(() => blogPosts.id, { onDelete: 'cascade' }),
+  categoryId: uuid('category_id').notNull().references(() => blogCategories.id, { onDelete: 'cascade' }),
+}, (table) => [
+  primaryKey({ columns: [table.postId, table.categoryId] }),
+]);

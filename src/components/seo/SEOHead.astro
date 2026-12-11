@@ -2,7 +2,7 @@
 import { LOCALES, type Locale } from '@/lib/i18n';
 
 const localePathPattern = new RegExp(`^/(${LOCALES.join('|')})(/|$)`);
-import { getDeploymentConfig } from '@/lib/deployment-config';
+import { getDeploymentConfig } from '@/core/deployment-config';
 
 interface Props {
   title: string;

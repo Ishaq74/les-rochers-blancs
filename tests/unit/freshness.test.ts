@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createFreshnessPolicy } from "@/lib/freshness";
+import { createFreshnessPolicy } from "@/core/freshness";
 
 describe("freshness policy", () => {
   it("serves a cached value until the TTL expires", async () => {

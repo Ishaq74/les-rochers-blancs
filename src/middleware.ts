@@ -1,8 +1,8 @@
 import { defineMiddleware } from 'astro:middleware';
 import { middleware } from 'astro:i18n';
 import { auth } from '@/auth';
-import { getDeploymentConfig } from '@/lib/deployment-config';
-import { intake, scopeForPath } from '@/lib/intake-policy';
+import { getDeploymentConfig } from '@/core/deployment-config';
+import { intake, scopeForPath } from '@/core/intake-policy';
 
 function isUnsafeMethod(method: string): boolean {
   return !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());

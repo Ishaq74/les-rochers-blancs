@@ -3,7 +3,7 @@ import { admin } from 'better-auth/plugins';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
-import { getDeploymentConfig } from '@/lib/deployment-config';
+import { getDeploymentConfig } from '@/core/deployment-config';
 
 const MIN_AUTH_SECRET_LENGTH = 32;
 const ADMIN_PASSWORD_MIN_LENGTH = 12;

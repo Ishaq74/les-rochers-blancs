@@ -1,7 +1,7 @@
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import * as schema from '../src/db/schema';
-import { LOCALES } from '../src/lib/catalogue';
+import { LOCALES } from '../src/core/catalogue';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {

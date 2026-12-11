@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getDeploymentConfig } from "@/lib/deployment-config";
+import { getDeploymentConfig } from "@/core/deployment-config";
 
 describe("deployment config", () => {
   it("owns the public origin and derives trusted origins in production", () => {

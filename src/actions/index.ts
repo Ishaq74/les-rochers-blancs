@@ -3,36 +3,23 @@ import { z } from 'astro/zod';
 import { db } from '@/db';
 import { eq, desc, asc, and, or, sql, count, ilike, inArray } from 'drizzle-orm';
 import * as schema from '@/db/schema';
+import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
+import { blogActions } from '@/modules/blog/actions';
 import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
-import { freshness } from '@/lib/freshness';
-import { intake } from '@/lib/intake-policy';
-import { MODERATION_STATES, moderation } from '@/lib/moderation';
+import { freshness } from '@/core/freshness';
+import { intake } from '@/core/intake-policy';
 import { LOCALES } from '@/lib/i18n';
-import { escapeLikePattern, localizedRead, paginate } from '@/lib/localized-read';
+import { servicesActions } from '@/modules/services/actions';
+import { blogLoaders } from '@/modules/blog/loaders';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
 // =====================================================
 // HELPERS
 // =====================================================
 
-function adminGuard(ctx: { locals: App.Locals }) {
-  if (!ctx.locals.user || ctx.locals.user.role !== 'admin') {
-    throw new ActionError({ code: 'UNAUTHORIZED', message: 'Admin access required' });
-  }
-}
-
-const paginationInput = {
-  page: z.number().int().positive().default(1),
-  limit: z.number().int().min(1).max(100).default(20),
-};
-
-const localeField = z.enum(LOCALES);
-
 const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
 const datetimeField = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+\-]\d{2}:\d{2})$/, 'Must be ISO 8601 datetime');
 const emailField = z.string().trim().check(z.email({ message: 'Invalid email' }));
-const uuidField = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, 'Invalid UUID');
-
 const ALLOWED_UPLOAD_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf',
 ]);
@@ -127,6 +114,20 @@ async function ensureDefaultGalleryIfEmpty(sectionKey: string, entityId?: string
 // =====================================================
 
 export const server = {
+  listServices: servicesActions.listServices,
+  listBlogPosts: blogActions.listBlogPosts,
+  listComments: blogActions.listComments,
+  approveComment: blogActions.approveComment,
+  rejectComment: blogActions.rejectComment,
+  deleteComment: blogActions.deleteComment,
+  saveBlogPost: blogActions.saveBlogPost,
+  deleteBlogPost: blogActions.deleteBlogPost,
+  listBlogCategories: blogActions.listBlogCategories,
+  saveBlogCategory: blogActions.saveBlogCategory,
+  deleteBlogCategory: blogActions.deleteBlogCategory,
+  getPublicBlogPosts: blogActions.getPublicBlogPosts,
+  getPublicBlogPost: blogActions.getPublicBlogPost,
+  listPublicBlogCategories: blogActions.listPublicBlogCategories,
   // -------------------------------------------------
   // CONTACT (public)
   // -------------------------------------------------
@@ -161,7 +162,7 @@ export const server = {
       const [reservationsCount] = await db.select({ value: count() }).from(schema.reservations).where(eq(schema.reservations.status, 'pending'));
       const [postsCount] = await db.select({ value: count() }).from(schema.blogPosts).where(eq(schema.blogPosts.isPublished, true));
       const [messagesCount] = await db.select({ value: count() }).from(schema.contactMessages).where(eq(schema.contactMessages.isRead, false));
-      const [pendingCommentsCount] = await db.select({ value: count() }).from(schema.comments).where(eq(schema.comments.moderationState, 'pending'));
+      const pendingCommentsCount = { value: await blogLoaders.pendingCommentCount() };
       return {
         clients: clientsCount.value,
         pendingReservations: reservationsCount.value,
@@ -561,13 +562,6 @@ export const server = {
   // -------------------------------------------------
   // SERVICES
   // -------------------------------------------------
-  listServices: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      return localizedRead.listServices();
-    },
-  }),
-
   saveService: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -857,210 +851,6 @@ export const server = {
     handler: async (input, ctx) => {
       adminGuard(ctx);
       await db.delete(schema.menuItems).where(eq(schema.menuItems.id, input.id));
-      return { success: true };
-    },
-  }),
-
-  // -------------------------------------------------
-  // BLOG POSTS
-  // -------------------------------------------------
-  listBlogPosts: defineAction({
-    input: z.object({ ...paginationInput, publishedOnly: z.boolean().default(false), search: z.string().optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
-      const escapedSearch = input.search ? escapeLikePattern(input.search.trim()) : undefined;
-
-      const publishedCond = input.publishedOnly ? eq(schema.blogPosts.isPublished, true) : undefined;
-      const slugSearchCond = escapedSearch ? ilike(schema.blogPosts.slug, `%${escapedSearch}%`) : undefined;
-
-      // When searching, also check blog post translations titles via subquery approach
-      let postIdsFromTranslations: string[] = [];
-      if (escapedSearch) {
-        const titleMatches = await db.select({ postId: schema.blogPostTranslations.postId })
-          .from(schema.blogPostTranslations)
-          .where(ilike(schema.blogPostTranslations.title, `%${escapedSearch}%`));
-        postIdsFromTranslations = titleMatches.map(r => r.postId);
-      }
-
-      const buildConditions = (includeSearch: boolean) => {
-        if (!includeSearch) return publishedCond;
-        const searchTermConds = escapedSearch
-          ? (postIdsFromTranslations.length > 0
-            ? or(slugSearchCond, inArray(schema.blogPosts.id, postIdsFromTranslations))
-            : slugSearchCond)
-          : undefined;
-        return publishedCond && searchTermConds ? and(publishedCond, searchTermConds) : publishedCond ?? searchTermConds;
-      };
-
-      const conditions = buildConditions(true);
-      const rows = await db.select().from(schema.blogPosts).where(conditions)
-        .orderBy(desc(schema.blogPosts.createdAt)).limit(limit).offset(offset);
-      const allTranslations = await db.select().from(schema.blogPostTranslations);
-      const [total] = await db.select({ value: count() }).from(schema.blogPosts).where(conditions);
-      return {
-        items: rows.map(r => ({
-          ...r,
-          translations: allTranslations.filter(t => t.postId === r.id),
-        })),
-        total: total.value,
-        page: input.page,
-        totalPages: Math.ceil(total.value / input.limit),
-      };
-    },
-  }),
-
-  saveBlogPost: defineAction({
-    input: z.object({
-      id: uuidField.optional(),
-      slug: z.string().min(1),
-      imageUrl: z.string().optional(),
-      isPublished: z.boolean().default(false),
-      translations: z.array(z.object({
-        locale: localeField,
-        title: z.string().min(1),
-        excerpt: z.string().optional(),
-        content: z.string().optional(),
-        metaTitle: z.string().optional(),
-        metaDescription: z.string().optional(),
-      })),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const { translations, id, ...data } = input;
-
-      // Set publishedAt when publishing for the first time
-      const publishData = {
-        ...data,
-        authorId: ctx.locals.user!.id,
-        ...(data.isPublished && !id ? { publishedAt: new Date() } : {}),
-      };
-
-      return db.transaction(async (tx) => {
-        let postId: string;
-
-        if (id) {
-          // If transitioning to published, set publishedAt
-          const existing = await tx.select().from(schema.blogPosts).where(eq(schema.blogPosts.id, id));
-          if (existing.length && !existing[0].isPublished && data.isPublished) {
-            Object.assign(publishData, { publishedAt: new Date() });
-          }
-          await tx.update(schema.blogPosts).set({ ...publishData, updatedAt: new Date() }).where(eq(schema.blogPosts.id, id));
-          postId = id;
-          await tx.delete(schema.blogPostTranslations).where(eq(schema.blogPostTranslations.postId, id));
-        } else {
-          const [row] = await tx.insert(schema.blogPosts).values(publishData).returning({ id: schema.blogPosts.id });
-          postId = row.id;
-        }
-
-        if (translations.length > 0) {
-          await tx.insert(schema.blogPostTranslations).values(
-            translations.map(t => ({ ...t, postId }))
-          );
-        }
-
-        return { id: postId };
-      });
-    },
-  }),
-
-  deleteBlogPost: defineAction({
-    input: z.object({ id: uuidField }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      await db.delete(schema.blogPosts).where(eq(schema.blogPosts.id, input.id));
-      return { success: true };
-    },
-  }),
-
-  // -------------------------------------------------
-  // COMMENTS
-  // -------------------------------------------------
-  listComments: defineAction({
-    input: z.object({
-      ...paginationInput,
-      status: z.enum(MODERATION_STATES).optional(),
-      search: z.string().optional(),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
-
-      const statusCond = input.status
-        ? eq(schema.comments.moderationState, input.status)
-        : undefined;
-
-      const searchCond = input.search
-        ? or(
-            ilike(schema.comments.authorName, `%${input.search}%`),
-            ilike(schema.comments.authorEmail, `%${input.search}%`),
-            ilike(schema.comments.content, `%${input.search}%`),
-          )
-        : undefined;
-
-      const conditions = statusCond && searchCond ? and(statusCond, searchCond) : statusCond ?? searchCond;
-
-      const rows = await db.select({
-        id: schema.comments.id,
-        postId: schema.comments.postId,
-        authorName: schema.comments.authorName,
-        authorEmail: schema.comments.authorEmail,
-        content: schema.comments.content,
-        moderationState: schema.comments.moderationState,
-        createdAt: schema.comments.createdAt,
-        postSlug: schema.blogPosts.slug,
-      })
-        .from(schema.comments)
-        .leftJoin(schema.blogPosts, eq(schema.comments.postId, schema.blogPosts.id))
-        .where(conditions)
-        .orderBy(desc(schema.comments.createdAt))
-        .limit(limit)
-        .offset(offset);
-
-      const [total] = await db.select({ value: count() }).from(schema.comments).where(conditions);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
-    },
-  }),
-
-  approveComment: defineAction({
-    input: z.object({ id: uuidField }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const [current] = await db.select({ moderationState: schema.comments.moderationState })
-        .from(schema.comments)
-        .where(eq(schema.comments.id, input.id))
-        .limit(1);
-      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
-      moderation.assertTransition(current.moderationState, 'approved', { role: ctx.locals.user?.role });
-      await db.update(schema.comments)
-        .set({ moderationState: 'approved' })
-        .where(and(eq(schema.comments.id, input.id), eq(schema.comments.moderationState, current.moderationState)));
-      return { success: true };
-    },
-  }),
-
-  rejectComment: defineAction({
-    input: z.object({ id: uuidField }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const [current] = await db.select({ moderationState: schema.comments.moderationState })
-        .from(schema.comments)
-        .where(eq(schema.comments.id, input.id))
-        .limit(1);
-      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
-      moderation.assertTransition(current.moderationState, 'rejected', { role: ctx.locals.user?.role });
-      await db.update(schema.comments)
-        .set({ moderationState: 'rejected' })
-        .where(and(eq(schema.comments.id, input.id), eq(schema.comments.moderationState, current.moderationState)));
-      return { success: true };
-    },
-  }),
-
-  deleteComment: defineAction({
-    input: z.object({ id: uuidField }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      await db.delete(schema.comments).where(eq(schema.comments.id, input.id));
       return { success: true };
     },
   }),
@@ -1641,29 +1431,6 @@ export const server = {
       }).returning({ id: schema.themeSettings.id });
       freshness.declareChange('theme');
       return { id: row.id };
-    },
-  }),
-
-  // -------------------------------------------------
-  // PUBLIC BLOG
-  // -------------------------------------------------
-  getPublicBlogPosts: defineAction({
-    input: z.object({ locale: localeField, ...paginationInput }),
-    handler: async (input) => {
-      return localizedRead.listPublishedPosts({
-        locale: input.locale,
-        page: input.page,
-        limit: input.limit,
-      });
-    },
-  }),
-
-  getPublicBlogPost: defineAction({
-    input: z.object({ slug: z.string(), locale: localeField }),
-    handler: async (input) => {
-      const post = await localizedRead.getPublishedPostBySlug(input.slug, input.locale);
-      if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
-      return post;
     },
   }),
 

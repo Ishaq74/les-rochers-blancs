@@ -2,7 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import type { Locale } from '@/lib/i18n';
 import heroImage from '@/assets/hero-mountain.jpg';
-import { localizedRead } from '@/lib/localized-read';
+import { sectionText } from '@/core/localized-read';
 
 interface Props {
   lang: Locale;
@@ -12,11 +12,11 @@ const { lang } = Astro.props;
 
 // CMS-driven with i18n fallback
 const [location, heroTitle, subtitle, tagline, cta] = await Promise.all([
-  localizedRead.sectionText('hero', 'location', lang),
-  localizedRead.sectionText('hero', 'title', lang),
-  localizedRead.sectionText('hero', 'subtitle', lang),
-  localizedRead.sectionText('hero', 'tagline', lang),
-  localizedRead.sectionText('hero', 'cta', lang),
+  sectionText('hero', 'location', lang),
+  sectionText('hero', 'title', lang),
+  sectionText('hero', 'subtitle', lang),
+  sectionText('hero', 'tagline', lang),
+  sectionText('hero', 'cta', lang),
 ]);
 ---
 

@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
+import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
+import { Input } from '@/components/starwind/input';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -13,6 +15,9 @@ const i18n = {
   status: t('common.status', lang),
   views: t('blog.table.views', lang),
   date: t('blog.table.date', lang),
+  author: t('blog.table.author', lang),
+  categories: t('blog.table.categories', lang),
+  publishedAtLabel: t('blog.form.publishedAt', lang),
   edit: t('common.edit', lang),
   delete: t('common.delete', lang),
   previous: t('common.previous', lang),
@@ -60,6 +65,9 @@ const i18n = {
         <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         <input id="blog-search" type="search" placeholder={t('common.searchPlaceholder', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground" />
       </div>
+      <NativeSelect id="category-filter" aria-label={i18n.categories}>
+        <NativeSelectOption value="">{i18n.categories}</NativeSelectOption>
+      </NativeSelect>
     </div>
 
     <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
@@ -71,6 +79,8 @@ const i18n = {
             <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
             <th class="px-4 py-3 text-left font-medium">{t('blog.table.views', lang)}</th>
             <th class="px-4 py-3 text-left font-medium">{t('blog.table.date', lang)}</th>
+            <th class="px-4 py-3 text-left font-medium">{t('blog.table.author', lang)}</th>
+            <th class="px-4 py-3 text-left font-medium">{t('blog.table.categories', lang)}</th>
             <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
           </tr>
         </thead>
@@ -101,6 +111,16 @@ const i18n = {
         <div class="flex items-center gap-2">
           <input type="checkbox" name="isPublished" id="is-published" class="rounded border-input" />
           <label for="is-published" class="text-sm font-medium">Publié</label>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <label class="text-sm font-medium">{i18n.publishedAtLabel}</label>
+            <Input name="publishedAt" type="datetime-local" />
+          </div>
+          <div class="space-y-1">
+            <p class="text-sm font-medium">{i18n.categories}</p>
+            <div id="post-categories" class="flex flex-wrap gap-2"></div>
+          </div>
         </div>
 
         <!-- Locale Tabs -->
@@ -242,6 +262,24 @@ const i18n = {
     AdminKit.initSearch(document.getElementById('blog-search'), (v) => { searchTerm = v; currentPage = 1; load(); }, 350);
     document.getElementById('blog-search')?.addEventListener('search', () => { searchTerm = ''; currentPage = 1; load(); });
     let result={items:[],total:0,totalPages:0};
+    let blogCategories=[],categoryId='';
+
+    async function loadCategories(){
+      const r=await API('listBlogCategories',{});
+      blogCategories=(r.data??r).filter(c=>c.isActive);
+      const select=document.getElementById('category-filter');
+      select.querySelectorAll('option[value]').forEach(o=>{if(o.value)o.remove()});
+      const container=document.getElementById('post-categories');
+      container.innerHTML='';
+      blogCategories.forEach(category=>{
+        const fr=category.translations?.find(t=>t.locale==='fr');
+        const option=document.createElement('option');
+        option.value=category.id;option.textContent=fr?.name||category.slug;select.appendChild(option);
+        const label=document.createElement('label');label.className='flex items-center gap-1 text-xs';
+        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='category';checkbox.value=category.id;checkbox.className='rounded border-input';
+        label.appendChild(checkbox);label.appendChild(document.createTextNode(fr?.name||category.slug));container.appendChild(label);
+      });
+    }
     let mediaItems=[];
     let mediaTarget='';
 
@@ -331,8 +369,10 @@ const i18n = {
       const p={page:currentPage,limit:20};
       if(publishedOnly!==null)p.publishedOnly=publishedOnly;
       if(searchTerm)p.search=searchTerm;
+      if(categoryId)p.categoryId=categoryId;
       const r=await API('listBlogPosts',p);result=r.data??r;render();
     }
+    document.getElementById('category-filter')?.addEventListener('change',e=>{categoryId=e.target.value;currentPage=1;load()});
     function render(){
       const tbody=document.getElementById('data-tbody'),empty=document.getElementById('data-empty');
       const items=result.items||[];
@@ -340,7 +380,7 @@ const i18n = {
       empty.classList.add('hidden');
       tbody.innerHTML=items.map(r=>{
         const frT=(r.translations||[]).find(t=>t.locale==='fr');
-        const d=r.createdAt?new Date(r.createdAt).toLocaleDateString('fr-FR'):'';
+        const d=r.publishedAt?new Date(r.publishedAt).toLocaleDateString('fr-FR'):(r.isPublished?'?':'-');
         return `<tr class="border-b border-border hover:bg-muted/50">
         <td class="px-4 py-3 font-medium">${escapeHtml(frT?.title||i18n.untitled)}</td>
         <td class="px-4 py-3 text-xs text-muted-foreground">${escapeHtml(r.slug)}</td>
@@ -424,6 +464,7 @@ const i18n = {
     });
 
     window.del=async id=>{if(!confirm(i18n.confirmDelete))return;await API('deleteBlogPost',{id});load()};
+    await loadCategories();
     load();
   </script>
 </AdminLayout>

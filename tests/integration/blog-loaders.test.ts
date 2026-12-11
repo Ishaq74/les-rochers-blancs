@@ -3,7 +3,7 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createLocalizedRead } from "@/lib/localized-read";
+import { createBlogLoaders } from "@/modules/blog/loaders";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required for integration tests");
@@ -18,7 +18,7 @@ testUrl.search = "";
 
 const admin = postgres(adminUrl.toString(), { max: 1 });
 let client: ReturnType<typeof postgres>;
-let read: ReturnType<typeof createLocalizedRead>;
+let read: ReturnType<typeof createBlogLoaders>;
 
 beforeAll(async () => {
   await admin.unsafe(`CREATE DATABASE "${dbName}"`);
@@ -38,8 +38,13 @@ beforeAll(async () => {
   const [frOnly] = await client`SELECT id FROM blog_posts WHERE slug = 'fr-only'`;
   await client`INSERT INTO blog_post_translations (post_id, locale, title)
     VALUES (${withEn.id}, 'fr', 'Bonjour'), (${withEn.id}, 'en', 'Hello'), (${frOnly.id}, 'fr', 'Autre')`;
+  await client`INSERT INTO blog_categories (slug, is_active) VALUES ('travel', true)`;
+  const [category] = await client`SELECT id FROM blog_categories WHERE slug = 'travel'`;
+  await client`INSERT INTO blog_category_translations (category_id, locale, name)
+    VALUES (${category.id}, 'fr', 'Voyage')`;
+  await client`INSERT INTO blog_post_categories (post_id, category_id) VALUES (${withEn.id}, ${category.id})`;
 
-  read = createLocalizedRead(drizzle(client) as never);
+  read = createBlogLoaders(drizzle(client) as never);
 });
 
 afterAll(async () => {
@@ -65,5 +70,20 @@ describe("localized read model", () => {
     await read.getPublishedPostBySlug("with-en", "en");
     const [post] = await client`SELECT views_count FROM blog_posts WHERE slug = 'with-en'`;
     expect(post.views_count).toBe(2);
+  });
+
+  it("filters published posts by category slug", async () => {
+    const result = await read.listPublishedPosts({
+      locale: "fr",
+      page: 1,
+      limit: 10,
+      categorySlug: "travel",
+    });
+    expect(result.items.map((item) => item.slug)).toEqual(["with-en"]);
+  });
+
+  it("falls back to the default category name", async () => {
+    const categories = await read.listCategories("ar");
+    expect(categories.map((item) => [item.slug, item.name])).toEqual([["travel", "Voyage"]]);
   });
 });

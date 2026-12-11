@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeLikePattern, pickTranslation, resolveLocale } from "@/lib/localized-read";
+import { escapeLikePattern, pickTranslation, resolveLocale } from "@/core/localized-read";
 
 describe("localized read", () => {
   it("escapes SQL LIKE wildcards so a search cannot change meaning", () => {

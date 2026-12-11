@@ -6,7 +6,7 @@ import { Icon } from 'astro-icon/components';
 import { db } from '@/db';
 import { rooms as roomsTable, roomTranslations, roomExtras as roomExtrasTable, roomExtraTranslations, galleryImages } from '@/db/schema';
 import { eq, asc, and } from 'drizzle-orm';
-import { localizedRead } from '@/lib/localized-read';
+import { sectionText } from '@/core/localized-read';
 import { DEFAULT_HOTEL_GALLERY } from '@/lib/default-media';
 
 interface Props {
@@ -74,14 +74,14 @@ if (useFallback) {
 }
 
 const [hotelTitle, hotelSubtitle, hotelDescription, hotelDescription2, hotelGroupNote, hotelClosingNote, hotelPricingTitle, hotelExtrasTitle] = await Promise.all([
-  localizedRead.sectionText('hotel', 'title', lang, 'hotel.title'),
-  localizedRead.sectionText('hotel', 'subtitle', lang, 'hotel.subtitle'),
-  localizedRead.sectionText('hotel', 'description', lang, 'hotel.description'),
-  localizedRead.sectionText('hotel', 'description2', lang, 'hotel.description2'),
-  localizedRead.sectionText('hotel', 'groupNote', lang, 'hotel.groupNote'),
-  localizedRead.sectionText('hotel', 'closingNote', lang, 'hotel.closingNote'),
-  localizedRead.sectionText('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
-  localizedRead.sectionText('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
+  sectionText('hotel', 'title', lang, 'hotel.title'),
+  sectionText('hotel', 'subtitle', lang, 'hotel.subtitle'),
+  sectionText('hotel', 'description', lang, 'hotel.description'),
+  sectionText('hotel', 'description2', lang, 'hotel.description2'),
+  sectionText('hotel', 'groupNote', lang, 'hotel.groupNote'),
+  sectionText('hotel', 'closingNote', lang, 'hotel.closingNote'),
+  sectionText('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
+  sectionText('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
 ]);
 
 if (carouselImages.length === 0) {

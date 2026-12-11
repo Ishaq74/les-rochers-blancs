@@ -7,7 +7,7 @@ import {
   extractUsedKeys,
   findLocaleDrift,
   findMissingDefaultKeys,
-} from "../src/lib/catalogue";
+} from "../src/core/catalogue";
 
 export function findMissingNamespaces(
   catalogues: Catalogues,
