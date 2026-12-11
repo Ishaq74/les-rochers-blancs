@@ -10,6 +10,7 @@ import { intake } from '@/core/intake-policy';
 import { LOCALES } from '@/lib/i18n';
 import { servicesActions } from '@/modules/services/actions';
 import { galleryActions } from '@/modules/gallery/actions';
+import { contentActions } from '@/modules/content/actions';
 import { reviewsActions } from '@/modules/reviews/actions';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
@@ -88,6 +89,14 @@ export const server = {
   voteHelpful: reviewsActions.voteHelpful,
   approveReview: reviewsActions.approveReview,
   rejectReview: reviewsActions.rejectReview,
+  listCmsContent: contentActions.listCmsContent,
+  upsertCmsContent: contentActions.upsertCmsContent,
+  deleteCmsContent: contentActions.deleteCmsContent,
+  bulkUpsertCms: contentActions.bulkUpsertCms,
+  saveSiteSetting: contentActions.saveSiteSetting,
+  saveThemeSetting: contentActions.saveThemeSetting,
+  listPageSections: contentActions.listPageSections,
+  savePageSections: contentActions.savePageSections,
   listGallery: galleryActions.listGallery,
   saveGalleryImage: galleryActions.saveGalleryImage,
   deleteGalleryImage: galleryActions.deleteGalleryImage,
@@ -154,83 +163,7 @@ export const server = {
   }),
 
   // -------------------------------------------------
-  // CMS CONTENT
-  // -------------------------------------------------
-  listCmsContent: defineAction({
-    input: z.object({ sectionKey: z.string().optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const conditions = input.sectionKey ? eq(schema.cmsContent.sectionKey, input.sectionKey) : undefined;
-      return db.select().from(schema.cmsContent).where(conditions).orderBy(asc(schema.cmsContent.sectionKey), asc(schema.cmsContent.locale));
-    },
-  }),
-
-  upsertCmsContent: defineAction({
-    input: z.object({
-      sectionKey: z.string().min(1),
-      locale: localeField,
-      fieldKey: z.string().min(1),
-      content: z.string(),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const [row] = await db.insert(schema.cmsContent).values(input).onConflictDoUpdate({
-        target: [schema.cmsContent.sectionKey, schema.cmsContent.locale, schema.cmsContent.fieldKey],
-        set: {
-          content: input.content,
-          updatedAt: new Date(),
-        },
-      }).returning({ id: schema.cmsContent.id });
-      freshness.declareChange('cms');
-      return row.id;
-    },
-  }),
-
-  deleteCmsContent: defineAction({
-    input: z.object({ id: uuidField }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      await db.delete(schema.cmsContent).where(eq(schema.cmsContent.id, input.id));
-      freshness.declareChange('cms');
-      return { success: true };
-    },
-  }),
-
-  // -------------------------------------------------
   // ROOMS
-
-    // -------------------------------------------------
-    // BULK CMS UPSERT — saves all fields for a section at once
-    // Used by the dedicated Hotel / Restaurant admin panels
-    // -------------------------------------------------
-    bulkUpsertCms: defineAction({
-      input: z.object({
-        sectionKey: z.string().min(1),
-        locale: localeField,
-        fields: z.array(z.object({
-          fieldKey: z.string().min(1),
-          content: z.string(),
-        })),
-      }),
-      handler: async (input, ctx) => {
-        adminGuard(ctx);
-        await Promise.all(
-          input.fields.map(f =>
-            db.insert(schema.cmsContent).values({
-              sectionKey: input.sectionKey,
-              locale: input.locale,
-              fieldKey: f.fieldKey,
-              content: f.content,
-            }).onConflictDoUpdate({
-              target: [schema.cmsContent.sectionKey, schema.cmsContent.locale, schema.cmsContent.fieldKey],
-              set: { content: f.content, updatedAt: new Date() },
-            })
-          )
-        );
-        freshness.declareChange('cms');
-        return { success: true };
-      },
-    }),
 
     // -------------------------------------------------
     // RESTAURANT PRICING ITEMS
@@ -1258,30 +1191,6 @@ export const server = {
     },
   }),
 
-  saveSiteSetting: defineAction({
-    input: z.object({
-      settingKey: z.string().min(1),
-      settingValue: z.string(),
-      settingType: z.string().default('text'),
-      category: z.string().default('general'),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const [row] = await db.insert(schema.siteSettings).values(input).onConflictDoUpdate({
-        target: schema.siteSettings.settingKey,
-        set: {
-          settingValue: input.settingValue,
-          settingType: input.settingType,
-          category: input.category,
-          updatedAt: new Date(),
-        },
-      }).returning({ id: schema.siteSettings.id });
-      freshness.declareChange('site');
-      return { id: row.id };
-    },
-  }),
-
-  // -------------------------------------------------
   // THEME SETTINGS
   // -------------------------------------------------
   listThemeSettings: defineAction({
@@ -1291,30 +1200,6 @@ export const server = {
     },
   }),
 
-  saveThemeSetting: defineAction({
-    input: z.object({
-      settingKey: z.string().min(1),
-      settingValue: z.string(),
-      settingType: z.string().default('color'),
-      category: z.string().default('general'),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const [row] = await db.insert(schema.themeSettings).values(input).onConflictDoUpdate({
-        target: schema.themeSettings.settingKey,
-        set: {
-          settingValue: input.settingValue,
-          settingType: input.settingType,
-          category: input.category,
-          updatedAt: new Date(),
-        },
-      }).returning({ id: schema.themeSettings.id });
-      freshness.declareChange('theme');
-      return { id: row.id };
-    },
-  }),
-
-  // -------------------------------------------------
   // PAGES (CMS page management)
   // -------------------------------------------------
   listPages: defineAction({
@@ -1368,63 +1253,5 @@ export const server = {
   }),
 
   // -------------------------------------------------
-  // PAGE SECTIONS (ordering & visibility)
-  // -------------------------------------------------
-  listPageSections: defineAction({
-    input: z.object({ pageSlug: z.string().default('accueil') }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      return db.select().from(schema.pageSections)
-        .where(eq(schema.pageSections.pageSlug, input.pageSlug))
-        .orderBy(asc(schema.pageSections.sortOrder));
-    },
-  }),
-
-  savePageSections: defineAction({
-    input: z.object({
-      pageSlug: z.string().default('accueil'),
-      sections: z.array(z.object({
-        sectionKey: z.string().min(1).max(50),
-        sortOrder: z.number().int().min(0),
-        isVisible: z.boolean(),
-      })),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      // Remove sections no longer in the list
-      const currentKeys = input.sections.map(s => s.sectionKey);
-      const existing = await db.select({ sectionKey: schema.pageSections.sectionKey })
-        .from(schema.pageSections)
-        .where(eq(schema.pageSections.pageSlug, input.pageSlug));
-      for (const row of existing) {
-        if (!currentKeys.includes(row.sectionKey)) {
-          await db.delete(schema.pageSections)
-            .where(and(
-              eq(schema.pageSections.pageSlug, input.pageSlug),
-              eq(schema.pageSections.sectionKey, row.sectionKey),
-            ));
-        }
-      }
-      // Upsert sections
-      for (const s of input.sections) {
-        await db.insert(schema.pageSections).values({
-          pageSlug: input.pageSlug,
-          sectionKey: s.sectionKey,
-          sortOrder: s.sortOrder,
-          isVisible: s.isVisible,
-          updatedAt: new Date(),
-        }).onConflictDoUpdate({
-          target: [schema.pageSections.pageSlug, schema.pageSections.sectionKey],
-          set: {
-            sortOrder: s.sortOrder,
-            isVisible: s.isVisible,
-            updatedAt: new Date(),
-          },
-        });
-      }
-      freshness.declareChange('sections');
-      return { success: true };
-    },
-  }),
 };
 

@@ -4,7 +4,7 @@ import type { Locale } from '@/lib/i18n';
 import { db } from '@/db';
 import { partners as partnersTable } from '@/db/schema';
 import { eq, asc } from 'drizzle-orm';
-import { sectionText } from '@/core/localized-read';
+import { contentLoaders } from '@/modules/content/loaders';
 import { DEFAULT_PARTNER_LOGOS, normalizeSlug } from '@/lib/default-media';
 
 const isValidExternalUrl = (url: string) => /^https?:\/\//i.test(url);
@@ -43,8 +43,8 @@ try {
 }
 
 const [partnersTitle, partnersDescription] = await Promise.all([
-  sectionText('partners', 'title', lang, 'partners.title'),
-  sectionText('partners', 'description', lang, 'partners.description'),
+  contentLoaders.text('partners', 'title', lang, 'partners.title'),
+  contentLoaders.text('partners', 'description', lang, 'partners.description'),
 ]);
 ---
 

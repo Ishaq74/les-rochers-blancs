@@ -6,7 +6,7 @@ import { Icon } from 'astro-icon/components';
 import { db } from '@/db';
 import { rooms as roomsTable, roomTranslations, roomExtras as roomExtrasTable, roomExtraTranslations } from '@/db/schema';
 import { eq, asc } from 'drizzle-orm';
-import { sectionText } from '@/core/localized-read';
+import { contentLoaders } from '@/modules/content/loaders';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { defaultGalleryImages } from '@/modules/gallery/domain';
 
@@ -71,14 +71,14 @@ if (useFallback) {
 }
 
 const [hotelTitle, hotelSubtitle, hotelDescription, hotelDescription2, hotelGroupNote, hotelClosingNote, hotelPricingTitle, hotelExtrasTitle] = await Promise.all([
-  sectionText('hotel', 'title', lang, 'hotel.title'),
-  sectionText('hotel', 'subtitle', lang, 'hotel.subtitle'),
-  sectionText('hotel', 'description', lang, 'hotel.description'),
-  sectionText('hotel', 'description2', lang, 'hotel.description2'),
-  sectionText('hotel', 'groupNote', lang, 'hotel.groupNote'),
-  sectionText('hotel', 'closingNote', lang, 'hotel.closingNote'),
-  sectionText('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
-  sectionText('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
+  contentLoaders.text('hotel', 'title', lang, 'hotel.title'),
+  contentLoaders.text('hotel', 'subtitle', lang, 'hotel.subtitle'),
+  contentLoaders.text('hotel', 'description', lang, 'hotel.description'),
+  contentLoaders.text('hotel', 'description2', lang, 'hotel.description2'),
+  contentLoaders.text('hotel', 'groupNote', lang, 'hotel.groupNote'),
+  contentLoaders.text('hotel', 'closingNote', lang, 'hotel.closingNote'),
+  contentLoaders.text('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
+  contentLoaders.text('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
 ]);
 
 if (carouselImages.length === 0) {

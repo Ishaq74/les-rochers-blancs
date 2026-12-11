@@ -79,7 +79,7 @@ export function extractUsedKeys(rootDir: string): Set<string> {
       else if (/\.(ts|astro|mjs)$/.test(entry.name)) {
         const source = fs.readFileSync(full, "utf8");
         for (const match of source.matchAll(/\bt\(['"]([^'"]+)['"]/g)) used.add(match[1]);
-        for (const match of source.matchAll(/\b(?:cms|sectionText)\(([^)]*)\)/g)) {
+        for (const match of source.matchAll(/\b(?:cms|sectionText|text)\(([^)]*)\)/g)) {
           const strings = [...match[1].matchAll(/['"]([^'"]*)['"]/g)].map((item) => item[1]);
           const fallbackKey = strings.slice(2).find((value) => value.includes("."));
           const key = fallbackKey ?? `${strings[0]}.${strings[1]}`;

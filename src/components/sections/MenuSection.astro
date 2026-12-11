@@ -8,8 +8,7 @@ import { format } from 'date-fns';
 import { getDateFnsLocale } from '@/lib/i18n';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/starwind/tabs';
 import { Icon } from 'astro-icon/components';
-import { getSetting } from '@/lib/settings';
-import { sectionText } from '@/core/localized-read';
+import { contentLoaders } from '@/modules/content/loaders';
 
 interface Props {
   lang: Locale;
@@ -155,24 +154,24 @@ const [
   brandName, heroSubtitle,
   contactAddress, contactPhone, contactEmail,
 ] = await Promise.all([
-  sectionText('menuSection', 'title', lang, 'menuSection.title'),
-  sectionText('menuSection', 'subtitle', lang, 'menuSection.subtitle'),
-  sectionText('menuSection', 'vegetarian', lang, 'menuSection.vegetarian'),
-  sectionText('menuSection', 'glutenFree', lang, 'menuSection.glutenFree'),
-  sectionText('menuSection', 'chefSignature', lang, 'menuSection.chefSignature'),
-  sectionText('menuSection', 'active', lang, 'menuSection.active'),
-  sectionText('menuSection', 'inactive', lang, 'menuSection.inactive'),
-  sectionText('menuSection', 'allYear', lang, 'menuSection.allYear'),
-  sectionText('menuSection', 'menuPrice', lang, 'menuSection.menuPrice'),
-  sectionText('menuSection', 'person', lang, 'menuSection.person'),
-  sectionText('menuSection', 'printThisMenu', lang, 'menuSection.printThisMenu'),
-  sectionText('menuSection', 'comingSoon', lang, 'menuSection.comingSoon'),
-  sectionText('menuSection', 'availableFrom', lang, 'menuSection.availableFrom'),
-  getSetting('brand_name', 'footer.brandName', lang),
-  sectionText('hero', 'subtitle', lang, 'hero.subtitle'),
-  getSetting('address', 'contact.addressValue', lang),
-  getSetting('phone', 'contact.phoneValue', lang),
-  getSetting('email', 'contact.emailValue', lang),
+  contentLoaders.text('menuSection', 'title', lang, 'menuSection.title'),
+  contentLoaders.text('menuSection', 'subtitle', lang, 'menuSection.subtitle'),
+  contentLoaders.text('menuSection', 'vegetarian', lang, 'menuSection.vegetarian'),
+  contentLoaders.text('menuSection', 'glutenFree', lang, 'menuSection.glutenFree'),
+  contentLoaders.text('menuSection', 'chefSignature', lang, 'menuSection.chefSignature'),
+  contentLoaders.text('menuSection', 'active', lang, 'menuSection.active'),
+  contentLoaders.text('menuSection', 'inactive', lang, 'menuSection.inactive'),
+  contentLoaders.text('menuSection', 'allYear', lang, 'menuSection.allYear'),
+  contentLoaders.text('menuSection', 'menuPrice', lang, 'menuSection.menuPrice'),
+  contentLoaders.text('menuSection', 'person', lang, 'menuSection.person'),
+  contentLoaders.text('menuSection', 'printThisMenu', lang, 'menuSection.printThisMenu'),
+  contentLoaders.text('menuSection', 'comingSoon', lang, 'menuSection.comingSoon'),
+  contentLoaders.text('menuSection', 'availableFrom', lang, 'menuSection.availableFrom'),
+  contentLoaders.setting('brand_name', 'footer.brandName', lang),
+  contentLoaders.text('hero', 'subtitle', lang, 'hero.subtitle'),
+  contentLoaders.setting('address', 'contact.addressValue', lang),
+  contentLoaders.setting('phone', 'contact.phoneValue', lang),
+  contentLoaders.setting('email', 'contact.emailValue', lang),
 ]);
 ---
 

@@ -21,6 +21,8 @@ for (const name of [
   'listServices', 'saveService', 'deleteService',
   'submitReview', 'voteHelpful', 'approveReview', 'rejectReview',
   'listGallery', 'saveGalleryImage', 'deleteGalleryImage',
+  'listCmsContent', 'upsertCmsContent', 'deleteCmsContent', 'bulkUpsertCms',
+  'saveSiteSetting', 'saveThemeSetting', 'listPageSections', 'savePageSections',
 ]) {
   if (new RegExp(`${name}\\s*:\\s*defineAction`).test(monolith)) {
     errors.push(`${name} is still defined in src/actions/index.ts`);
