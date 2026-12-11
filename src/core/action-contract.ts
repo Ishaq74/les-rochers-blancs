@@ -21,4 +21,11 @@ export const uuidField = z.string().regex(
   'Invalid UUID',
 );
 
+export const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
+export const datetimeField = z.string().regex(
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+\-]\d{2}:\d{2})$/,
+  'Must be ISO 8601 datetime',
+);
+export const emailField = z.string().trim().check(z.email({ message: 'Invalid email' }));
+
 export { escapeLikePattern, paginate };
