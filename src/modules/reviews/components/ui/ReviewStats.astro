@@ -1,0 +1,18 @@
+---
+import { Badge } from '@/components/starwind/badge';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  stats: { average100: number; count: number };
+  lang: Locale;
+}
+
+const { stats, lang } = Astro.props;
+const average = (stats.average100 / 100).toFixed(1);
+---
+
+{stats.count > 0 && (
+  <Badge variant="secondary" size="sm">
+    {t('reviews.average', lang)} : {average} ★ ({stats.count})
+  </Badge>
+)}

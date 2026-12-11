@@ -49,6 +49,7 @@ describe("intake policy", () => {
     expect(scopeForPath("/api/auth/sign-in/email")).toBe("login");
     expect(scopeForPath("/_actions/sendContact")).toBe("contact");
     expect(scopeForPath("/_actions/submitComment")).toBe("comment");
+    expect(scopeForPath("/_actions/submitReview")).toBe("review");
     expect(scopeForPath("/admin/settings")).toBeNull();
   });
 });

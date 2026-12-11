@@ -19,6 +19,7 @@ for (const name of [
   'getPublicBlogPosts', 'getPublicBlogPost', 'listPublicBlogCategories',
   'listComments', 'approveComment', 'rejectComment', 'deleteComment', 'submitComment',
   'listServices', 'saveService', 'deleteService',
+  'submitReview', 'voteHelpful', 'approveReview', 'rejectReview',
 ]) {
   if (new RegExp(`${name}\\s*:\\s*defineAction`).test(monolith)) {
     errors.push(`${name} is still defined in src/actions/index.ts`);

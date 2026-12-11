@@ -10,6 +10,7 @@ import { freshness } from '@/core/freshness';
 import { intake } from '@/core/intake-policy';
 import { LOCALES } from '@/lib/i18n';
 import { servicesActions } from '@/modules/services/actions';
+import { reviewsActions } from '@/modules/reviews/actions';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
@@ -114,6 +115,10 @@ async function ensureDefaultGalleryIfEmpty(sectionKey: string, entityId?: string
 // =====================================================
 
 export const server = {
+  submitReview: reviewsActions.submitReview,
+  voteHelpful: reviewsActions.voteHelpful,
+  approveReview: reviewsActions.approveReview,
+  rejectReview: reviewsActions.rejectReview,
   listServices: servicesActions.listServices,
   saveService: servicesActions.saveService,
   deleteService: servicesActions.deleteService,

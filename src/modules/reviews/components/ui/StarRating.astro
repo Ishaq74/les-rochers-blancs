@@ -1,0 +1,32 @@
+---
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  name?: string;
+  value?: number;
+  readonly?: boolean;
+  lang: Locale;
+}
+
+const { name = 'rating', value = 0, readonly = false, lang } = Astro.props;
+const stars = [1, 2, 3, 4, 5];
+---
+
+<fieldset class="flex gap-1 border-0 p-0" aria-label={t('reviews.form.rating', lang)}>
+  <legend class="sr-only">{t('reviews.form.rating', lang)}</legend>
+  {stars.map((star) => (
+    <label class="cursor-pointer text-2xl leading-none text-muted-foreground has-checked:text-amber-500">
+      <input
+        type="radio"
+        name={name}
+        value={star}
+        checked={star === value}
+        disabled={readonly}
+        required={!readonly}
+        class="sr-only"
+      />
+      <span aria-hidden="true">★</span>
+      <span class="sr-only">{star} {t('reviews.stars', lang)}</span>
+    </label>
+  ))}
+</fieldset>

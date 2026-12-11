@@ -12,7 +12,9 @@ import {
   index,
   foreignKey,
   primaryKey,
+  check,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 // =====================================================
 // ENUMS
@@ -204,6 +206,8 @@ export const services = pgTable('services', {
   imageUrl: text('image_url'),
   isActive: boolean('is_active').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
+  ratingAverage100: integer('rating_average_100').notNull().default(0),
+  ratingCount: integer('rating_count').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
@@ -232,6 +236,8 @@ export const blogPosts = pgTable('blog_posts', {
   isPublished: boolean('is_published').notNull().default(false),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   viewsCount: integer('views_count').notNull().default(0),
+  ratingAverage100: integer('rating_average_100').notNull().default(0),
+  ratingCount: integer('rating_count').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
@@ -677,4 +683,50 @@ export const blogPostCategories = pgTable('blog_post_categories', {
   categoryId: uuid('category_id').notNull().references(() => blogCategories.id, { onDelete: 'cascade' }),
 }, (table) => [
   primaryKey({ columns: [table.postId, table.categoryId] }),
+]);
+
+// =====================================================
+// REVIEWS — one row per target per authenticated account
+// =====================================================
+
+export const postReviews = pgTable('post_reviews', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  postId: uuid('post_id').notNull().references(() => blogPosts.id, { onDelete: 'cascade' }),
+  authorId: text('author_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  rating: integer('rating').notNull(),
+  body: text('body'),
+  moderationState: moderationStateEnum('moderation_state').notNull().default('pending'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('post_reviews_target_author_unique').on(table.postId, table.authorId),
+  check('post_reviews_rating_check', sql`${table.rating} >= 1 and ${table.rating} <= 5`),
+]);
+
+export const serviceReviews = pgTable('service_reviews', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  serviceId: uuid('service_id').notNull().references(() => services.id, { onDelete: 'cascade' }),
+  authorId: text('author_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  rating: integer('rating').notNull(),
+  body: text('body'),
+  moderationState: moderationStateEnum('moderation_state').notNull().default('pending'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('service_reviews_target_author_unique').on(table.serviceId, table.authorId),
+  check('service_reviews_rating_check', sql`${table.rating} >= 1 and ${table.rating} <= 5`),
+]);
+
+export const postReviewHelpfulVotes = pgTable('post_review_helpful_votes', {
+  reviewId: uuid('review_id').notNull().references(() => postReviews.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, (table) => [
+  primaryKey({ columns: [table.reviewId, table.userId] }),
+]);
+
+export const serviceReviewHelpfulVotes = pgTable('service_review_helpful_votes', {
+  reviewId: uuid('review_id').notNull().references(() => serviceReviews.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+}, (table) => [
+  primaryKey({ columns: [table.reviewId, table.userId] }),
 ]);

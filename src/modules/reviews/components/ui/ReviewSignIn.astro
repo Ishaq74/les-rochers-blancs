@@ -1,0 +1,14 @@
+---
+import { Button } from '@/components/starwind/button';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<div class="mt-12 border-t border-border pt-8">
+  <Button href="/admin/login" variant="outline" size="sm">{t('reviews.form.signIn', lang)}</Button>
+</div>

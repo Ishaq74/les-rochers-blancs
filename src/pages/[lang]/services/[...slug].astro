@@ -4,6 +4,8 @@ import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { ServiceDetail } from '@/modules/services/components';
 import { servicesLoaders } from '@/modules/services/loaders';
+import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
+import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t, type Locale } from '@/lib/i18n';
 
 export const prerender = false;
@@ -11,6 +13,9 @@ export const prerender = false;
 const { lang, slug } = Astro.params as { lang: Locale; slug: string };
 const service = await servicesLoaders.getPublicServiceBySlug(slug, lang);
 if (!service) return Astro.redirect(`/${lang}/services`);
+const reviews = await reviewsLoaders.listApprovedReviews('service', slug);
+const reviewStats = await reviewsLoaders.getReviewStats('service', slug);
+const signedIn = Boolean(Astro.locals.user);
 
 const title = service.name || t('services.title', lang);
 ---
@@ -19,6 +24,11 @@ const title = service.name || t('services.title', lang);
   <Navbar lang={lang} opaqueNavbar={true} />
   <main class="mx-auto w-full max-w-5xl px-4 py-24">
     <ServiceDetail service={service} lang={lang} />
+    <ReviewStats stats={reviewStats} lang={lang} />
+    <ReviewList reviews={reviews} targetType="service" lang={lang} />
+    {signedIn
+      ? <ReviewForm targetType="service" targetId={service.id} lang={lang} />
+      : <ReviewSignIn lang={lang} />}
   </main>
   <Footer lang={lang} />
 </BaseLayout>

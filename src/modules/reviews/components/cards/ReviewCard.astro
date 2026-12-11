@@ -1,0 +1,32 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/starwind/card';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  review: {
+    id: string;
+    rating: number;
+    body: string | null;
+    createdAt: Date | string;
+    authorName: string;
+    helpfulCount: number;
+  };
+  lang: Locale;
+}
+
+const { review, lang } = Astro.props;
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle class="text-base">{review.authorName} · {'★'.repeat(review.rating)}</CardTitle>
+    <p class="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString(lang)}</p>
+  </CardHeader>
+  <CardContent>
+    {review.body && <p class="whitespace-pre-wrap">{review.body}</p>}
+    <Button type="button" variant="ghost" size="sm" class="mt-2 h-auto p-0" data-helpful={review.id}>
+      {t('reviews.helpful', lang)} ({review.helpfulCount})
+    </Button>
+  </CardContent>
+</Card>

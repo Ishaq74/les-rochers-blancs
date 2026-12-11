@@ -4,6 +4,8 @@ import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { BlogPostDetail, CommentForm, CommentThread } from '@/modules/blog/components';
 import { blogLoaders } from '@/modules/blog/loaders';
+import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
+import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t, type Locale } from '@/lib/i18n';
 
 export const prerender = false;
@@ -12,6 +14,9 @@ const { lang, slug } = Astro.params as { lang: Locale; slug: string };
 const post = await blogLoaders.getPublishedPostBySlug(slug, lang);
 if (!post) return Astro.redirect(`/${lang}/blog`);
 const comments = await blogLoaders.listApprovedComments(slug);
+const reviews = await reviewsLoaders.listApprovedReviews('post', slug);
+const reviewStats = await reviewsLoaders.getReviewStats('post', slug);
+const signedIn = Boolean(Astro.locals.user);
 
 const title = post.title || t('blog.untitled', lang);
 ---
@@ -29,6 +34,11 @@ const title = post.title || t('blog.untitled', lang);
     <BlogPostDetail post={post} lang={lang} />
     <CommentThread comments={comments} lang={lang} />
     <CommentForm postId={post.id} lang={lang} />
+    <ReviewStats stats={reviewStats} lang={lang} />
+    <ReviewList reviews={reviews} targetType="post" lang={lang} />
+    {signedIn
+      ? <ReviewForm targetType="post" targetId={post.id} lang={lang} />
+      : <ReviewSignIn lang={lang} />}
   </main>
   <Footer lang={lang} />
 </BaseLayout>

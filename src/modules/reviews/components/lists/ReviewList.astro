@@ -1,0 +1,40 @@
+---
+import { ReviewCard } from '../cards';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  reviews: Array<{
+    id: string;
+    rating: number;
+    body: string | null;
+    createdAt: Date | string;
+    authorName: string;
+    helpfulCount: number;
+  }>;
+  targetType: 'post' | 'service';
+  lang: Locale;
+}
+
+const { reviews, targetType, lang } = Astro.props;
+---
+
+<section class="mt-12" aria-label={t('reviews.title', lang)}>
+  <h2 class="font-heading text-2xl font-semibold">{t('reviews.title', lang)}</h2>
+  {reviews.length === 0 ? (
+    <p class="mt-4 text-muted-foreground">{t('reviews.noReviews', lang)}</p>
+  ) : (
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      {reviews.map((review) => <ReviewCard review={review} lang={lang} />)}
+    </div>
+  )}
+</section>
+
+<script define:vars={{ targetType }}>
+  import { actions } from 'astro:actions';
+
+  document.querySelectorAll('[data-helpful]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      await actions.voteHelpful({ targetType, reviewId: button.getAttribute('data-helpful') });
+    });
+  });
+</script>

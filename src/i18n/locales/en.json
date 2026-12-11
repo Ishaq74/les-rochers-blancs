@@ -92,12 +92,30 @@
     "closingNote": "Closing dates of Hotel Les Rochers Blancs differ from those of the Restaurant.",
     "pricingTitle": "Rates",
     "rooms": {
-      "single": { "name": "Single room", "price": "88" },
-      "double1": { "name": "Double room (1 bed)", "price": "98" },
-      "double2": { "name": "Double room (2 beds)", "price": "108" },
-      "triple": { "name": "Triple room", "price": "125" },
-      "quad": { "name": "Quadruple room", "price": "140" },
-      "five": { "name": "Five-person room", "price": "155" }
+      "single": {
+        "name": "Single room",
+        "price": "88"
+      },
+      "double1": {
+        "name": "Double room (1 bed)",
+        "price": "98"
+      },
+      "double2": {
+        "name": "Double room (2 beds)",
+        "price": "108"
+      },
+      "triple": {
+        "name": "Triple room",
+        "price": "125"
+      },
+      "quad": {
+        "name": "Quadruple room",
+        "price": "140"
+      },
+      "five": {
+        "name": "Five-person room",
+        "price": "155"
+      }
     },
     "extras": {
       "title": "Extras",
@@ -406,13 +424,35 @@
     "title": "Dashboard",
     "welcome": "Welcome to the Les Rochers Blancs administration panel",
     "stats": {
-      "clients": { "title": "Clients", "description": "Total registered clients" },
-      "reservations": { "title": "Reservations", "description": "pending", "pendingDescription": "pending" },
-      "revenue": { "title": "Revenue", "description": "Total paid invoices" },
-      "unpaidInvoices": { "title": "Unpaid Invoices", "description": "To follow up" },
-      "pendingQuotes": { "title": "Pending Quotes", "totalDescription": "quotes total" },
-      "blogPosts": { "title": "Blog Posts", "description": "Published articles" },
-      "comments": { "title": "Comments", "description": "Pending moderation" }
+      "clients": {
+        "title": "Clients",
+        "description": "Total registered clients"
+      },
+      "reservations": {
+        "title": "Reservations",
+        "description": "pending",
+        "pendingDescription": "pending"
+      },
+      "revenue": {
+        "title": "Revenue",
+        "description": "Total paid invoices"
+      },
+      "unpaidInvoices": {
+        "title": "Unpaid Invoices",
+        "description": "To follow up"
+      },
+      "pendingQuotes": {
+        "title": "Pending Quotes",
+        "totalDescription": "quotes total"
+      },
+      "blogPosts": {
+        "title": "Blog Posts",
+        "description": "Published articles"
+      },
+      "comments": {
+        "title": "Comments",
+        "description": "Pending moderation"
+      }
     },
     "quickActions": {
       "title": "Quick Actions",
@@ -1221,5 +1261,20 @@
         ]
       }
     ]
+  },
+  "reviews": {
+    "title": "Reviews",
+    "stars": "stars",
+    "average": "Average rating",
+    "helpful": "Helpful",
+    "noReviews": "No reviews yet.",
+    "form": {
+      "title": "Leave a review",
+      "rating": "Rating",
+      "comment": "Your review (optional)",
+      "submit": "Publish my review",
+      "pending": "Your review is awaiting moderation.",
+      "signIn": "Sign in to leave a review"
+    }
   }
 }

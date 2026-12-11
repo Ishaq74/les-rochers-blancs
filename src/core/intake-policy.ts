@@ -25,7 +25,7 @@ const TARGETS: Record<IntakeScope, string> = {
   login: "/api/auth/sign-in/email",
   contact: "/_actions/sendContact",
   comment: "/_actions/submitComment",
-  review: "/_actions/createReview",
+  review: "/_actions/submitReview",
 };
 
 export function createMemoryCounterStore(): CounterStore {
