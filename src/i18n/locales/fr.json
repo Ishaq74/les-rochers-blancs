@@ -697,6 +697,15 @@
   "comments": {
     "title": "Commentaires",
     "subtitle": "Modérez les commentaires du blog",
+    "form": {
+      "title": "Laisser un commentaire",
+      "name": "Nom",
+      "email": "E-mail (non publié)",
+      "content": "Votre commentaire",
+      "submit": "Envoyer le commentaire",
+      "pending": "Votre commentaire est en attente de modération.",
+      "noComments": "Aucun commentaire pour le moment."
+    },
     "pendingTitle": "En attente de modération",
     "noProcessed": "Aucun commentaire traité",
     "articleLabel": "Article",

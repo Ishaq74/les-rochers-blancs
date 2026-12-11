@@ -1,0 +1,35 @@
+---
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/starwind/card';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  comments: Array<{
+    id: string;
+    authorName: string;
+    content: string;
+    createdAt: Date | string;
+  }>;
+  lang: Locale;
+}
+
+const { comments, lang } = Astro.props;
+---
+
+<section class="mt-12" aria-label={t('comments.title', lang)}>
+  <h2 class="font-heading text-2xl font-semibold">{t('comments.title', lang)}</h2>
+  {comments.length === 0 ? (
+    <p class="mt-4 text-muted-foreground">{t('comments.form.noComments', lang)}</p>
+  ) : (
+    <div class="mt-4 space-y-4">
+      {comments.map((comment) => (
+        <Card>
+          <CardHeader>
+            <CardTitle class="text-base">{comment.authorName}</CardTitle>
+            <p class="text-xs text-muted-foreground">{new Date(comment.createdAt).toLocaleDateString(lang)}</p>
+          </CardHeader>
+          <CardContent><p class="whitespace-pre-wrap">{comment.content}</p></CardContent>
+        </Card>
+      ))}
+    </div>
+  )}
+</section>

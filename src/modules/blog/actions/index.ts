@@ -6,7 +6,8 @@ import * as schema from '@/db/schema';
 import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
 import { MODERATION_STATES, moderation } from '@/core/moderation';
 import { blogLoaders } from '@/modules/blog/loaders';
-import { saveCategoryInput, savePostInput } from '@/modules/blog/validation';
+import { saveCategoryInput, savePostInput, submitCommentInput } from '@/modules/blog/validation';
+import { intake } from '@/core/intake-policy';
 
 export const blogActions = {
 
@@ -335,6 +336,31 @@ export const blogActions = {
       adminGuard(ctx);
       await db.delete(schema.comments).where(eq(schema.comments.id, input.id));
       return { success: true };
+    },
+  }),
+
+  submitComment: defineAction({
+    input: submitCommentInput,
+    handler: async (input) => {
+      if (intake.isHoneypot(input._honey)) {
+        throw new ActionError({ code: 'BAD_REQUEST', message: 'Bot detected' });
+      }
+      const [post] = await db.select({ id: schema.blogPosts.id })
+        .from(schema.blogPosts)
+        .where(and(
+          eq(schema.blogPosts.id, input.postId),
+          eq(schema.blogPosts.isPublished, true),
+        ));
+      if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
+
+      const [comment] = await db.insert(schema.comments).values({
+        postId: input.postId,
+        authorName: input.authorName.trim(),
+        authorEmail: input.authorEmail.trim(),
+        content: input.content.trim(),
+      }).returning({ id: schema.comments.id });
+
+      return { id: comment.id, status: 'pending' as const };
     },
   }),
 

@@ -48,6 +48,7 @@ describe("intake policy", () => {
   it("maps only known public write targets to a scope", () => {
     expect(scopeForPath("/api/auth/sign-in/email")).toBe("login");
     expect(scopeForPath("/_actions/sendContact")).toBe("contact");
+    expect(scopeForPath("/_actions/submitComment")).toBe("comment");
     expect(scopeForPath("/admin/settings")).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ const LIMITS: Record<IntakeScope, { windowMs: number; max: number }> = {
 const TARGETS: Record<IntakeScope, string> = {
   login: "/api/auth/sign-in/email",
   contact: "/_actions/sendContact",
-  comment: "/_actions/createComment",
+  comment: "/_actions/submitComment",
   review: "/_actions/createReview",
 };
 

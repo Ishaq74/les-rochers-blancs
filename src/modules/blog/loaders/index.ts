@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import {
   escapeLikePattern,
@@ -139,6 +139,23 @@ export function createBlogLoaders(database: Database = defaultDb) {
           description: translation?.description ?? '',
         };
       });
+    },
+
+    async listApprovedComments(postSlug: string) {
+      return database
+        .select({
+          id: comments.id,
+          authorName: comments.authorName,
+          content: comments.content,
+          createdAt: comments.createdAt,
+        })
+        .from(comments)
+        .innerJoin(blogPosts, eq(comments.postId, blogPosts.id))
+        .where(and(
+          eq(blogPosts.slug, postSlug),
+          eq(comments.moderationState, 'approved'),
+        ))
+        .orderBy(asc(comments.createdAt));
     },
 
     async pendingCommentCount() {

@@ -122,6 +122,7 @@ export const server = {
   approveComment: blogActions.approveComment,
   rejectComment: blogActions.rejectComment,
   deleteComment: blogActions.deleteComment,
+  submitComment: blogActions.submitComment,
   saveBlogPost: blogActions.saveBlogPost,
   deleteBlogPost: blogActions.deleteBlogPost,
   listBlogCategories: blogActions.listBlogCategories,

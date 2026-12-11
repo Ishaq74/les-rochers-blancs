@@ -52,6 +52,8 @@ describe("Blog module boundaries", () => {
     expect(blogPresentations.list).toContain("category");
     expect(blogPresentations.single).toContain("default");
     expect(blogPresentations.ui).toContain("meta");
+    expect(blogPresentations.ui).toContain("comment-form");
+    expect(blogPresentations.ui).toContain("comment-thread");
   });
 
   it("exposes a typed admin resource matching the admin screens", () => {

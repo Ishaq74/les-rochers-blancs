@@ -693,6 +693,15 @@
   "comments": {
     "title": "Comments",
     "subtitle": "Moderate blog comments",
+    "form": {
+      "title": "Leave a comment",
+      "name": "Name",
+      "email": "Email (not published)",
+      "content": "Your comment",
+      "submit": "Submit comment",
+      "pending": "Your comment is awaiting moderation.",
+      "noComments": "No comments yet."
+    },
     "pendingTitle": "Pending moderation",
     "noProcessed": "No processed comments",
     "articleLabel": "Post",

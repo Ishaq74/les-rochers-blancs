@@ -17,7 +17,7 @@ for (const name of [
   'listBlogPosts', 'saveBlogPost', 'deleteBlogPost',
   'listBlogCategories', 'saveBlogCategory', 'deleteBlogCategory',
   'getPublicBlogPosts', 'getPublicBlogPost', 'listPublicBlogCategories',
-  'listComments', 'approveComment', 'rejectComment', 'deleteComment',
+  'listComments', 'approveComment', 'rejectComment', 'deleteComment', 'submitComment',
   'listServices', 'saveService', 'deleteService',
 ]) {
   if (new RegExp(`${name}\\s*:\\s*defineAction`).test(monolith)) {

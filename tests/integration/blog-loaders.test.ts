@@ -43,6 +43,11 @@ beforeAll(async () => {
   await client`INSERT INTO blog_category_translations (category_id, locale, name)
     VALUES (${category.id}, 'fr', 'Voyage')`;
   await client`INSERT INTO blog_post_categories (post_id, category_id) VALUES (${withEn.id}, ${category.id})`;
+  await client`INSERT INTO comments (post_id, author_name, author_email, content, moderation_state)
+    VALUES
+      (${withEn.id}, 'Publié', ' approved@example.test ', 'Visible', 'approved'),
+      (${withEn.id}, 'En attente', 'pending@example.test', 'Invisible', 'pending'),
+      (${withEn.id}, 'Rejeté', 'rejected@example.test', 'Invisible', 'rejected')`;
 
   read = createBlogLoaders(drizzle(client) as never);
 });
@@ -85,5 +90,12 @@ describe("localized read model", () => {
   it("falls back to the default category name", async () => {
     const categories = await read.listCategories("ar");
     expect(categories.map((item) => [item.slug, item.name])).toEqual([["travel", "Voyage"]]);
+  });
+
+  it("exposes only approved comments and never their email", async () => {
+    const comments = await read.listApprovedComments("with-en");
+    expect(comments).toHaveLength(1);
+    expect(comments[0].authorName).toBe("Publié");
+    expect(comments[0]).not.toHaveProperty("authorEmail");
   });
 });

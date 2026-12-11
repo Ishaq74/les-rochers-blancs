@@ -14,7 +14,7 @@ export const blogPresentations = defineModulePresentations({
   card: ['default'],
   list: ['default', 'category'],
   single: ['default'],
-  ui: ['meta'],
+  ui: ['meta', 'comment-form', 'comment-thread'],
 });
 
 export const blogModule: ModuleDefinition = {
