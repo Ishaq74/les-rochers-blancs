@@ -1,0 +1,9 @@
+---
+interface Props {
+  caption?: string | null;
+}
+
+const { caption } = Astro.props;
+---
+
+{caption && <figcaption class="p-3 text-sm text-muted-foreground">{caption}</figcaption>}

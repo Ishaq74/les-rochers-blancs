@@ -1,0 +1,74 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { t, type Locale } from '@/lib/i18n';
+import type { GalleryImage } from '@/modules/gallery/domain';
+
+interface Props {
+  sectionKey: string;
+  images: GalleryImage[];
+  lang: Locale;
+}
+
+const { sectionKey, images, lang } = Astro.props;
+---
+
+<section class="rounded-xl border border-border bg-card p-5 shadow-sm">
+  <h2 class="text-lg font-semibold">{t('gallery.rooms', lang)}</h2>
+  <div id="room-gallery-list" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {images.map((image) => (
+      <div class="space-y-2 rounded-lg border border-border p-2">
+        <img src={image.imageUrl} alt={image.altText || ''} loading="lazy" class="h-32 w-full rounded object-cover" />
+        <p class="truncate text-xs text-muted-foreground">{image.imageUrl}</p>
+        <Button type="button" variant="ghost" size="sm" data-gallery-delete={image.id}>{t('common.delete', lang)}</Button>
+      </div>
+    ))}
+  </div>
+  <form id="room-gallery-form" class="mt-4 flex flex-wrap gap-2">
+    <Input type="hidden" name="sectionKey" value={sectionKey} />
+    <Input name="imageUrl" placeholder="/images/..." required class="max-w-sm" />
+    <Input name="altText" placeholder={t('common.name', lang)} class="max-w-48" />
+    <Button type="submit" size="sm">{t('common.create', lang)}</Button>
+  </form>
+</section>
+
+<script define:vars={{ sectionKey }}>
+  import { actions } from 'astro:actions';
+
+  async function reloadGallery() {
+    const response = await actions.listGallery({ sectionKey });
+    const images = response.data ?? [];
+    const list = document.getElementById('room-gallery-list');
+    list.innerHTML = images.map((image) => `<div class="space-y-2 rounded-lg border border-border p-2">
+      <img src="${image.imageUrl}" alt="${image.altText || ''}" loading="lazy" class="h-32 w-full rounded object-cover" />
+      <p class="truncate text-xs text-muted-foreground">${image.imageUrl}</p>
+      <button type="button" data-gallery-delete="${image.id}" class="text-xs text-destructive hover:underline">Supprimer</button>
+    </div>`).join('');
+    bindDelete();
+  }
+
+  function bindDelete() {
+    document.querySelectorAll('[data-gallery-delete]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        await actions.deleteGalleryImage({ id: button.getAttribute('data-gallery-delete') });
+        await reloadGallery();
+      });
+    });
+  }
+
+  document.getElementById('room-gallery-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    await actions.saveGalleryImage({
+      sectionKey,
+      imageUrl: form.imageUrl.value.trim(),
+      altText: form.altText.value.trim() || undefined,
+      sortOrder: 99,
+      isActive: true,
+    });
+    form.reset();
+    await reloadGallery();
+  });
+
+  bindDelete();
+</script>

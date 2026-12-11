@@ -5,11 +5,12 @@ import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext
 import { Button } from '@/components/starwind/button';
 import { Icon } from 'astro-icon/components';
 import { db } from '@/db';
-import { galleryImages, restaurantPricingItems, restaurantPricingTranslations } from '@/db/schema';
-import { and, asc, eq } from 'drizzle-orm';
+import { restaurantPricingItems, restaurantPricingTranslations } from '@/db/schema';
+import { asc, eq } from 'drizzle-orm';
 import { getSetting } from '@/lib/settings';
 import { sectionText } from '@/core/localized-read';
-import { DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+import { defaultGalleryImages } from '@/modules/gallery/domain';
 
 interface Props {
   lang: Locale;
@@ -34,12 +35,10 @@ let pricingItems: Array<{ label: string; price?: string | null; description?: st
 let carouselImages: Array<{ src: string; alt: string }> = [];
 
 try {
-  const [pricingRows, pricingTransRows, galleryRows] = await Promise.all([
+  const [pricingRows, pricingTransRows, gallery] = await Promise.all([
     db.select().from(restaurantPricingItems).where(eq(restaurantPricingItems.isActive, true)).orderBy(asc(restaurantPricingItems.sortOrder)),
     db.select().from(restaurantPricingTranslations).where(eq(restaurantPricingTranslations.locale, lang)),
-    db.select().from(galleryImages)
-      .where(and(eq(galleryImages.sectionKey, 'restaurant'), eq(galleryImages.isActive, true)))
-      .orderBy(asc(galleryImages.sortOrder)),
+    galleryLoaders.listPublicGallery('restaurant'),
   ]);
 
   if (pricingRows.length > 0) {
@@ -54,12 +53,10 @@ try {
     });
   }
 
-  if (galleryRows.length > 0) {
-    carouselImages = galleryRows.map((img) => ({
-      src: img.imageUrl,
-      alt: img.altText || img.caption || restTitle,
-    }));
-  }
+  carouselImages = gallery.map((image) => ({
+    src: image.imageUrl,
+    alt: image.altText || image.caption || restTitle,
+  }));
 } catch {
   // Keep fallback content below when DB is unavailable.
 }
@@ -76,7 +73,7 @@ if (pricingItems.length === 0) {
 }
 
 if (carouselImages.length === 0) {
-  carouselImages = DEFAULT_RESTAURANT_GALLERY.map((src) => ({ src, alt: restTitle }));
+  carouselImages = defaultGalleryImages('restaurant').map((image) => ({ src: image.imageUrl, alt: restTitle }));
 }
 ---
 

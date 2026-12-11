@@ -1,0 +1,28 @@
+---
+import { GalleryCaption } from '../ui';
+import type { GalleryImage } from '@/modules/gallery/domain';
+
+interface Props {
+  images: GalleryImage[];
+  class?: string;
+}
+
+const { images, class: className = '' } = Astro.props;
+---
+
+<div class:list={['grid gap-4 sm:grid-cols-2 lg:grid-cols-3', className]}>
+  {images.map((image) => (
+    <figure class="overflow-hidden rounded-xl border border-border bg-card">
+      <img
+        src={image.imageUrl}
+        srcset={`${image.imageUrl} 1x, ${image.imageUrl} 2x`}
+        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+        alt={image.altText || image.caption || ''}
+        loading="lazy"
+        decoding="async"
+        class="h-56 w-full object-cover"
+      />
+      <GalleryCaption caption={image.caption} />
+    </figure>
+  ))}
+</div>

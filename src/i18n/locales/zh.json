@@ -1229,5 +1229,13 @@
       "pending": "您的评价正在审核中。",
       "signIn": "登录后发表评价"
     }
+  },
+  "gallery": {
+    "title": "相册",
+    "subtitle": "酒店照片",
+    "empty": "暂无照片。",
+    "hotel": "酒店",
+    "restaurant": "餐厅",
+    "rooms": "客房"
   }
 }

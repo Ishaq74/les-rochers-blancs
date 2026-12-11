@@ -1276,5 +1276,13 @@
       "pending": "Your review is awaiting moderation.",
       "signIn": "Sign in to leave a review"
     }
+  },
+  "gallery": {
+    "title": "Gallery",
+    "subtitle": "Photos of the property",
+    "empty": "No photos available.",
+    "hotel": "The hotel",
+    "restaurant": "The restaurant",
+    "rooms": "The rooms"
   }
 }

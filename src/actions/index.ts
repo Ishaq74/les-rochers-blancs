@@ -5,11 +5,11 @@ import { eq, desc, asc, and, or, sql, count, ilike, inArray } from 'drizzle-orm'
 import * as schema from '@/db/schema';
 import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
 import { blogActions } from '@/modules/blog/actions';
-import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
 import { freshness } from '@/core/freshness';
 import { intake } from '@/core/intake-policy';
 import { LOCALES } from '@/lib/i18n';
 import { servicesActions } from '@/modules/services/actions';
+import { galleryActions } from '@/modules/gallery/actions';
 import { reviewsActions } from '@/modules/reviews/actions';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
@@ -34,11 +34,6 @@ const FILE_EXTENSION_BY_MIME: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
   'application/pdf': 'pdf',
-};
-
-const DEFAULT_SECTION_GALLERIES: Record<string, readonly string[]> = {
-  hotel: DEFAULT_HOTEL_GALLERY,
-  restaurant: DEFAULT_RESTAURANT_GALLERY,
 };
 
 async function getMediaReferences(fileUrl: string) {
@@ -84,32 +79,6 @@ async function getMediaReferences(fileUrl: string) {
   return references;
 }
 
-async function ensureDefaultGalleryIfEmpty(sectionKey: string, entityId?: string) {
-  // Only auto-bootstrap top-level hotel/restaurant galleries.
-  if (entityId) return;
-
-  const defaults = DEFAULT_SECTION_GALLERIES[sectionKey];
-  if (!defaults || defaults.length === 0) return;
-
-  const [existing] = await db
-    .select({ value: count() })
-    .from(schema.galleryImages)
-    .where(eq(schema.galleryImages.sectionKey, sectionKey));
-
-  if ((existing?.value ?? 0) > 0) return;
-
-  await db.insert(schema.galleryImages).values(
-    defaults.map((imageUrl, sortOrder) => ({
-      sectionKey,
-      imageUrl,
-      altText: '',
-      caption: '',
-      sortOrder,
-      isActive: true,
-    }))
-  );
-}
-
 // =====================================================
 // ACTIONS
 // =====================================================
@@ -119,6 +88,9 @@ export const server = {
   voteHelpful: reviewsActions.voteHelpful,
   approveReview: reviewsActions.approveReview,
   rejectReview: reviewsActions.rejectReview,
+  listGallery: galleryActions.listGallery,
+  saveGalleryImage: galleryActions.saveGalleryImage,
+  deleteGalleryImage: galleryActions.deleteGalleryImage,
   listServices: servicesActions.listServices,
   saveService: servicesActions.saveService,
   deleteService: servicesActions.deleteService,
@@ -256,56 +228,6 @@ export const server = {
           )
         );
         freshness.declareChange('cms');
-        return { success: true };
-      },
-    }),
-
-    // -------------------------------------------------
-    // GALLERY IMAGES
-    // -------------------------------------------------
-    listGallery: defineAction({
-      input: z.object({
-        sectionKey: z.string().min(1),
-        entityId: uuidField.optional(),
-      }),
-      handler: async (input, ctx) => {
-        adminGuard(ctx);
-        await ensureDefaultGalleryIfEmpty(input.sectionKey, input.entityId);
-        const conditions = input.entityId
-          ? and(eq(schema.galleryImages.sectionKey, input.sectionKey), eq(schema.galleryImages.entityId, input.entityId))
-          : eq(schema.galleryImages.sectionKey, input.sectionKey);
-        return db.select().from(schema.galleryImages).where(conditions).orderBy(asc(schema.galleryImages.sortOrder));
-      },
-    }),
-
-    saveGalleryImage: defineAction({
-      input: z.object({
-        id: uuidField.optional(),
-        sectionKey: z.string().min(1),
-        entityId: uuidField.optional(),
-        imageUrl: z.string().min(1),
-        altText: z.string().optional(),
-        caption: z.string().optional(),
-        sortOrder: z.number().int().default(0),
-        isActive: z.boolean().default(true),
-      }),
-      handler: async (input, ctx) => {
-        adminGuard(ctx);
-        const { id, ...data } = input;
-        if (id) {
-          await db.update(schema.galleryImages).set({ ...data, updatedAt: new Date() }).where(eq(schema.galleryImages.id, id));
-          return { id };
-        }
-        const [row] = await db.insert(schema.galleryImages).values(data).returning({ id: schema.galleryImages.id });
-        return row;
-      },
-    }),
-
-    deleteGalleryImage: defineAction({
-      input: z.object({ id: uuidField }),
-      handler: async (input, ctx) => {
-        adminGuard(ctx);
-        await db.delete(schema.galleryImages).where(eq(schema.galleryImages.id, input.id));
         return { success: true };
       },
     }),

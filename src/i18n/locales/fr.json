@@ -1315,5 +1315,13 @@
       "pending": "Votre avis est en attente de modération.",
       "signIn": "Connectez-vous pour laisser un avis"
     }
+  },
+  "gallery": {
+    "title": "Galerie",
+    "subtitle": "Photos de l’établissement",
+    "empty": "Aucune photo disponible.",
+    "hotel": "L’hôtel",
+    "restaurant": "Le restaurant",
+    "rooms": "Les chambres"
   }
 }
