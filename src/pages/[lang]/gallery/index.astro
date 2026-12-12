@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { GalleryGrid } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
+import { getDeploymentConfig } from '@/core/deployment-config';
 import { t, type Locale } from '@/lib/i18n';
 
 export const prerender = false;
@@ -17,16 +18,41 @@ const sections = [
 const galleries = await Promise.all(
   sections.map(async (section) => ({
     ...section,
-    images: await galleryLoaders.listPublicGallery(section.key),
+    images: await galleryLoaders.listPublicGallery(section.key, undefined, lang),
   })),
 );
 const title = t('gallery.title', lang);
+const description = t('gallery.intro', lang);
+const origin = getDeploymentConfig().publicOrigin;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageGallery',
+  name: title,
+  description,
+  url: `${origin}/${lang}/gallery`,
+  image: galleries.flatMap((section) =>
+    section.images.map((image) => ({
+      '@type': 'ImageObject',
+      contentUrl: `${origin}${image.imageUrl}`,
+      caption: image.caption || image.altText || section.label,
+    })),
+  ),
+};
 ---
 
-<BaseLayout title={`${title} — Les Rochers Blancs`} description={t('gallery.subtitle', lang)} lang={lang} canonicalPath={`/${lang}/gallery`}>
+<BaseLayout
+  title={`${title} — Les Rochers Blancs`}
+  description={description}
+  lang={lang}
+  canonicalPath={`/${lang}/gallery`}
+  jsonLd={jsonLd}
+>
   <Navbar lang={lang} opaqueNavbar={true} />
   <main class="mx-auto w-full max-w-6xl space-y-16 px-4 py-24">
-    <h1 class="font-heading text-4xl font-semibold">{title}</h1>
+    <div>
+      <h1 class="font-heading text-4xl font-semibold">{title}</h1>
+      <p class="mt-4 text-lg text-muted-foreground">{description}</p>
+    </div>
     {galleries.map((section) => (
       <section>
         <h2 class="font-heading mb-6 text-2xl font-semibold">{section.label}</h2>

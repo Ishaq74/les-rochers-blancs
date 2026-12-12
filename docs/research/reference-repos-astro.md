@@ -90,4 +90,4 @@ Le tableau du §6 décrit l'avant-tranche. Ce qui est désormais livré et fusio
 
 Les prestations publiques ont ensuite été complétées : contenus structurés `fr/en/ar/zh` avec métadonnées SEO, liens du cocon, `ItemList`/`Service` JSON-LD et lien dans la navbar (décembre 2026).
 
-Reste à combler : page galerie autonome (et onglet galerie dans `rooms.astro`). `BLOG_TODO.md` a été supprimé : ses points sont traités. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.
+La galerie autonome a elle aussi été complétée : textes alternatifs et légendes localisés, seed déterministe, JSON-LD `ImageGallery` et lien dans la navbar. Le carrousel de la section chambres utilisait déjà ces images. `BLOG_TODO.md` a été supprimé : ses points sont traités. Aucun écart fonctionnel documenté ne reste ouvert. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.

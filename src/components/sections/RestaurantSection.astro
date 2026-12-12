@@ -37,7 +37,7 @@ try {
   const [pricingRows, pricingTransRows, gallery] = await Promise.all([
     db.select().from(restaurantPricingItems).where(eq(restaurantPricingItems.isActive, true)).orderBy(asc(restaurantPricingItems.sortOrder)),
     db.select().from(restaurantPricingTranslations).where(eq(restaurantPricingTranslations.locale, lang)),
-    galleryLoaders.listPublicGallery('restaurant'),
+    galleryLoaders.listPublicGallery('restaurant', undefined, lang),
   ]);
 
   if (pricingRows.length > 0) {

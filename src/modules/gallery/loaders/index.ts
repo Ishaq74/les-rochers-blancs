@@ -1,7 +1,8 @@
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
+import { pickTranslation } from '@/core/localized-read';
 import { defaultGalleryImages } from '@/modules/gallery/domain';
-import { galleryImages } from '@/modules/gallery/schema';
+import { galleryImages, galleryImageTranslations } from '@/modules/gallery/schema';
 
 type Database = typeof defaultDb;
 
@@ -14,7 +15,7 @@ export function createGalleryLoaders(database: Database = defaultDb) {
       return database.select().from(galleryImages).where(conditions).orderBy(asc(galleryImages.sortOrder));
     },
 
-    async listPublicGallery(sectionKey: string, entityId?: string) {
+    async listPublicGallery(sectionKey: string, entityId?: string, locale?: string) {
       const conditions = [
         eq(galleryImages.sectionKey, sectionKey),
         eq(galleryImages.isActive, true),
@@ -22,7 +23,25 @@ export function createGalleryLoaders(database: Database = defaultDb) {
       if (entityId) conditions.push(eq(galleryImages.entityId, entityId));
       const rows = await database.select().from(galleryImages).where(and(...conditions))
         .orderBy(asc(galleryImages.sortOrder));
-      return rows.length > 0 ? rows : defaultGalleryImages(sectionKey);
+      const source = rows.length > 0 ? rows : defaultGalleryImages(sectionKey);
+      if (!locale) return source;
+
+      const ids = source.map((image) => image.id).filter((id) => !id.startsWith('default-'));
+      const translations = ids.length > 0
+        ? await database.select().from(galleryImageTranslations)
+            .where(inArray(galleryImageTranslations.imageId, ids))
+        : [];
+      return source.map((image) => {
+        const translation = pickTranslation(
+          translations.filter((item) => item.imageId === image.id),
+          locale,
+        );
+        return {
+          ...image,
+          altText: translation?.altText || image.altText || '',
+          caption: translation?.caption || image.caption || '',
+        };
+      });
     },
 
     async ensureDefaults(sectionKey: string, entityId?: string) {

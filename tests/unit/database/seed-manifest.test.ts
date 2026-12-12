@@ -7,6 +7,8 @@ import users from "@/database/data/01-users.data";
 import settings from "@/database/data/02-site-settings.data";
 import services from "@/database/data/03-services.data";
 import serviceTranslations from "@/database/data/03b-service-translations.data";
+import galleryImages from "@/database/data/04-gallery-images.data";
+import galleryImageTranslations from "@/database/data/04b-gallery-image-translations.data";
 import categories from "@/database/data/11-blog-categories.data";
 import categoryTranslations from "@/database/data/11b-blog-category-translations.data";
 import posts from "@/database/data/13-blog-posts.data";
@@ -22,6 +24,8 @@ const datasets: Record<string, Record<string, unknown>[]> = {
   "02-site-settings.data.ts": settings as Record<string, unknown>[],
   "03-services.data.ts": services as Record<string, unknown>[],
   "03b-service-translations.data.ts": serviceTranslations as Record<string, unknown>[],
+  "04-gallery-images.data.ts": galleryImages as Record<string, unknown>[],
+  "04b-gallery-image-translations.data.ts": galleryImageTranslations as Record<string, unknown>[],
   "11-blog-categories.data.ts": categories as Record<string, unknown>[],
   "11b-blog-category-translations.data.ts": categoryTranslations as Record<string, unknown>[],
   "13-blog-posts.data.ts": posts as Record<string, unknown>[],
@@ -52,6 +56,8 @@ const expected = [
   ["02-site-settings.data.ts", "siteSettings"],
   ["03-services.data.ts", "services"],
   ["03b-service-translations.data.ts", "serviceTranslations"],
+  ["04-gallery-images.data.ts", "galleryImages"],
+  ["04b-gallery-image-translations.data.ts", "galleryImageTranslations"],
   ["11-blog-categories.data.ts", "blogCategories"],
   ["11b-blog-category-translations.data.ts", "blogCategoryTranslations"],
   ["13-blog-posts.data.ts", "blogPosts"],
@@ -191,6 +197,21 @@ describe("seed manifest", () => {
       expect(row.content).toContain("](/" + row.locale + "/services/");
       expect(row.content).toContain("](/" + row.locale + "/blog/");
       expect(row.content).toContain("## ");
+    }
+  });
+
+  it("fournit un texte alternatif dans les quatre langues pour chaque photo", () => {
+    const locales = ["fr", "en", "ar", "zh"];
+    const perImage = new Map<string, Set<string>>();
+    for (const row of galleryImageTranslations) {
+      const set = perImage.get(row.imageId) ?? new Set<string>();
+      set.add(row.locale);
+      perImage.set(row.imageId, set);
+      expect(row.altText.length, `${row.imageId}/${row.locale}`).toBeGreaterThan(2);
+    }
+    expect(perImage.size).toBe(galleryImages.length);
+    for (const set of perImage.values()) {
+      expect([...set].sort()).toEqual([...locales].sort());
     }
   });
 });

@@ -33,7 +33,7 @@ try {
     db.select().from(roomTranslations).where(eq(roomTranslations.locale, lang)),
     db.select().from(roomExtrasTable).where(eq(roomExtrasTable.isActive, true)).orderBy(asc(roomExtrasTable.sortOrder)),
     db.select().from(roomExtraTranslations).where(eq(roomExtraTranslations.locale, lang)),
-    galleryLoaders.listPublicGallery('hotel'),
+    galleryLoaders.listPublicGallery('hotel', undefined, lang),
   ]);
 
   if (dbRooms.length > 0) {
