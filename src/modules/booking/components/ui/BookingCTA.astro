@@ -1,0 +1,21 @@
+---
+import { Button } from '@/components/starwind/button';
+
+interface Props {
+  url: string;
+  label: string;
+}
+
+const { url, label } = Astro.props;
+---
+
+<Button
+  href={url}
+  variant="ghost"
+  size="lg"
+  target="_blank"
+  rel="noopener noreferrer"
+  class="btn-gold font-semibold py-6 hover:bg-transparent hover:text-[var(--accent-foreground)]"
+>
+  {label}
+</Button>

@@ -1,0 +1,73 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { t, LOCALES } from '@/lib/i18n';
+import type { BookingConfig } from '@/modules/booking/loaders';
+
+interface Props {
+  config: BookingConfig;
+  lang: 'fr' | 'en' | 'ar' | 'zh';
+}
+
+const { config, lang } = Astro.props;
+const sections = ['hero', 'rooms', 'restaurant', 'gallery'];
+const i18n = {
+  title: t('booking.title', lang),
+  defaultUrl: t('booking.defaultUrl', lang),
+  localeUrls: t('booking.localeUrls', lang),
+  sections: t('booking.sections', lang),
+  save: t('common.save', lang),
+};
+---
+
+<section class="rounded-xl border border-border bg-card p-5 shadow-sm">
+  <h2 class="text-lg font-semibold">{i18n.title}</h2>
+  <form id="booking-config-form" class="mt-4 space-y-4">
+    <div class="space-y-1">
+      <label class="text-sm font-medium" for="booking-default">{i18n.defaultUrl}</label>
+      <Input id="booking-default" name="defaultUrl" type="url" value={config.urls.fr ?? ''} required />
+    </div>
+
+    <div>
+      <p class="text-sm font-medium">{i18n.localeUrls}</p>
+      <div class="mt-2 grid gap-3 sm:grid-cols-2">
+        {LOCALES.filter((locale) => locale !== 'fr').map((locale) => (
+          <div class="space-y-1">
+            <label class="text-xs text-muted-foreground" for={`booking-${locale}`}>{locale.toUpperCase()}</label>
+            <Input id={`booking-${locale}`} name={`url_${locale}`} type="url" value={config.urls[locale] ?? ''} />
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <p class="text-sm font-medium">{i18n.sections}</p>
+      <div class="mt-2 flex flex-wrap gap-4">
+        {sections.map((section) => (
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="section" value={section} checked={config.sections.includes(section)} class="rounded border-input" />
+            {section}
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <Button type="submit" size="sm">{i18n.save}</Button>
+  </form>
+</section>
+
+<script is:inline define:vars={{ locales: LOCALES.filter((locale) => locale !== 'fr') }}>
+  import { actions } from 'astro:actions';
+
+  document.getElementById('booking-config-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const urls = {};
+    for (const locale of locales) {
+      const value = form[`url_${locale}`].value.trim();
+      if (value) urls[locale] = value;
+    }
+    const sections = [...form.querySelectorAll('[name=section]:checked')].map((input) => input.value);
+    await actions.saveBookingConfig({ defaultUrl: form.defaultUrl.value.trim(), urls, sections });
+  });
+</script>

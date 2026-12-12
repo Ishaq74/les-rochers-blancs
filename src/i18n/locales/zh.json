@@ -1323,5 +1323,12 @@
     "hotel": "酒店",
     "restaurant": "餐厅",
     "rooms": "客房"
+  },
+  "booking": {
+    "title": "预订",
+    "cta": "预订客房",
+    "defaultUrl": "默认预订链接",
+    "localeUrls": "各语言链接（回退到默认）",
+    "sections": "显示按钮的板块"
   }
 }

@@ -3,6 +3,8 @@ import { Icon } from 'astro-icon/components';
 import type { Locale } from '@/lib/i18n';
 import heroImage from '@/assets/hero-mountain.jpg';
 import { contentLoaders } from '@/modules/content/loaders';
+import { bookingLoaders } from '@/modules/booking/loaders';
+import { BookingCTA } from '@/modules/booking/components';
 
 interface Props {
   lang: Locale;
@@ -11,12 +13,13 @@ interface Props {
 const { lang } = Astro.props;
 
 // CMS-driven with i18n fallback
-const [location, heroTitle, subtitle, tagline, cta] = await Promise.all([
+const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all([
   contentLoaders.text('hero', 'location', lang),
   contentLoaders.text('hero', 'title', lang),
   contentLoaders.text('hero', 'subtitle', lang),
   contentLoaders.text('hero', 'tagline', lang),
   contentLoaders.text('hero', 'cta', lang),
+  bookingLoaders.getBooking(lang),
 ]);
 ---
 
@@ -71,6 +74,9 @@ const [location, heroTitle, subtitle, tagline, cta] = await Promise.all([
         >
           {cta}
         </a>
+        {booking.sections.includes('hero') && (
+          <BookingCTA url={booking.url} label={booking.label} />
+        )}
       </div>
     </div>
   </div>

@@ -1323,5 +1323,12 @@
     "hotel": "The hotel",
     "restaurant": "The restaurant",
     "rooms": "The rooms"
+  },
+  "booking": {
+    "title": "Booking",
+    "cta": "Book a room",
+    "defaultUrl": "Default booking link",
+    "localeUrls": "Links per locale (fallback to default)",
+    "sections": "Sections where the button appears"
   }
 }

@@ -16,6 +16,7 @@ import { galleryActions } from '@/modules/gallery/actions';
 import { contentActions } from '@/modules/content/actions';
 import { guestRecordsActions } from '@/modules/guest-records/actions';
 import { reviewsActions } from '@/modules/reviews/actions';
+import { bookingActions } from '@/modules/booking/actions';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
 
@@ -86,6 +87,7 @@ async function getMediaReferences(fileUrl: string) {
 // =====================================================
 
 export const server = {
+  saveBookingConfig: bookingActions.saveBookingConfig,
   submitReview: reviewsActions.submitReview,
   voteHelpful: reviewsActions.voteHelpful,
   deleteHelpfulVote: reviewsActions.deleteHelpfulVote,
