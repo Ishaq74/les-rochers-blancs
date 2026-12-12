@@ -56,6 +56,8 @@ Aucun `GLOSSARY.md` ni ADR n'existe encore : les décisions prises au grilling p
 
 ## 6. Inventaire fonctionnel (deuxième passe)
 
+> État arrêté au 2026-12-10. Pour l'état après la tranche blog de décembre 2026, voir §7.
+
 La première passe était architecturale. Celle-ci répond à la question des modules **blog, services, commentaires, avis/reviews, galeries et administration** ; tous les chemins ci-dessous ont été lus dans l'arbre GitHub HEAD via `gh api`.
 
 | Concern | `Ishaq74/atlaselle` | `Ishaq74/atomic` | `polbotweb/polyweb` | Local (les-rochers-blancs) |
@@ -73,3 +75,17 @@ Deux points importants pour le périmètre :
 - Les couches `src/core/**`, `src/lib/cms/**`, `src/components/atoms/**` et `src/media/**` sont de la machine générique ; le code fonctionnel se trouve dans les schémas, actions, pages et composants de domaine cités dans le tableau.
 
 **Écarts locaux à combler si « toutes les features » inclut ces modules** : pages publiques du blog + catégories, page/section publique des services, soumission et affichage publics des commentaires (avec rate limit et honeypot), système d'avis notés complet, page galerie autonome (et onglet galerie dans `rooms.astro`), modération administrateur correspondante. `BLOG_TODO.md` est périmé sur deux points : `getPublicBlogPosts`/`getPublicBlogPost` existent déjà (`actions/index.ts:1652,1675`) et l'accusation de `sql.raw()` est fausse (`inArray` en `881-900`) ; le reste (catégories absentes, `marked` absent, pas de pages publiques) est exact.
+
+## 7. État local après la tranche blog (2026-12-12)
+
+Le tableau du §6 décrit l'avant-tranche. Ce qui est désormais livré et fusionné :
+
+| Concern | État local | Où regarder |
+| --- | --- | --- |
+| Blog | Pages publiques `/[lang]/blog`, `/[lang]/blog/category/[slug]`, `/[lang]/blog/[...slug]`, catégories traduites, `BlogPosting` JSON-LD et cocon sémantique `fr/en/ar/zh` | `src/pages/[lang]/blog/`, `src/modules/blog/` |
+| Seed | Données numérotées, manifest ordonné, runner générique idempotent | `src/database/data/`, `scripts/seed-manifest.ts`, `tests/unit/database/seed-manifest.test.ts` |
+| Commentaires | `submitComment` (honeypot) et `CommentThread` publics, modération admin | `src/modules/blog/actions`, `src/modules/blog/components/ui` |
+| Avis / réactions | `post_reviews`, votes utiles, `post_reactions` (une réaction par compte), barre de partage | `src/db/schema.ts`, `drizzle/0011_blog_reactions.sql`, `src/modules/blog/components/single` |
+| SEO rédactionnel | Skill dédié, titres 60–80 caractères, intro Who/What/When/Where/Why | `.agents/skills/seo-writing/SKILL.md` |
+
+Reste à combler, sans lien avec le blog : page/section publique des services et page galerie autonome. `BLOG_TODO.md` a été supprimé : ses points sont traités. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.
