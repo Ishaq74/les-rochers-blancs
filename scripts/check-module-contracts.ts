@@ -19,7 +19,7 @@ for (const name of [
   'getPublicBlogPosts', 'getPublicBlogPost', 'listPublicBlogCategories',
   'listComments', 'approveComment', 'rejectComment', 'deleteComment', 'submitComment',
   'listServices', 'saveService', 'deleteService',
-  'submitReview', 'voteHelpful', 'approveReview', 'rejectReview',
+  'submitReview', 'voteHelpful', 'deleteHelpfulVote', 'approveReview', 'rejectReview',
   'listGallery', 'saveGalleryImage', 'deleteGalleryImage',
   'listCmsContent', 'upsertCmsContent', 'deleteCmsContent', 'bulkUpsertCms',
   'saveSiteSetting', 'saveThemeSetting', 'listPageSections', 'savePageSections',

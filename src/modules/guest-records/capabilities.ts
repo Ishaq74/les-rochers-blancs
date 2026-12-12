@@ -11,10 +11,6 @@ export const guestRecordCapabilities = defineModuleCapabilities({
   moderation: false,
   cache: true,
   search: false,
-  revisions: false,
-  locks: false,
-  notifications: false,
-  audit: false,
 });
 
 export const guestRecordCapabilityProviders = defineModuleCapabilityProviders({
@@ -28,8 +24,4 @@ export const guestRecordCapabilityProviders = defineModuleCapabilityProviders({
   moderation: undefined,
   cache: '@/core/freshness',
   search: undefined,
-  revisions: undefined,
-  locks: undefined,
-  notifications: undefined,
-  audit: undefined,
 });

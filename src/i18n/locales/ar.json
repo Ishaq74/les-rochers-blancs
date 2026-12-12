@@ -620,6 +620,14 @@
       "errorSave": "خطأ في الحفظ",
       "errorDelete": "خطأ في الحذف",
       "errorConvert": "خطأ في التحويل"
+    },
+    "countSuffix": "devis",
+    "convert": {
+      "title": "Convertir en facture",
+      "invoiceNumber": "N° Facture",
+      "dueDate": "Date échéance",
+      "submit": "Convertir",
+      "toInvoice": "→ Facture"
     }
   },
   "clients": {
@@ -695,7 +703,9 @@
       "excerpt": "مقتطف",
       "content": "المحتوى",
       "metaTitle": "عنوان Meta (SEO)",
-      "metaDescription": "وصف Meta (SEO)"
+      "metaDescription": "وصف Meta (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "معاينة SEO",
@@ -709,7 +719,9 @@
       "date": "التاريخ",
       "views": "المشاهدات",
       "status": "الحالة",
-      "actions": "إجراءات"
+      "actions": "إجراءات",
+      "author": "Auteur",
+      "categories": "Catégories"
     },
     "toast": {
       "created": "تم إنشاء المقال",
@@ -751,6 +763,15 @@
       "deleted": "تم حذف التعليق",
       "confirmDelete": "حذف هذا التعليق؟",
       "error": "خطأ"
+    },
+    "form": {
+      "title": "Laisser un commentaire",
+      "name": "Nom",
+      "email": "E-mail (non publié)",
+      "content": "Votre commentaire",
+      "submit": "Envoyer le commentaire",
+      "pending": "Votre commentaire est en attente de modération.",
+      "noComments": "Aucun commentaire pour le moment."
     }
   },
   "services": {
@@ -849,7 +870,42 @@
       "deleted": "تم حذف الملف",
       "errorUpload": "خطأ في الرفع",
       "errorDelete": "خطأ في الحذف"
-    }
+    },
+    "mediaLibrary": "Médiathèque",
+    "mediaLibraryDescription": "Gérez vos fichiers multimédias et images",
+    "uploadMedia": "Uploader un média",
+    "searchMedia": "Rechercher des médias...",
+    "allFolders": "Tous les dossiers",
+    "general": "Général",
+    "rooms": "Chambres",
+    "restaurant": "Restaurant",
+    "blog": "Blog",
+    "partners": "Partenaires",
+    "newestFirst": "Plus récent d'abord",
+    "oldestFirst": "Plus ancien d'abord",
+    "nameAZ": "Nom A-Z",
+    "nameZA": "Nom Z-A",
+    "largestFirst": "Plus gros d'abord",
+    "smallestFirst": "Plus petit d'abord",
+    "noMediaFound": "Aucun média trouvé",
+    "noMediaDescription": "Commencez par uploader vos premiers fichiers multimédias.",
+    "uploadFirstMedia": "Uploader votre premier média",
+    "staticAssets": "Assets statiques",
+    "staticAsset": "Asset statique",
+    "selectFiles": "Sélectionner des fichiers",
+    "folder": "Dossier",
+    "filename": "Nom du fichier",
+    "altText": "Texte alternatif",
+    "altTextPlaceholder": "Description de l'image pour l'accessibilité",
+    "mediaDetails": "Détails du média",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "urlCopied": "URL copiée",
+    "errorUpload": "Erreur lors de l'upload",
+    "errorDelete": "Erreur lors de la suppression"
   },
   "theme": {
     "title": "المظهر",

@@ -35,8 +35,6 @@ describe("Blog module boundaries", () => {
       moderation: true,
       cache: true,
       search: false,
-      revisions: false,
-      locks: false,
     });
   });
 

@@ -29,12 +29,12 @@ describe("intake policy", () => {
     expect((await intake.throttle("contact", "192.0.2.1")).allowed).toBe(true);
   });
 
-  it("uses the first forwarded address and ignores the rest", async () => {
+  it("uses the proxy-appended address instead of a client-controlled prefix", async () => {
     const intake = policy({ value: 0 });
 
     expect(
       intake.clientIp(new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" })),
-    ).toBe("203.0.113.9");
+    ).toBe("10.0.0.1");
     expect(intake.clientIp(new Headers())).toBe("unknown");
   });
 

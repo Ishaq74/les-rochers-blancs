@@ -359,7 +359,16 @@
     "label": "标签",
     "year": "年份",
     "published": "已发布",
-    "draft": "草稿"
+    "draft": "草稿",
+    "sortBy": "Trier par",
+    "sortNewest": "Plus récent",
+    "sortOldest": "Plus ancien",
+    "sortNameAsc": "Nom A-Z",
+    "sortNameDesc": "Nom Z-A",
+    "sortAmountAsc": "Montant ↑",
+    "sortAmountDesc": "Montant ↓",
+    "nItems": "éléments",
+    "exportCsv": "Exporter CSV"
   },
   "rooms": {
     "title": "客房",
@@ -400,6 +409,15 @@
       "deleted": "客房已删除",
       "errorSave": "保存失败",
       "errorDelete": "删除失败"
+    },
+    "types": {
+      "single": "Simple",
+      "double": "Double",
+      "twin": "Twin",
+      "triple": "Triple",
+      "quad": "Quadruple",
+      "five": "Quintuple",
+      "suite": "Suite"
     }
   },
   "dashboard": {
@@ -547,7 +565,8 @@
       "deleted": "发票已删除",
       "errorSave": "保存失败",
       "errorDelete": "删除失败"
-    }
+    },
+    "countSuffix": "facture(s)"
   },
   "quotes": {
     "title": "报价管理",
@@ -601,6 +620,14 @@
       "errorSave": "保存失败",
       "errorDelete": "删除失败",
       "errorConvert": "转换失败"
+    },
+    "countSuffix": "devis",
+    "convert": {
+      "title": "Convertir en facture",
+      "invoiceNumber": "N° Facture",
+      "dueDate": "Date échéance",
+      "submit": "Convertir",
+      "toInvoice": "→ Facture"
     }
   },
   "clients": {
@@ -673,7 +700,9 @@
       "excerpt": "摘要",
       "content": "内容",
       "metaTitle": "Meta 标题 (SEO)",
-      "metaDescription": "Meta 描述 (SEO)"
+      "metaDescription": "Meta 描述 (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "SEO 预览",
@@ -687,7 +716,9 @@
       "date": "日期",
       "views": "浏览量",
       "status": "状态",
-      "actions": "操作"
+      "actions": "操作",
+      "author": "Auteur",
+      "categories": "Catégories"
     },
     "toast": {
       "created": "文章已创建",
@@ -698,7 +729,10 @@
       "errorSave": "保存失败",
       "errorDelete": "删除失败",
       "error": "错误"
-    }
+    },
+    "preview": "Aperçu",
+    "editMode": "Éditer",
+    "noMediaItems": "Aucune image en médiathèque."
   },
   "comments": {
     "title": "评论管理",
@@ -729,6 +763,15 @@
       "deleted": "评论已删除",
       "confirmDelete": "删除此评论？",
       "error": "错误"
+    },
+    "form": {
+      "title": "Laisser un commentaire",
+      "name": "Nom",
+      "email": "E-mail (non publié)",
+      "content": "Votre commentaire",
+      "submit": "Envoyer le commentaire",
+      "pending": "Votre commentaire est en attente de modération.",
+      "noComments": "Aucun commentaire pour le moment."
     }
   },
   "services": {
@@ -825,7 +868,44 @@
       "deleted": "文件已删除",
       "errorUpload": "上传失败",
       "errorDelete": "删除失败"
-    }
+    },
+    "uploadHint": "Max 10 Mo. JPEG, PNG, WebP, GIF, SVG, PDF.",
+    "staticCount": "image(s)",
+    "mediaLibrary": "Médiathèque",
+    "mediaLibraryDescription": "Gérez vos fichiers multimédias et images",
+    "uploadMedia": "Uploader un média",
+    "searchMedia": "Rechercher des médias...",
+    "allFolders": "Tous les dossiers",
+    "general": "Général",
+    "rooms": "Chambres",
+    "restaurant": "Restaurant",
+    "blog": "Blog",
+    "partners": "Partenaires",
+    "newestFirst": "Plus récent d'abord",
+    "oldestFirst": "Plus ancien d'abord",
+    "nameAZ": "Nom A-Z",
+    "nameZA": "Nom Z-A",
+    "largestFirst": "Plus gros d'abord",
+    "smallestFirst": "Plus petit d'abord",
+    "noMediaFound": "Aucun média trouvé",
+    "noMediaDescription": "Commencez par uploader vos premiers fichiers multimédias.",
+    "uploadFirstMedia": "Uploader votre premier média",
+    "staticAssets": "Assets statiques",
+    "staticAsset": "Asset statique",
+    "selectFiles": "Sélectionner des fichiers",
+    "folder": "Dossier",
+    "filename": "Nom du fichier",
+    "altText": "Texte alternatif",
+    "altTextPlaceholder": "Description de l'image pour l'accessibilité",
+    "mediaDetails": "Détails du média",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "urlCopied": "URL copiée",
+    "errorUpload": "Erreur lors de l'upload",
+    "errorDelete": "Erreur lors de la suppression"
   },
   "theme": {
     "title": "主题",
@@ -858,6 +938,12 @@
     "toast": {
       "saved": "主题已保存",
       "errorSave": "保存失败"
+    },
+    "types": {
+      "color": "Couleur",
+      "text": "Texte",
+      "number": "Nombre",
+      "font": "Police"
     }
   },
   "settings": {

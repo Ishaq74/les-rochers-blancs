@@ -17,36 +17,17 @@ function assertKnown(state: string): asserts state is ModerationState {
   }
 }
 
-export function createModerationPolicy() {
-  return {
-    isPubliclyVisible(state: ModerationState): boolean {
-      assertKnown(state);
-      return state === "approved";
-    },
-
-    canTransition(from: ModerationState, to: ModerationState, actor: ModerationActor): boolean {
-      assertKnown(from);
-      assertKnown(to);
-      if (actor.role !== "admin") return false;
-      return ALLOWED[from].includes(to);
-    },
-
-    assertTransition(from: ModerationState, to: ModerationState, actor: ModerationActor): void {
-      assertKnown(from);
-      assertKnown(to);
-      if (actor.role !== "admin") {
-        throw new Error("Only an administrator can change a moderation state");
-      }
-      if (!ALLOWED[from].includes(to)) {
-        throw new Error(`Cannot change moderation state from "${from}" to "${to}"`);
-      }
-    },
-
-    labelKey(state: ModerationState): ModerationState {
-      assertKnown(state);
-      return state;
-    },
-  };
+export function assertModerationTransition(
+  from: ModerationState,
+  to: ModerationState,
+  actor: ModerationActor,
+): void {
+  assertKnown(from);
+  assertKnown(to);
+  if (actor.role !== "admin") {
+    throw new Error("Only an administrator can change a moderation state");
+  }
+  if (!ALLOWED[from].includes(to)) {
+    throw new Error(`Cannot change moderation state from "${from}" to "${to}"`);
+  }
 }
-
-export const moderation = createModerationPolicy();

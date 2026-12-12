@@ -7,6 +7,7 @@ import {
   extractUsedKeys,
   findLocaleDrift,
   findMissingDefaultKeys,
+  findMissingKeys,
 } from "../src/core/catalogue";
 
 export function findMissingNamespaces(
@@ -40,8 +41,9 @@ function main() {
   const namespaces = findMissingNamespaces(catalogues);
   const drift = findLocaleDrift(catalogues);
   const missingDefaultKeys = findMissingDefaultKeys(catalogues, usedKeys);
+  const missingKeys = findMissingKeys(catalogues);
 
-  if (namespaces.length > 0 || drift.length > 0 || missingDefaultKeys.length > 0) {
+  if (namespaces.length > 0 || drift.length > 0 || missingDefaultKeys.length > 0 || missingKeys.length > 0) {
     for (const item of namespaces) {
       console.error(`Missing namespace "${item.namespace}" in ${item.locale}`);
     }
@@ -50,6 +52,9 @@ function main() {
     }
     for (const key of missingDefaultKeys) {
       console.error(`Missing used key "${key}" in default locale ${DEFAULT_LOCALE}`);
+    }
+    for (const item of missingKeys) {
+      console.error(`Missing key "${item.key}" in ${item.locale}`);
     }
     process.exit(1);
   }

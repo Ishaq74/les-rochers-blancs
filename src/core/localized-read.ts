@@ -1,4 +1,3 @@
-import { cms } from '@/lib/settings';
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '@/core/catalogue';
 
 export function escapeLikePattern(value: string): string {
@@ -23,8 +22,4 @@ export function pickTranslation<T extends { locale: string }>(
 
 export function paginate(page: number, limit: number) {
   return { offset: (page - 1) * limit, limit };
-}
-
-export function sectionText(section: string, field: string, locale: Locale, fallback?: string) {
-  return cms(section, field, locale, fallback);
 }

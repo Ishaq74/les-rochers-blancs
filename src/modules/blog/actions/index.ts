@@ -4,11 +4,51 @@ import { db } from '@/db';
 import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import * as schema from '@/db/schema';
 import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
-import { MODERATION_STATES, moderation } from '@/core/moderation';
+import { assertModerationTransition, MODERATION_STATES } from '@/core/moderation';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { saveCategoryInput, savePostInput, submitCommentInput } from '@/modules/blog/validation';
 import { intake } from '@/core/intake-policy';
 
+type PostConditions = ReturnType<typeof and>;
+
+async function adminPostPage(conditions: PostConditions | undefined, page: number, limit: number) {
+  const { offset } = paginate(page, limit);
+  const rows = await db.select().from(schema.blogPosts).where(conditions)
+    .orderBy(desc(schema.blogPosts.createdAt)).limit(limit).offset(offset);
+  const [translations, authors, categoryLinks, totals] = await Promise.all([
+    db.select().from(schema.blogPostTranslations),
+    db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user),
+    db.select({ postId: schema.blogPostCategories.postId, slug: schema.blogCategories.slug })
+      .from(schema.blogPostCategories)
+      .leftJoin(schema.blogCategories, eq(schema.blogPostCategories.categoryId, schema.blogCategories.id)),
+    db.select({ value: count() }).from(schema.blogPosts).where(conditions),
+  ]);
+  const total = totals[0]?.value ?? 0;
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      authorName: authors.find((author) => author.id === row.authorId)?.name ?? '',
+      categorySlugs: categoryLinks.filter((link) => link.postId === row.id).map((link) => link.slug),
+      translations: translations.filter((translation) => translation.postId === row.id),
+    })),
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  };
+}
+
+async function moderateComment(id: string, next: 'approved' | 'rejected', role: string | undefined | null) {
+  const [current] = await db.select({ moderationState: schema.comments.moderationState })
+    .from(schema.comments)
+    .where(eq(schema.comments.id, id))
+    .limit(1);
+  if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
+  assertModerationTransition(current.moderationState, next, { role });
+  await db.update(schema.comments)
+    .set({ moderationState: next })
+    .where(and(eq(schema.comments.id, id), eq(schema.comments.moderationState, current.moderationState)));
+  return { success: true };
+}
 export const blogActions = {
 
   // BLOG POSTS
@@ -17,30 +57,22 @@ export const blogActions = {
     input: z.object({ ...paginationInput, publishedOnly: z.boolean().default(false), search: z.string().optional(), categoryId: uuidField.optional() }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
       const escapedSearch = input.search ? escapeLikePattern(input.search.trim()) : undefined;
-
       const publishedCond = input.publishedOnly ? eq(schema.blogPosts.isPublished, true) : undefined;
-      const slugSearchCond = escapedSearch ? ilike(schema.blogPosts.slug, `%${escapedSearch}%`) : undefined;
+      let conditions = publishedCond;
 
-      // When searching, also check blog post translations titles via subquery approach
-      let postIdsFromTranslations: string[] = [];
       if (escapedSearch) {
-        const titleMatches = await db.select({ postId: schema.blogPostTranslations.postId })
+        const matches = await db.select({ postId: schema.blogPostTranslations.postId })
           .from(schema.blogPostTranslations)
           .where(ilike(schema.blogPostTranslations.title, `%${escapedSearch}%`));
-        postIdsFromTranslations = titleMatches.map(r => r.postId);
+        const slugMatch = ilike(schema.blogPosts.slug, `%${escapedSearch}%`);
+        conditions = and(
+          publishedCond,
+          matches.length > 0
+            ? or(slugMatch, inArray(schema.blogPosts.id, matches.map((row) => row.postId)))
+            : slugMatch,
+        );
       }
-
-      const buildConditions = (includeSearch: boolean) => {
-        if (!includeSearch) return publishedCond;
-        const searchTermConds = escapedSearch
-          ? (postIdsFromTranslations.length > 0
-            ? or(slugSearchCond, inArray(schema.blogPosts.id, postIdsFromTranslations))
-            : slugSearchCond)
-          : undefined;
-        return publishedCond && searchTermConds ? and(publishedCond, searchTermConds) : publishedCond ?? searchTermConds;
-      };
 
       if (input.categoryId) {
         const links = await db.select({ postId: schema.blogPostCategories.postId })
@@ -49,58 +81,12 @@ export const blogActions = {
         if (links.length === 0) {
           return { items: [], total: 0, page: input.page, totalPages: 0 };
         }
-        return db.select().from(schema.blogPosts)
-          .where(and(buildConditions(true), inArray(schema.blogPosts.id, links.map(l => l.postId))))
-          .orderBy(desc(schema.blogPosts.createdAt)).limit(limit).offset(offset)
-          .then(async (rows) => {
-            const allTranslations = await db.select().from(schema.blogPostTranslations);
-            const authors = await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user);
-            const categoryLinks = await db.select({
-              postId: schema.blogPostCategories.postId,
-              slug: schema.blogCategories.slug,
-            }).from(schema.blogPostCategories)
-              .leftJoin(schema.blogCategories, eq(schema.blogPostCategories.categoryId, schema.blogCategories.id));
-            const [total] = await db.select({ value: count() }).from(schema.blogPosts)
-              .where(and(buildConditions(true), inArray(schema.blogPosts.id, links.map(l => l.postId))));
-            return {
-              items: rows.map(r => ({
-                ...r,
-                authorName: authors.find(a => a.id === r.authorId)?.name ?? '',
-                categorySlugs: categoryLinks.filter(c => c.postId === r.id).map(c => c.slug),
-                translations: allTranslations.filter(t => t.postId === r.id),
-              })),
-              total: total.value,
-              page: input.page,
-              totalPages: Math.ceil(total.value / input.limit),
-            };
-          });
+        conditions = and(conditions, inArray(schema.blogPosts.id, links.map((link) => link.postId)));
       }
 
-      const conditions = buildConditions(true);
-      const rows = await db.select().from(schema.blogPosts).where(conditions)
-        .orderBy(desc(schema.blogPosts.createdAt)).limit(limit).offset(offset);
-      const allTranslations = await db.select().from(schema.blogPostTranslations);
-      const authors = await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user);
-      const categoryLinks = await db.select({
-        postId: schema.blogPostCategories.postId,
-        slug: schema.blogCategories.slug,
-      }).from(schema.blogPostCategories)
-        .leftJoin(schema.blogCategories, eq(schema.blogPostCategories.categoryId, schema.blogCategories.id));
-      const [total] = await db.select({ value: count() }).from(schema.blogPosts).where(conditions);
-      return {
-        items: rows.map(r => ({
-          ...r,
-          authorName: authors.find(a => a.id === r.authorId)?.name ?? '',
-          categorySlugs: categoryLinks.filter(c => c.postId === r.id).map(c => c.slug),
-          translations: allTranslations.filter(t => t.postId === r.id),
-        })),
-        total: total.value,
-        page: input.page,
-        totalPages: Math.ceil(total.value / input.limit),
-      };
+      return adminPostPage(conditions, input.page, input.limit);
     },
   }),
-
   saveBlogPost: defineAction({
     input: savePostInput,
     handler: async (input, ctx) => {
@@ -300,16 +286,7 @@ export const blogActions = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const [current] = await db.select({ moderationState: schema.comments.moderationState })
-        .from(schema.comments)
-        .where(eq(schema.comments.id, input.id))
-        .limit(1);
-      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
-      moderation.assertTransition(current.moderationState, 'approved', { role: ctx.locals.user?.role });
-      await db.update(schema.comments)
-        .set({ moderationState: 'approved' })
-        .where(and(eq(schema.comments.id, input.id), eq(schema.comments.moderationState, current.moderationState)));
-      return { success: true };
+      return moderateComment(input.id, 'approved', ctx.locals.user?.role);
     },
   }),
 
@@ -317,19 +294,9 @@ export const blogActions = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const [current] = await db.select({ moderationState: schema.comments.moderationState })
-        .from(schema.comments)
-        .where(eq(schema.comments.id, input.id))
-        .limit(1);
-      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
-      moderation.assertTransition(current.moderationState, 'rejected', { role: ctx.locals.user?.role });
-      await db.update(schema.comments)
-        .set({ moderationState: 'rejected' })
-        .where(and(eq(schema.comments.id, input.id), eq(schema.comments.moderationState, current.moderationState)));
-      return { success: true };
+      return moderateComment(input.id, 'rejected', ctx.locals.user?.role);
     },
   }),
-
   deleteComment: defineAction({
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
@@ -340,6 +307,7 @@ export const blogActions = {
   }),
 
   submitComment: defineAction({
+    accept: 'form',
     input: submitCommentInput,
     handler: async (input) => {
       if (intake.isHoneypot(input._honey)) {

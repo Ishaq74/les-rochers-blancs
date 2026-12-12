@@ -24,7 +24,6 @@ describe("Reviews module boundaries", () => {
     expect(reviewsModule.id).toBe("reviews");
     expect(reviewsModule.entity).toBe("review");
     expect(reviewCapabilities.moderation).toBe(true);
-    expect(reviewCapabilities.revisions).toBe(false);
     expect(() => assertModuleCapabilityProviders(reviewsModule)).not.toThrow();
   });
 

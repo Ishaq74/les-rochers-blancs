@@ -10,7 +10,6 @@ export interface CounterStore {
 
 export interface ThrottleResult {
   allowed: boolean;
-  remaining: number;
   retryAfterMs: number;
 }
 
@@ -80,11 +79,13 @@ export function createIntakePolicy(
 
   return {
     clientIp(headers) {
-      return (
-        headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-        headers.get("x-real-ip")?.trim() ||
-        "unknown"
-      );
+      const forwarded = headers.get("x-forwarded-for");
+      if (forwarded) {
+        const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
+        const last = parts.at(-1);
+        if (last) return last;
+      }
+      return headers.get("x-real-ip")?.trim() || "unknown";
     },
 
     isHoneypot(value) {
@@ -94,11 +95,7 @@ export function createIntakePolicy(
     async throttle(scope, identity) {
       const { windowMs, max } = LIMITS[scope];
       const count = await store.hit(`${scope}:${identity}`, clock(), windowMs);
-      return {
-        allowed: count <= max,
-        remaining: Math.max(0, max - count),
-        retryAfterMs: windowMs,
-      };
+      return { allowed: count <= max, retryAfterMs: windowMs };
     },
   };
 }

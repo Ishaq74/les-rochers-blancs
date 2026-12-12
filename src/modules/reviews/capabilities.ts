@@ -11,10 +11,6 @@ export const reviewCapabilities = defineModuleCapabilities({
   moderation: true,
   cache: true,
   search: false,
-  revisions: false,
-  locks: false,
-  notifications: false,
-  audit: false,
 });
 
 export const reviewCapabilityProviders = defineModuleCapabilityProviders({
@@ -28,8 +24,4 @@ export const reviewCapabilityProviders = defineModuleCapabilityProviders({
   moderation: '@/core/moderation',
   cache: '@/core/freshness',
   search: undefined,
-  revisions: undefined,
-  locks: undefined,
-  notifications: undefined,
-  audit: undefined,
 });

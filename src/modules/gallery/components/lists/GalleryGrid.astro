@@ -1,6 +1,6 @@
 ---
 import { GalleryCaption } from '../ui';
-import type { GalleryImage } from '@/modules/gallery/domain';
+import { variantUrl, type GalleryImage } from '@/modules/gallery/domain';
 
 interface Props {
   images: GalleryImage[];
@@ -14,8 +14,8 @@ const { images, class: className = '' } = Astro.props;
   {images.map((image) => (
     <figure class="overflow-hidden rounded-xl border border-border bg-card">
       <img
-        src={image.imageUrl}
-        srcset={`${image.imageUrl} 1x, ${image.imageUrl} 2x`}
+        src={variantUrl(image.imageUrl, 800)}
+        srcset={`${variantUrl(image.imageUrl, 400)} 400w, ${variantUrl(image.imageUrl, 800)} 800w, ${variantUrl(image.imageUrl, 1200)} 1200w`}
         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
         alt={image.altText || image.caption || ''}
         loading="lazy"

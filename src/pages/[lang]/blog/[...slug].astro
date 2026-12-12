@@ -22,7 +22,7 @@ const title = post.title || t('blog.untitled', lang);
 ---
 
 <BaseLayout
-  title={`${title} — Les Rochers Blancs`}
+  title={`${post.metaTitle || title} — Les Rochers Blancs`}
   description={post.metaDescription || post.excerpt || ''}
   lang={lang}
   canonicalPath={`/${lang}/blog/${slug}`}

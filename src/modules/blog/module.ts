@@ -12,9 +12,9 @@ import * as blogSchema from './schema';
 
 export const blogPresentations = defineModulePresentations({
   card: ['default'],
-  list: ['default', 'category'],
+  list: ['default', 'category', 'pagination'],
   single: ['default'],
-  ui: ['meta', 'comment-form', 'comment-thread'],
+  ui: ['meta', 'comment-form', 'comment-thread', 'category-admin'],
 });
 
 export const blogModule: ModuleDefinition = {

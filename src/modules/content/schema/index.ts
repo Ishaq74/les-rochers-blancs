@@ -5,4 +5,5 @@ export {
   pageSections,
   openings,
   openingTranslations,
+  rooms,
 } from '@/db/schema';

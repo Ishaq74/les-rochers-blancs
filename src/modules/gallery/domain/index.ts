@@ -17,6 +17,12 @@ export function defaultImagesFor(sectionKey: string): string[] {
   return [...DEFAULT_HOTEL_GALLERY];
 }
 
+export function variantUrl(imageUrl: string, width: number): string {
+  if (!imageUrl.startsWith('/uploads/')) return imageUrl;
+  const separator = imageUrl.includes('?') ? '&' : '?';
+  return `${imageUrl}${separator}w=${width}&format=webp`;
+}
+
 export function defaultGalleryImages(sectionKey: string): GalleryImage[] {
   return defaultImagesFor(sectionKey).map((imageUrl, sortOrder) => ({
     id: `default-${sectionKey}-${sortOrder}`,

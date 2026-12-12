@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
+import * as schema from '@/db/schema';
 import {
   escapeLikePattern,
   paginate,
@@ -156,6 +157,18 @@ export function createBlogLoaders(database: Database = defaultDb) {
           eq(comments.moderationState, 'approved'),
         ))
         .orderBy(asc(comments.createdAt));
+    },
+
+    async listAdminCategories() {
+      const rows = await database
+        .select()
+        .from(schema.blogCategories)
+        .orderBy(asc(schema.blogCategories.sortOrder));
+      const translations = await database.select().from(schema.blogCategoryTranslations);
+      return rows.map((row) => ({
+        ...row,
+        translations: translations.filter((item) => item.categoryId === row.id),
+      }));
     },
 
     async pendingCommentCount() {

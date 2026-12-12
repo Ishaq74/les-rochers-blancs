@@ -8,11 +8,7 @@ export type ModuleCapability =
   | 'comments'
   | 'moderation'
   | 'cache'
-  | 'search'
-  | 'revisions'
-  | 'locks'
-  | 'notifications'
-  | 'audit';
+  | 'search';
 
 export type ModuleCapabilities = Record<ModuleCapability, boolean>;
 export type ModuleCapabilityProviders = Record<ModuleCapability, string | undefined>;

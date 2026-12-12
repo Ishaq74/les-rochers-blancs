@@ -9,6 +9,21 @@ import {
 } from '@/core/action-contract';
 import { freshness } from '@/core/freshness';
 
+async function pagedList(table: any, conditions: any, orderColumn: any, page: number, limit: number) {
+  const { offset } = paginate(page, limit);
+  const rows = await db.select().from(table).where(conditions)
+    .orderBy(desc(orderColumn)).limit(limit).offset(offset);
+  const [totalRow] = await db.select({ value: count() }).from(table).where(conditions);
+  const total = totalRow?.value ?? 0;
+  return { items: rows, total, page, totalPages: Math.ceil(total / limit) };
+}
+
+async function syncItems(tx: any, table: any, ownerColumn: any, ownerId: string, items: any[]) {
+  if (!items.length) return;
+  await tx.delete(table).where(eq(ownerColumn, ownerId));
+  await tx.insert(table).values(items.map((item) => ({ ...item, [ownerColumn.name]: ownerId })));
+}
+
 export const guestRecordsActions = {
 
   // CLIENTS CRM
@@ -17,7 +32,6 @@ export const guestRecordsActions = {
     input: z.object({ ...paginationInput, search: z.string().optional() }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
       const searchCondition = input.search
         ? or(
             ilike(schema.clients.firstName, `%${escapeLikePattern(input.search)}%`),
@@ -25,10 +39,7 @@ export const guestRecordsActions = {
             ilike(schema.clients.email, `%${escapeLikePattern(input.search)}%`),
           )
         : undefined;
-      const rows = await db.select().from(schema.clients).where(searchCondition)
-        .orderBy(desc(schema.clients.createdAt)).limit(limit).offset(offset);
-      const [total] = await db.select({ value: count() }).from(schema.clients).where(searchCondition);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
+      return pagedList(schema.clients, searchCondition, schema.clients.createdAt, input.page, input.limit);
     },
   }),
 
@@ -78,12 +89,8 @@ export const guestRecordsActions = {
     input: z.object({ ...paginationInput, status: z.enum(['pending', 'confirmed', 'cancelled', 'completed']).optional() }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
       const conditions = input.status ? eq(schema.reservations.status, input.status) : undefined;
-      const rows = await db.select().from(schema.reservations).where(conditions)
-        .orderBy(desc(schema.reservations.createdAt)).limit(limit).offset(offset);
-      const [total] = await db.select({ value: count() }).from(schema.reservations).where(conditions);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
+      return pagedList(schema.reservations, conditions, schema.reservations.createdAt, input.page, input.limit);
     },
   }),
 
@@ -132,12 +139,8 @@ export const guestRecordsActions = {
     input: z.object({ ...paginationInput, status: z.enum(['draft', 'sent', 'paid', 'overdue', 'cancelled']).optional() }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
       const conditions = input.status ? eq(schema.invoices.status, input.status) : undefined;
-      const rows = await db.select().from(schema.invoices).where(conditions)
-        .orderBy(desc(schema.invoices.createdAt)).limit(limit).offset(offset);
-      const [total] = await db.select({ value: count() }).from(schema.invoices).where(conditions);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
+      return pagedList(schema.invoices, conditions, schema.invoices.createdAt, input.page, input.limit);
     },
   }),
 
@@ -172,17 +175,12 @@ export const guestRecordsActions = {
         if (id) {
           await tx.update(schema.invoices).set({ ...data, updatedAt: new Date() }).where(eq(schema.invoices.id, id));
           invoiceId = id;
-          await tx.delete(schema.invoiceItems).where(eq(schema.invoiceItems.invoiceId, id));
         } else {
           const [row] = await tx.insert(schema.invoices).values(data).returning({ id: schema.invoices.id });
           invoiceId = row.id;
         }
 
-        if (items.length > 0) {
-          await tx.insert(schema.invoiceItems).values(
-            items.map(item => ({ ...item, invoiceId }))
-          );
-        }
+        await syncItems(tx, schema.invoiceItems, schema.invoiceItems.invoiceId, invoiceId, items);
 
         freshness.declareChange('site');
 
@@ -216,12 +214,8 @@ export const guestRecordsActions = {
     input: z.object({ ...paginationInput, status: z.enum(['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted']).optional() }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
       const conditions = input.status ? eq(schema.quotes.status, input.status) : undefined;
-      const rows = await db.select().from(schema.quotes).where(conditions)
-        .orderBy(desc(schema.quotes.createdAt)).limit(limit).offset(offset);
-      const [total] = await db.select({ value: count() }).from(schema.quotes).where(conditions);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
+      return pagedList(schema.quotes, conditions, schema.quotes.createdAt, input.page, input.limit);
     },
   }),
 
@@ -255,17 +249,12 @@ export const guestRecordsActions = {
         if (id) {
           await tx.update(schema.quotes).set({ ...data, updatedAt: new Date() }).where(eq(schema.quotes.id, id));
           quoteId = id;
-          await tx.delete(schema.quoteItems).where(eq(schema.quoteItems.quoteId, id));
         } else {
           const [row] = await tx.insert(schema.quotes).values(data).returning({ id: schema.quotes.id });
           quoteId = row.id;
         }
 
-        if (items.length > 0) {
-          await tx.insert(schema.quoteItems).values(
-            items.map(item => ({ ...item, quoteId }))
-          );
-        }
+        await syncItems(tx, schema.quoteItems, schema.quoteItems.quoteId, quoteId, items);
 
         freshness.declareChange('site');
 
@@ -357,20 +346,16 @@ export const guestRecordsActions = {
     input: z.object({ ...paginationInput, unreadOnly: z.boolean().default(false), search: z.string().optional() }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
       const unreadCond = input.unreadOnly ? eq(schema.contactMessages.isRead, false) : undefined;
       const searchCond = input.search
         ? or(
-            ilike(schema.contactMessages.name, `%${input.search}%`),
-            ilike(schema.contactMessages.email, `%${input.search}%`),
-            ilike(schema.contactMessages.message, `%${input.search}%`),
+            ilike(schema.contactMessages.name, `%${escapeLikePattern(input.search)}%`),
+            ilike(schema.contactMessages.email, `%${escapeLikePattern(input.search)}%`),
+            ilike(schema.contactMessages.message, `%${escapeLikePattern(input.search)}%`),
           )
         : undefined;
       const conditions = unreadCond && searchCond ? and(unreadCond, searchCond) : unreadCond ?? searchCond;
-      const rows = await db.select().from(schema.contactMessages).where(conditions)
-        .orderBy(desc(schema.contactMessages.createdAt)).limit(limit).offset(offset);
-      const [total] = await db.select({ value: count() }).from(schema.contactMessages).where(conditions);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
+      return pagedList(schema.contactMessages, conditions, schema.contactMessages.createdAt, input.page, input.limit);
     },
   }),
 

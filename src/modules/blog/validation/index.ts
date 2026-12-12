@@ -31,7 +31,7 @@ export const submitCommentInput = z.object({
   authorName: z.string().min(2).max(100),
   authorEmail: z.string().trim().email().max(300),
   content: z.string().min(10).max(2000),
-  _honey: z.string().max(0).default(''),
+  _honey: z.string().max(0).nullish().transform((value) => value ?? ''),
 });
 
 export const saveCategoryInput = z.object({

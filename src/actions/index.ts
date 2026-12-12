@@ -88,6 +88,7 @@ async function getMediaReferences(fileUrl: string) {
 export const server = {
   submitReview: reviewsActions.submitReview,
   voteHelpful: reviewsActions.voteHelpful,
+  deleteHelpfulVote: reviewsActions.deleteHelpfulVote,
   approveReview: reviewsActions.approveReview,
   rejectReview: reviewsActions.rejectReview,
   listCmsContent: contentActions.listCmsContent,
@@ -427,7 +428,9 @@ export const server = {
             translations.map(t => ({ ...t, openingId }))
           );
         }
-        return { id: openingId };
+        const result = { id: openingId };
+        freshness.declareChange('cms');
+        return result;
       });
     },
   }),
@@ -437,6 +440,7 @@ export const server = {
     handler: async (input, ctx) => {
       adminGuard(ctx);
       await db.delete(schema.openings).where(eq(schema.openings.id, input.id));
+      freshness.declareChange('cms');
       return { success: true };
     },
   }),

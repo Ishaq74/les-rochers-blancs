@@ -15,9 +15,14 @@ export function createGalleryLoaders(database: Database = defaultDb) {
     },
 
     async listPublicGallery(sectionKey: string, entityId?: string) {
-      const rows = await this.listAdminGallery(sectionKey, entityId);
-      const active = rows.filter((row) => row.isActive);
-      return active.length > 0 ? active : defaultGalleryImages(sectionKey);
+      const conditions = [
+        eq(galleryImages.sectionKey, sectionKey),
+        eq(galleryImages.isActive, true),
+      ];
+      if (entityId) conditions.push(eq(galleryImages.entityId, entityId));
+      const rows = await database.select().from(galleryImages).where(and(...conditions))
+        .orderBy(asc(galleryImages.sortOrder));
+      return rows.length > 0 ? rows : defaultGalleryImages(sectionKey);
     },
 
     async ensureDefaults(sectionKey: string, entityId?: string) {

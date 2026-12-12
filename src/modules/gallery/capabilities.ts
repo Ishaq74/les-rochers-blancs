@@ -11,10 +11,6 @@ export const galleryCapabilities = defineModuleCapabilities({
   moderation: false,
   cache: true,
   search: false,
-  revisions: false,
-  locks: false,
-  notifications: false,
-  audit: false,
 });
 
 export const galleryCapabilityProviders = defineModuleCapabilityProviders({
@@ -28,8 +24,4 @@ export const galleryCapabilityProviders = defineModuleCapabilityProviders({
   moderation: undefined,
   cache: '@/core/freshness',
   search: undefined,
-  revisions: undefined,
-  locks: undefined,
-  notifications: undefined,
-  audit: undefined,
 });

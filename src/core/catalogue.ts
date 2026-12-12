@@ -70,6 +70,27 @@ export function findLocaleDrift(
   return drift;
 }
 
+export function findMissingKeys(
+  catalogues: Record<string, Record<string, unknown>>,
+): Array<{ locale: string; key: string }> {
+  const flatten = (value: unknown, prefix = ''): string[] => {
+    if (value == null || typeof value !== 'object' || Array.isArray(value)) return [prefix];
+    return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+      flatten(child, prefix ? `${prefix}.${key}` : key),
+    );
+  };
+  const expected = new Set(flatten(catalogues[DEFAULT_LOCALE]));
+  const missing: Array<{ locale: string; key: string }> = [];
+  for (const [locale, catalogue] of Object.entries(catalogues)) {
+    if (locale === DEFAULT_LOCALE) continue;
+    const actual = new Set(flatten(catalogue));
+    for (const key of expected) {
+      if (!actual.has(key)) missing.push({ locale, key });
+    }
+  }
+  return missing;
+}
+
 export function extractUsedKeys(rootDir: string): Set<string> {
   const used = new Set<string>();
   const walk = (dir: string) => {

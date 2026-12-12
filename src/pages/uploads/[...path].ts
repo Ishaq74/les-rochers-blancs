@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
+import sharp from 'sharp';
 import { findStoredUploadAbsolutePath, normalizeUploadRelativePath } from '@/lib/uploads';
 
 export const prerender = false;
@@ -22,7 +23,7 @@ function isInlineSafeMimeType(mimeType: string): boolean {
   return ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mimeType);
 }
 
-async function serveUpload(rawPath: string | undefined): Promise<Response> {
+async function serveUpload(rawPath: string | undefined, url: URL): Promise<Response> {
   if (!rawPath) {
     return new Response('Not found', { status: 404 });
   }
@@ -46,11 +47,23 @@ async function serveUpload(rawPath: string | undefined): Promise<Response> {
   const mimeType = getMimeType(absolutePath);
   const inlineSafe = isInlineSafeMimeType(mimeType);
 
-  return new Response(buffer, {
+  let body: Uint8Array = buffer;
+  let responseType = mimeType;
+
+  const width = Number(url.searchParams.get('w'));
+  const wantsWebp = url.searchParams.get('format') === 'webp';
+  if (inlineSafe && (Number.isInteger(width) && width > 0 || wantsWebp)) {
+    let pipeline = sharp(buffer);
+    if (Number.isInteger(width) && width > 0) pipeline = pipeline.resize({ width, withoutEnlargement: true });
+    body = wantsWebp ? await pipeline.webp().toBuffer() : await pipeline.toBuffer();
+    if (wantsWebp) responseType = 'image/webp';
+  }
+
+  return new Response(body, {
     status: 200,
     headers: {
-      'Content-Type': mimeType,
-      'Content-Length': String(fileStat.size),
+      'Content-Type': responseType,
+      'Content-Length': String(body.byteLength),
       'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
       'Content-Disposition': `${inlineSafe ? 'inline' : 'attachment'}; filename="${basename(absolutePath)}"`,
       'X-Content-Type-Options': 'nosniff',
@@ -58,5 +71,5 @@ async function serveUpload(rawPath: string | undefined): Promise<Response> {
   });
 }
 
-export const GET: APIRoute = async ({ params }) => serveUpload(params.path);
-export const HEAD: APIRoute = async ({ params }) => serveUpload(params.path);
+export const GET: APIRoute = async ({ params, url }) => serveUpload(params.path, url);
+export const HEAD: APIRoute = async ({ params, url }) => serveUpload(params.path, url);

@@ -1,7 +1,7 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { freshness } from '@/core/freshness';
-import { sectionText } from '@/core/localized-read';
+import { cms } from '@/lib/settings';
 import {
   getPageSections,
   getSetting,
@@ -10,11 +10,11 @@ import {
   getThemeSettings,
 } from '@/lib/settings';
 import { getSection, type Locale } from '@/lib/i18n';
-import { openings, openingTranslations } from '@/modules/content/schema';
+import { openings, openingTranslations, rooms } from '@/modules/content/schema';
 
 export const contentLoaders = {
   text(section: string, field: string, locale: Locale, fallback?: string) {
-    return sectionText(section, field, locale, fallback);
+    return cms(section, field, locale, fallback);
   },
 
   section(section: string, locale: Locale) {
@@ -39,6 +39,10 @@ export const contentLoaders = {
 
   themeCss() {
     return getThemeCssOverrides();
+  },
+
+  listRooms() {
+    return db.select({ id: rooms.id, slug: rooms.slug }).from(rooms).orderBy(asc(rooms.sortOrder));
   },
 
   listOpenings(locale: Locale) {

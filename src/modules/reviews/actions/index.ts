@@ -3,27 +3,21 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { adminGuard } from '@/core/action-contract';
 import { intake } from '@/core/intake-policy';
-import { moderation } from '@/core/moderation';
+import { assertModerationTransition } from '@/core/moderation';
 import { canSubmitReview, validateRating } from '@/modules/reviews/domain';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
+import { blogPosts, services } from '@/modules/reviews/schema';
+import { tablesFor, type ReviewTarget } from '@/modules/reviews/targets';
 import {
-  blogPosts,
-  postReviewHelpfulVotes,
-  postReviews,
-  serviceReviewHelpfulVotes,
-  serviceReviews,
-  services,
-} from '@/modules/reviews/schema';
-import { moderateReviewInput, submitReviewInput, voteHelpfulInput } from '@/modules/reviews/validation';
-
-function tablesFor(targetType: 'post' | 'service') {
-  return targetType === 'post'
-    ? { target: blogPosts, reviews: postReviews, votes: postReviewHelpfulVotes, id: postReviews.postId }
-    : { target: services, reviews: serviceReviews, votes: serviceReviewHelpfulVotes, id: serviceReviews.serviceId };
-}
+  deleteHelpfulVoteInput,
+  moderateReviewInput,
+  submitReviewInput,
+  voteHelpfulInput,
+} from '@/modules/reviews/validation';
 
 export const reviewsActions = {
   submitReview: defineAction({
+    accept: 'form',
     input: submitReviewInput,
     handler: async (input, ctx) => {
       if (!canSubmitReview(ctx.locals.user)) {
@@ -34,7 +28,7 @@ export const reviewsActions = {
       }
       validateRating(input.rating);
 
-      const { target, reviews, id } = tablesFor(input.targetType);
+      const { target, reviews, ref } = tablesFor(input.targetType);
       const visible = input.targetType === 'post'
         ? eq(blogPosts.isPublished, true)
         : eq(services.isActive, true);
@@ -44,7 +38,7 @@ export const reviewsActions = {
 
       try {
         const [row] = await db.insert(reviews).values({
-          [input.targetType === 'post' ? 'postId' : 'serviceId']: input.targetId,
+          [ref.name]: input.targetId,
           authorId: ctx.locals.user!.id,
           rating: input.rating,
           body: input.body?.trim() || null,
@@ -70,11 +64,24 @@ export const reviewsActions = {
     },
   }),
 
+  deleteHelpfulVote: defineAction({
+    input: deleteHelpfulVoteInput,
+    handler: async (input, ctx) => {
+      adminGuard(ctx);
+      const { votes } = tablesFor(input.targetType);
+      await db.delete(votes).where(and(
+        eq(votes.reviewId, input.reviewId),
+        eq(votes.userId, input.userId),
+      ));
+      return { success: true };
+    },
+  }),
+
   approveReview: defineAction({
     input: moderateReviewInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderate(input, 'approved', ctx.locals.user?.role);
+      return moderate({ id: input.id, target: { type: input.targetType, id: input.targetId } }, 'approved', ctx.locals.user?.role);
     },
   }),
 
@@ -82,24 +89,24 @@ export const reviewsActions = {
     input: moderateReviewInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderate(input, 'rejected', ctx.locals.user?.role);
+      return moderate({ id: input.id, target: { type: input.targetType, id: input.targetId } }, 'rejected', ctx.locals.user?.role);
     },
   }),
 };
 
 async function moderate(
-  input: { id: string; targetType: 'post' | 'service'; targetId: string },
+  input: { id: string; target: ReviewTarget },
   next: 'approved' | 'rejected',
   role: string | undefined | null,
 ) {
-  const { reviews } = tablesFor(input.targetType);
+  const { reviews } = tablesFor(input.target.type);
   const [current] = await db.select({ state: reviews.moderationState }).from(reviews)
     .where(eq(reviews.id, input.id));
   if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Review not found' });
-  moderation.assertTransition(current.state, next, { role });
+  assertModerationTransition(current.state, next, { role });
 
   await db.update(reviews).set({ moderationState: next, updatedAt: new Date() })
     .where(eq(reviews.id, input.id));
-  await reviewsLoaders.recomputeAggregate(input.targetType, input.targetId);
+  await reviewsLoaders.recomputeAggregate(input.target.type, input.target.id);
   return { success: true };
 }

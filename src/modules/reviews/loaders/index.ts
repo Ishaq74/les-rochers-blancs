@@ -2,29 +2,20 @@ import { and, count, desc, eq } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import { averageFrom100 } from '@/modules/reviews/domain';
 import {
-  blogPosts,
   postReviewHelpfulVotes,
   postReviews,
   serviceReviewHelpfulVotes,
   serviceReviews,
-  services,
   user,
 } from '@/modules/reviews/schema';
-
-export type ReviewTargetType = 'post' | 'service';
+import { tablesFor, type ReviewTargetType } from '@/modules/reviews/targets';
 
 type Database = typeof defaultDb;
-
-function tablesFor(targetType: ReviewTargetType) {
-  return targetType === 'post'
-    ? { target: blogPosts, reviews: postReviews, votes: postReviewHelpfulVotes, slug: blogPosts.slug }
-    : { target: services, reviews: serviceReviews, votes: serviceReviewHelpfulVotes, slug: services.slug };
-}
 
 export function createReviewsLoaders(database: Database = defaultDb) {
   return {
     async listApprovedReviews(targetType: ReviewTargetType, targetSlug: string) {
-      const { target, reviews, votes, slug } = tablesFor(targetType);
+      const { target, reviews, votes, slug, ref } = tablesFor(targetType);
       const rows = await database
         .select({
           id: reviews.id,
@@ -34,7 +25,7 @@ export function createReviewsLoaders(database: Database = defaultDb) {
           authorName: user.name,
         })
         .from(reviews)
-        .innerJoin(target, eq(reviews[targetType === 'post' ? 'postId' : 'serviceId'], target.id))
+        .innerJoin(target, eq(ref, target.id))
         .innerJoin(user, eq(reviews.authorId, user.id))
         .where(and(eq(slug, targetSlug), eq(reviews.moderationState, 'approved')))
         .orderBy(desc(reviews.createdAt));
@@ -91,13 +82,28 @@ export function createReviewsLoaders(database: Database = defaultDb) {
       ];
     },
 
+    async listHelpfulVotes() {
+      const postVotes = await database
+        .select({ reviewId: postReviewHelpfulVotes.reviewId, userId: postReviewHelpfulVotes.userId, userName: user.name })
+        .from(postReviewHelpfulVotes)
+        .innerJoin(user, eq(postReviewHelpfulVotes.userId, user.id));
+      const serviceVotes = await database
+        .select({ reviewId: serviceReviewHelpfulVotes.reviewId, userId: serviceReviewHelpfulVotes.userId, userName: user.name })
+        .from(serviceReviewHelpfulVotes)
+        .innerJoin(user, eq(serviceReviewHelpfulVotes.userId, user.id));
+      return [
+        ...postVotes.map((vote) => ({ ...vote, kind: 'post' as const })),
+        ...serviceVotes.map((vote) => ({ ...vote, kind: 'service' as const })),
+      ];
+    },
+
     async recomputeAggregate(targetType: ReviewTargetType, targetId: string) {
-      const { target, reviews } = tablesFor(targetType);
+      const { target, reviews, ref } = tablesFor(targetType);
       const rows = await database
         .select({ rating: reviews.rating })
         .from(reviews)
         .where(and(
-          eq(reviews[targetType === 'post' ? 'postId' : 'serviceId'], targetId),
+          eq(ref, targetId),
           eq(reviews.moderationState, 'approved'),
         ));
       const aggregate = averageFrom100(rows.map((row) => row.rating * 100));
