@@ -1,0 +1,52 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  services: Array<{ slug: string; name: string; description?: string | null }>;
+  articles: Array<{ slug: string; title: string; excerpt?: string | null }>;
+  lang: Locale;
+}
+
+const { services, articles, lang } = Astro.props;
+---
+
+<section class="mt-12 border-t border-border pt-8" aria-label={t('services.cocoon.title', lang)}>
+  <h2 class="font-heading text-2xl font-semibold">{t('services.cocoon.title', lang)}</h2>
+
+  {services.length > 0 && (
+    <div class="mt-6">
+      <h3 class="font-heading text-lg font-semibold">{t('services.cocoon.services', lang)}</h3>
+      <div class="mt-3 grid gap-4 md:grid-cols-2">
+        {services.map((service) => (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <Button href={`/${lang}/services/${service.slug}`} variant="ghost" class="h-auto p-0 text-lg">
+                  {service.name}
+                </Button>
+              </CardTitle>
+              {service.description && <CardDescription>{service.description}</CardDescription>}
+            </CardHeader>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {articles.length > 0 && (
+    <div class="mt-8">
+      <h3 class="font-heading text-lg font-semibold">{t('services.cocoon.articles', lang)}</h3>
+      <ul class="mt-3 space-y-2">
+        {articles.map((article) => (
+          <li>
+            <Button href={`/${lang}/blog/${article.slug}`} variant="ghost" class="h-auto p-0 text-left">
+              {article.title}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</section>

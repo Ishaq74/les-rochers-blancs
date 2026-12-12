@@ -85,6 +85,13 @@
       "when": 1797072247158,
       "tag": "0011_blog_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797082185401,
+      "tag": "0012_service_seo_content",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,9 @@ export const serviceTranslationInput = z.object({
   locale: localeField,
   name: z.string().min(1),
   description: z.string().optional(),
+  content: z.string().optional(),
+  metaTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
 });
 
 export const saveServiceInput = z.object({

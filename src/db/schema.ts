@@ -220,6 +220,9 @@ export const serviceTranslations = pgTable('service_translations', {
   locale: text('locale').notNull(),
   name: text('name').notNull(),
   description: text('description'),
+  content: text('content'),
+  metaTitle: text('meta_title'),
+  metaDescription: text('meta_description'),
 }, (table) => [
   uniqueIndex('svc_trans_unique').on(table.serviceId, table.locale),
 ]);

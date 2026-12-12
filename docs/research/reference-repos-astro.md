@@ -88,4 +88,6 @@ Le tableau du §6 décrit l'avant-tranche. Ce qui est désormais livré et fusio
 | Avis / réactions | `post_reviews`, votes utiles, `post_reactions` (une réaction par compte), barre de partage | `src/db/schema.ts`, `drizzle/0011_blog_reactions.sql`, `src/modules/blog/components/single` |
 | SEO rédactionnel | Skill dédié, titres 60–80 caractères, intro Who/What/When/Where/Why | `.agents/skills/seo-writing/SKILL.md` |
 
-Reste à combler, sans lien avec le blog : page/section publique des services et page galerie autonome. `BLOG_TODO.md` a été supprimé : ses points sont traités. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.
+Les prestations publiques ont ensuite été complétées : contenus structurés `fr/en/ar/zh` avec métadonnées SEO, liens du cocon, `ItemList`/`Service` JSON-LD et lien dans la navbar (décembre 2026).
+
+Reste à combler : page galerie autonome (et onglet galerie dans `rooms.astro`). `BLOG_TODO.md` a été supprimé : ses points sont traités. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.

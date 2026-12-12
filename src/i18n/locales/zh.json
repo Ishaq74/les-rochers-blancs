@@ -788,6 +788,12 @@
     }
   },
   "services": {
+    "intro": "从滑雪到徒步，了解塞姆诺兹 Les Rochers Blancs 提供的活动与服务。",
+    "cocoon": {
+      "title": "更多发现",
+      "services": "其他服务",
+      "articles": "博客文章"
+    },
     "title": "服务管理",
     "subtitle": "管理设施服务",
     "new": "添加服务",

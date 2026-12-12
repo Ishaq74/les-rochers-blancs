@@ -7,7 +7,7 @@ import * as servicesSchema from './schema';
 export const servicesPresentations = defineModulePresentations({
   card: ['default'],
   list: ['default'],
-  single: ['default'],
+  single: ['default', 'content', 'cocoon'],
   ui: ['meta'],
 });
 
