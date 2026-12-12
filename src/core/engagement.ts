@@ -10,7 +10,3 @@ export const REACTION_ICONS: Record<ReactionType, string> = {
   FIRE: 'mdi:fire',
   CLAP: 'mdi:hand-clap',
 };
-
-export function isReactionType(value: string): value is ReactionType {
-  return (REACTION_TYPES as readonly string[]).includes(value);
-}

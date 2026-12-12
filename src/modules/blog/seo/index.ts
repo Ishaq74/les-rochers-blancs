@@ -1,4 +1,4 @@
-import type { Locale } from '@/lib/i18n';
+import { jsonLd, type JsonLd, type SeoContext } from '@/core/seo';
 
 interface PostForSeo {
   title?: string | null;
@@ -8,19 +8,13 @@ interface PostForSeo {
   publishedAt?: Date | string | null;
 }
 
-export function blogPostJsonLd(
-  post: PostForSeo,
-  options: { title: string; slug: string; lang: Locale | string; origin: string },
-): Record<string, unknown> {
-  const headline = post.metaTitle || options.title;
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline,
+export function blogPostJsonLd(post: PostForSeo, options: SeoContext & { slug: string }): JsonLd {
+  return jsonLd('BlogPosting', {
+    headline: post.metaTitle || options.title,
     description: post.metaDescription || post.excerpt || '',
     datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
     author: { '@type': 'Organization', name: 'Les Rochers Blancs' },
     publisher: { '@type': 'Organization', name: 'Les Rochers Blancs' },
     mainEntityOfPage: `${options.origin}/${options.lang}/blog/${options.slug}`,
-  };
+  });
 }

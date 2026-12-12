@@ -18,7 +18,7 @@ interface Props {
   labels: ShareLabels;
 }
 
-const { url, title, labels: l } = Astro.props;
+const { url, title, labels } = Astro.props;
 const encodedUrl = encodeURIComponent(url);
 const encodedTitle = encodeURIComponent(title);
 ---
@@ -26,20 +26,20 @@ const encodedTitle = encodeURIComponent(title);
 <div
   class="flex flex-wrap items-center gap-2 border-y border-border py-4"
   data-share-bar
-  data-t-copied={l.copied}
-  data-t-error={l.error}
+  data-t-copied={labels.copied}
+  data-t-error={labels.error}
 >
-  <span class="me-2 text-sm font-medium text-muted-foreground">{l.share}</span>
-  <Button variant="outline" size="icon-sm" href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer" aria-label={l.x}>
+  <span class="me-2 text-sm font-medium text-muted-foreground">{labels.share}</span>
+  <Button variant="outline" size="icon-sm" href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`} target="_blank" rel="noopener noreferrer" aria-label={labels.x}>
     <Icon name="mdi:twitter" class="size-4" />
   </Button>
-  <Button variant="outline" size="icon-sm" href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noopener noreferrer" aria-label={l.facebook}>
+  <Button variant="outline" size="icon-sm" href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`} target="_blank" rel="noopener noreferrer" aria-label={labels.facebook}>
     <Icon name="mdi:facebook" class="size-4" />
   </Button>
-  <Button variant="outline" size="icon-sm" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`} target="_blank" rel="noopener noreferrer" aria-label={l.linkedin}>
+  <Button variant="outline" size="icon-sm" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`} target="_blank" rel="noopener noreferrer" aria-label={labels.linkedin}>
     <Icon name="mdi:linkedin" class="size-4" />
   </Button>
-  <Button variant="outline" size="icon-sm" type="button" data-share-copy aria-label={l.copy}>
+  <Button variant="outline" size="icon-sm" type="button" data-share-copy aria-label={labels.copy}>
     <Icon name="mdi:link" class="size-4" />
   </Button>
   <span class="sr-only" aria-live="polite" data-share-status></span>
