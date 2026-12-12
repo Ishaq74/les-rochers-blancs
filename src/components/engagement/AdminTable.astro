@@ -1,0 +1,111 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/starwind/table';
+import { buildAdminTableModel, type AdminColumn, type AdminFilter } from '@/core/admin-table';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+  columns: readonly AdminColumn[];
+  rows: ReadonlyArray<Record<string, string>>;
+  page: number;
+  totalPages: number;
+  basePath: string;
+  search?: string;
+  filters?: readonly AdminFilter[];
+  activeFilters?: Readonly<Record<string, string>>;
+  rowCount?: number;
+}
+
+const {
+  lang,
+  columns,
+  rows,
+  page,
+  totalPages,
+  basePath,
+  search = '',
+  filters = [],
+  activeFilters = {},
+  rowCount = rows.length,
+} = Astro.props;
+
+const model = buildAdminTableModel({
+  columns, rows, page, totalPages, basePath, search, filters, activeFilters,
+});
+const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
+---
+
+<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+  <form method="get" action={basePath} class="flex w-full max-w-md flex-wrap gap-2" role="search">
+    <div class="relative min-w-40 flex-1">
+      <Icon name="mdi:magnify" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} aria-label={t('common.search', lang)} class="ps-9" />
+    </div>
+    {filters.map((filter) => (
+      <NativeSelect name={filter.param} aria-label={filter.label} class="w-auto">
+        {filter.options.map((option) => (
+          <NativeSelectOption value={option.value} selected={activeFilters[filter.param] === option.value}>
+            {option.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    ))}
+    <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
+      <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
+    </Button>
+    {hasQuery && (
+      <Button href={basePath} variant="outline" size="icon" aria-label={t('common.reset', lang)}>
+        <Icon name="mdi:close" class="size-4" aria-hidden="true" />
+      </Button>
+    )}
+  </form>
+  <p class="text-sm text-muted-foreground">{rowCount} {t('common.results', lang)}</p>
+</div>
+
+<div class="mt-4 rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+  <Table>
+    <TableHeader>
+      <TableRow>
+        {model.columns.map((column) => <TableHead class="px-4 py-3">{column.label}</TableHead>)}
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {model.hasRows
+        ? model.rows.map((row) => (
+            <TableRow class="border-b border-border hover:bg-muted/50">
+              {model.columns.map((column) => <TableCell class="px-4 py-3">{row[column.key] ?? '—'}</TableCell>)}
+            </TableRow>
+          ))
+        : (
+            <TableRow>
+              <TableCell colspan={model.columns.length} class="p-8 text-center text-muted-foreground">
+                {t('common.noResults', lang)}
+              </TableCell>
+            </TableRow>
+          )}
+    </TableBody>
+  </Table>
+</div>
+
+{totalPages > 1 && (
+  <nav class="mt-4 flex items-center justify-between text-sm text-muted-foreground" aria-label={t('common.results', lang)}>
+    {page > 1
+      ? <Button href={model.hrefFor(page - 1)} variant="ghost" size="sm">← {t('common.previous', lang)}</Button>
+      : <span />}
+    <span>{page} / {totalPages}</span>
+    {page < totalPages
+      ? <Button href={model.hrefFor(page + 1)} variant="ghost" size="sm">{t('common.next', lang)} →</Button>
+      : <span />}
+  </nav>
+)}

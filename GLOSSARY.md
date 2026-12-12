@@ -63,3 +63,7 @@ _Avoid_: thème, template, layout, design
 **Mode lecture**:
 Une présentation resserrée d'un **Post** ou d'un **Service**, centrée sur le texte et sa progression de lecture.
 _Avoid_: lecteur, reader, article plein écran
+
+**Tableau d'administration**:
+La présentation partagée d'une liste dans l'administration : colonnes fournies par le domaine, état vide et pagination possédés par le module commun, filtres portés par l'URL.
+_Avoid_: table admin, datatable, grille d'administration
