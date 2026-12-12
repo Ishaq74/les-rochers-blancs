@@ -1336,6 +1336,9 @@
     }
   },
   "gallery": {
+    "altText": "Alt text",
+    "caption": "Caption",
+    "emptyAlt": "No alt text",
     "intro": "Explore Les Rochers Blancs in pictures: the rooms, the restaurant and the Semnoz landscapes near Annecy.",
     "title": "Gallery",
     "subtitle": "Photos of the property",

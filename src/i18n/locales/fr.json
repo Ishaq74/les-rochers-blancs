@@ -1336,6 +1336,9 @@
     }
   },
   "gallery": {
+    "altText": "Texte alternatif",
+    "caption": "Légende",
+    "emptyAlt": "Sans texte alternatif",
     "intro": "Découvrez les Rochers Blancs en images : les chambres, le restaurant et les paysages du Semnoz, près d’Annecy.",
     "title": "Galerie",
     "subtitle": "Photos de l’établissement",

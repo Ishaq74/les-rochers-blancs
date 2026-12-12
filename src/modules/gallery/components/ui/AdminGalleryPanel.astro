@@ -2,7 +2,7 @@
 import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
-import { t, type Locale } from '@/lib/i18n';
+import { t, LOCALES, type Locale } from '@/lib/i18n';
 import type { GalleryImage } from '@/modules/gallery/domain';
 
 interface Props {
@@ -14,6 +14,15 @@ interface Props {
 
 const { sectionKey, images, rooms, lang } = Astro.props;
 const deleteLabel = t('common.delete', lang);
+const editLabel = t('common.edit', lang);
+const labels = {
+  translations: t('common.translations', lang),
+  altText: t('gallery.altText', lang),
+  caption: t('gallery.caption', lang),
+  create: t('common.create', lang),
+  update: t('common.update', lang),
+  cancel: t('common.cancel', lang),
+};
 ---
 
 <section class="rounded-xl border border-border bg-card p-5 shadow-sm">
@@ -28,63 +37,130 @@ const deleteLabel = t('common.delete', lang);
       <div class="space-y-2 rounded-lg border border-border p-2">
         <img src={image.imageUrl} alt={image.altText || ''} loading="lazy" class="h-32 w-full rounded object-cover" />
         <p class="truncate text-xs text-muted-foreground">{image.imageUrl}</p>
-        <Button type="button" variant="ghost" size="sm" data-gallery-delete={image.id}>{deleteLabel}</Button>
+        <div class="flex gap-2">
+          <Button type="button" variant="ghost" size="sm" data-gallery-edit={JSON.stringify(image)}>{editLabel}</Button>
+          <Button type="button" variant="ghost" size="sm" data-gallery-delete={image.id}>{deleteLabel}</Button>
+        </div>
       </div>
     ))}
   </div>
 
-  <form id="room-gallery-form" class="mt-4 flex flex-wrap gap-2">
-    <Input name="imageUrl" placeholder="/images/..." required class="max-w-sm" />
-    <Input name="altText" placeholder={t('common.name', lang)} class="max-w-48" />
-    <Button type="submit" size="sm">{t('common.create', lang)}</Button>
+  <form id="room-gallery-form" class="mt-4 space-y-3">
+    <div class="flex flex-wrap gap-2">
+      <Input name="imageUrl" placeholder="/images/..." required class="max-w-sm" />
+      <Input name="altText" placeholder={labels.altText} class="max-w-48" />
+      <Input name="caption" placeholder={labels.caption} class="max-w-48" />
+    </div>
+    <fieldset class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <legend class="mb-1 text-sm font-medium">{labels.translations}</legend>
+      {LOCALES.map((locale) => (
+        <div class="space-y-1 rounded-md border border-border p-2" data-locale-group={locale}>
+          <p class="text-xs font-semibold uppercase">{locale}</p>
+          <Input name={`alt_${locale}`} placeholder={labels.altText} aria-label={`${labels.altText} (${locale})`} />
+          <Input name={`caption_${locale}`} placeholder={labels.caption} aria-label={`${labels.caption} (${locale})`} />
+        </div>
+      ))}
+    </fieldset>
+    <div class="flex gap-2">
+      <Button type="submit" id="room-gallery-submit" size="sm">{labels.create}</Button>
+      <Button type="button" id="room-gallery-cancel" variant="ghost" size="sm" hidden>{labels.cancel}</Button>
+    </div>
   </form>
 </section>
 
-<script define:vars={{ sectionKey, deleteLabel }}>
+<script define:vars={{ sectionKey, deleteLabel, editLabel, locales: LOCALES, labels }}>
   import { actions } from 'astro:actions';
 
   const roomSelect = document.getElementById('gallery-room');
   const list = document.getElementById('room-gallery-list');
+  const form = document.getElementById('room-gallery-form');
+  const submit = document.getElementById('room-gallery-submit');
+  const cancel = document.getElementById('room-gallery-cancel');
   const entityId = () => roomSelect?.value || undefined;
+  let editing = null;
+
+  const escapeAttr = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;');
 
   function card(image) {
+    const byLocale = Object.fromEntries((image.translations || []).map((item) => [item.locale, item]));
+    const alt = byLocale[locales[0]]?.altText || image.altText || '';
     return `<div class="space-y-2 rounded-lg border border-border p-2">
-      <img src="${image.imageUrl}" alt="${image.altText || ''}" loading="lazy" class="h-32 w-full rounded object-cover" />
-      <p class="truncate text-xs text-muted-foreground">${image.imageUrl}</p>
-      <button type="button" data-gallery-delete="${image.id}" class="text-xs text-destructive hover:underline">${deleteLabel}</button>
+      <img src="${escapeAttr(image.imageUrl)}" alt="${escapeAttr(alt)}" loading="lazy" class="h-32 w-full rounded object-cover" />
+      <p class="truncate text-xs text-muted-foreground">${escapeAttr(image.imageUrl)}</p>
+      <div class="flex gap-2">
+        <button type="button" data-gallery-edit='${escapeAttr(JSON.stringify(image))}' class="text-xs hover:underline">${editLabel}</button>
+        <button type="button" data-gallery-delete="${escapeAttr(image.id)}" class="text-xs text-destructive hover:underline">${deleteLabel}</button>
+      </div>
     </div>`;
   }
 
-  async function reloadGallery() {
-    const response = await actions.listGallery({ sectionKey, entityId: entityId() });
-    list.innerHTML = (response.data ?? []).map(card).join('');
-    bindDelete();
+  function fill(image) {
+    editing = image;
+    form.imageUrl.value = image.imageUrl || '';
+    form.altText.value = image.altText || '';
+    form.caption.value = image.caption || '';
+    const byLocale = Object.fromEntries((image.translations || []).map((item) => [item.locale, item]));
+    for (const locale of locales) {
+      form[`alt_${locale}`].value = byLocale[locale]?.altText || '';
+      form[`caption_${locale}`].value = byLocale[locale]?.caption || '';
+    }
+    submit.textContent = labels.update;
+    cancel.hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  function bindDelete() {
+  function resetForm() {
+    editing = null;
+    form.reset();
+    submit.textContent = labels.create;
+    cancel.hidden = true;
+  }
+
+  function bindCards() {
+    list.querySelectorAll('[data-gallery-edit]').forEach((button) => {
+      button.addEventListener('click', () => {
+        try { fill(JSON.parse(button.dataset.galleryEdit)); } catch { /* données invalides */ }
+      });
+    });
     list.querySelectorAll('[data-gallery-delete]').forEach((button) => {
       button.addEventListener('click', async () => {
-        await actions.deleteGalleryImage({ id: button.getAttribute('data-gallery-delete') });
+        await actions.deleteGalleryImage({ id: button.dataset.galleryDelete });
+        if (editing?.id === button.dataset.galleryDelete) resetForm();
         await reloadGallery();
       });
     });
   }
 
-  roomSelect?.addEventListener('change', reloadGallery);
-  document.getElementById('room-gallery-form')?.addEventListener('submit', async (event) => {
+  async function reloadGallery() {
+    const response = await actions.listGallery({ sectionKey, entityId: entityId() });
+    list.innerHTML = (response.data ?? []).map(card).join('');
+    bindCards();
+  }
+
+  roomSelect?.addEventListener('change', () => { resetForm(); reloadGallery(); });
+  cancel?.addEventListener('click', resetForm);
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    await actions.saveGalleryImage({
+    const payload = {
       sectionKey,
       entityId: entityId(),
       imageUrl: form.imageUrl.value.trim(),
       altText: form.altText.value.trim() || undefined,
-      sortOrder: 99,
-      isActive: true,
-    });
-    form.reset();
+      caption: form.caption.value.trim() || undefined,
+      sortOrder: editing?.sortOrder ?? 99,
+      isActive: editing?.isActive ?? true,
+      translations: locales.map((locale) => ({
+        locale,
+        altText: form[`alt_${locale}`].value.trim(),
+        caption: form[`caption_${locale}`].value.trim(),
+      })),
+    };
+    if (editing?.id) payload.id = editing.id;
+    await actions.saveGalleryImage(payload);
+    resetForm();
     await reloadGallery();
   });
 
-  bindDelete();
+  bindCards();
 </script>

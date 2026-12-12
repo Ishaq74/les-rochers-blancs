@@ -69,6 +69,13 @@ describe("localized gallery", () => {
     expect(raw?.caption).toBe("Légende terrasse");
   });
 
+  it("expose les traductions au panneau d'administration", async () => {
+    const images = await read.listAdminGallery("hotel");
+    const first = images.find((image) => image.id.endsWith("001"));
+    expect(first?.translations?.map((item) => item.locale).sort()).toEqual(["en", "fr"]);
+    expect(first?.translations?.find((item) => item.locale === "en")?.altText).toBe("English room");
+  });
+
   it("garde les images par défaut pour une section vide", async () => {
     const images = await read.listPublicGallery("restaurant", undefined, "fr");
     expect(images.length).toBeGreaterThan(0);

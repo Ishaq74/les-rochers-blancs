@@ -12,7 +12,15 @@ export function createGalleryLoaders(database: Database = defaultDb) {
       const conditions = entityId
         ? and(eq(galleryImages.sectionKey, sectionKey), eq(galleryImages.entityId, entityId))
         : eq(galleryImages.sectionKey, sectionKey);
-      return database.select().from(galleryImages).where(conditions).orderBy(asc(galleryImages.sortOrder));
+      const rows = await database.select().from(galleryImages).where(conditions)
+        .orderBy(asc(galleryImages.sortOrder));
+      if (rows.length === 0) return [];
+      const translations = await database.select().from(galleryImageTranslations)
+        .where(inArray(galleryImageTranslations.imageId, rows.map((row) => row.id)));
+      return rows.map((row) => ({
+        ...row,
+        translations: translations.filter((item) => item.imageId === row.id),
+      }));
     },
 
     async listPublicGallery(sectionKey: string, entityId?: string, locale?: string) {
