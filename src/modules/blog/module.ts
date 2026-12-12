@@ -13,7 +13,7 @@ import * as blogSchema from './schema';
 export const blogPresentations = defineModulePresentations({
   card: ['default'],
   list: ['default', 'category', 'pagination'],
-  single: ['default'],
+  single: ['default', 'engagement'],
   ui: ['meta', 'comment-form', 'comment-thread', 'category-admin'],
 });
 

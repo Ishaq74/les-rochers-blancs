@@ -18,6 +18,8 @@ import {
   blogModule,
   blogPostAdminResource,
   blogPresentations,
+  BLOG_REACTION_TYPES,
+  isBlogReactionType,
 } from "@/modules/blog";
 
 describe("Blog module boundaries", () => {
@@ -49,9 +51,16 @@ describe("Blog module boundaries", () => {
     expect(blogPresentations.card).toContain("default");
     expect(blogPresentations.list).toContain("category");
     expect(blogPresentations.single).toContain("default");
+    expect(blogPresentations.single).toContain("engagement");
     expect(blogPresentations.ui).toContain("meta");
     expect(blogPresentations.ui).toContain("comment-form");
     expect(blogPresentations.ui).toContain("comment-thread");
+  });
+
+  it("defines one reaction per visitor and rejects unknown types", () => {
+    expect(BLOG_REACTION_TYPES).toEqual(["LIKE", "LOVE", "FIRE", "CLAP"]);
+    expect(isBlogReactionType("LOVE")).toBe(true);
+    expect(isBlogReactionType("SPAM")).toBe(false);
   });
 
   it("exposes a typed admin resource matching the admin screens", () => {

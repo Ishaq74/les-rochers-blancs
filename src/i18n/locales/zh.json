@@ -671,6 +671,19 @@
     }
   },
   "blog": {
+    "share": {
+      "label": "分享这篇文章",
+      "x": "分享到 X",
+      "facebook": "分享到 Facebook",
+      "linkedin": "分享到 LinkedIn",
+      "copy": "复制链接",
+      "copied": "链接已复制",
+      "error": "无法复制链接"
+    },
+    "reaction": {
+      "label": "你的反应",
+      "signIn": "登录后参与互动"
+    },
     "title": "博客",
     "subtitle": "管理博客文章",
     "new": "新建文章",

@@ -139,6 +139,7 @@ export const server = {
   getPublicBlogPosts: blogActions.getPublicBlogPosts,
   getPublicBlogPost: blogActions.getPublicBlogPost,
   listPublicBlogCategories: blogActions.listPublicBlogCategories,
+  toggleBlogReaction: blogActions.toggleBlogReaction,
   // -------------------------------------------------
   // CONTACT (public)
   // -------------------------------------------------

@@ -730,3 +730,16 @@ export const serviceReviewHelpfulVotes = pgTable('service_review_helpful_votes',
 }, (table) => [
   primaryKey({ columns: [table.reviewId, table.userId] }),
 ]);
+
+// Une seule réaction par compte et par article : changer de réaction remplace
+// la précédente (contrat partagé avec les modules services et voyages).
+export const postReactions = pgTable('post_reactions', {
+  postId: uuid('post_id').notNull().references(() => blogPosts.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  reactionType: text('reaction_type').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.postId, table.userId] }),
+  index('idx_post_reactions_post_type').on(table.postId, table.reactionType),
+]);

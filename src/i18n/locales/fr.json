@@ -671,6 +671,19 @@
     }
   },
   "blog": {
+    "share": {
+      "label": "Partager cet article",
+      "x": "Partager sur X",
+      "facebook": "Partager sur Facebook",
+      "linkedin": "Partager sur LinkedIn",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "error": "Impossible de copier le lien"
+    },
+    "reaction": {
+      "label": "Votre réaction",
+      "signIn": "Connectez-vous pour réagir"
+    },
     "title": "Blog",
     "subtitle": "Gérez les articles du blog",
     "new": "Nouvel article",
