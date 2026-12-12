@@ -8,7 +8,7 @@ A domain feature is a module under `src/modules/<domain>/`, not a new block in `
 
 ## Pages are adapters
 
-A page calls a module loader and renders a module component. It does not build domain markup, does not query domain tables, and does not re-map translations. Domain components live under `src/modules/<domain>/components/{cards,lists,single,ui}/` and use the shared Starwind design-system primitives, which stay domain-neutral.
+A page calls a module loader and renders a module component. It does not build domain markup, does not query domain tables, and does not re-map translations. This applies to admin pages as well as public pages. Domain components live under `src/modules/<domain>/components/{cards,lists,single,ui}/`; admin-only panels live under `components/admin/`. They use the shared Starwind design-system primitives, which stay domain-neutral.
 
 ## Public and admin loaders are separate
 

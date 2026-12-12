@@ -33,7 +33,29 @@ for (const name of [
   }
 }
 
-const blogPages = path.join(root, 'src/pages/[lang]/blog');
+const actionFiles: string[] = [];
+const collectActions = (dir: string) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectActions(full);
+    else if (entry.name === 'index.ts' && full.includes(`${path.sep}actions${path.sep}`)) actionFiles.push(full);
+  }
+};
+collectActions(modulesDir);
+const expectedActions = new Set<string>();
+for (const file of actionFiles) {
+  const source = fs.readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/^\s{2}(\w+):\s*defineAction/gm)) expectedActions.add(match[1]);
+}
+for (const name of expectedActions) {
+  if (!new RegExp(`^\\s{2}${name}\\s*:`, 'm').test(monolith)) {
+    errors.push(`server is missing module action ${name}`);
+  }
+}
+
+const componentModules = fs.readdirSync(modulesDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(modulesDir, entry.name, 'components')))
+  .map((entry) => entry.name);
 const walk = (dir: string) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -46,7 +68,21 @@ const walk = (dir: string) => {
     }
   }
 };
-if (fs.existsSync(blogPages)) walk(blogPages);
+for (const domain of componentModules) {
+  const domainPages = path.join(root, 'src/pages/[lang]', domain);
+  if (fs.existsSync(domainPages)) walk(domainPages);
+}
+
+const categoryAdminPage = path.join(root, 'src/pages/admin/blog-categories.astro');
+if (fs.existsSync(categoryAdminPage)) {
+  const source = fs.readFileSync(categoryAdminPage, 'utf8');
+  if (!source.includes("@/modules/blog/components")) {
+    errors.push('src/pages/admin/blog-categories.astro must render the BlogCategoryAdminPanel module component');
+  }
+  if (/<table\b/.test(source)) {
+    errors.push('src/pages/admin/blog-categories.astro builds domain markup instead of a module component');
+  }
+}
 
 if (errors.length > 0) {
   for (const error of errors) console.error(error);

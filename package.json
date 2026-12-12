@@ -26,6 +26,7 @@
     "i18n:check": "tsx scripts/check-i18n.ts",
     "typecheck": "astro check",
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
+    "check:migrations": "tsx scripts/check-migrations.ts",
     "check": "pnpm typecheck && pnpm i18n:check && pnpm check:module-contracts && pnpm test"
   },
   "dependencies": {
