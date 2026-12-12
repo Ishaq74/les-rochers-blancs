@@ -28,8 +28,8 @@ const { lang, i18n } = Astro.props;
     list.innerHTML = rows.map((row) => `<div class="flex items-center justify-between gap-4 p-4">
       <div><p class="text-sm font-medium">${'★'.repeat(row.rating)}</p><p class="text-xs text-muted-foreground">${row.kind} · ${new Date(row.createdAt).toLocaleDateString('fr-FR')}</p><p class="mt-1 text-sm">${escapeHtml(row.body || '')}</p></div>
       <div class="flex gap-2">
-        <button data-review-action="approveReview" data-id="${row.id}" data-target="${row.kind}" data-target-id="${row.targetType}" class="text-xs text-emerald-600 hover:underline">${i18n.approve}</button>
-        <button data-review-action="rejectReview" data-id="${row.id}" data-target="${row.kind}" data-target-id="${row.targetType}" class="text-xs text-amber-600 hover:underline">${i18n.reject}</button>
+        <button data-review-action="approveReview" data-id="${row.id}" data-review-kind="${row.kind}" data-review-target="${row.targetType}" class="text-xs text-emerald-600 hover:underline">${i18n.approve}</button>
+        <button data-review-action="rejectReview" data-id="${row.id}" data-review-kind="${row.kind}" data-review-target="${row.targetType}" class="text-xs text-amber-600 hover:underline">${i18n.reject}</button>
       </div>
     </div>`).join('');
 
@@ -38,8 +38,8 @@ const { lang, i18n } = Astro.props;
         const action = button.getAttribute('data-review-action');
         const body = {
           id: button.getAttribute('data-id'),
-          targetType: button.getAttribute('data-target'),
-          targetId: button.getAttribute('data-target-id'),
+          targetType: button.getAttribute('data-review-kind'),
+          targetId: button.getAttribute('data-review-target'),
         };
         await fetch(`/_actions/${action}`, {
           method: 'POST',

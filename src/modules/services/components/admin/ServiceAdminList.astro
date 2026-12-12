@@ -64,7 +64,7 @@ const { lang, i18n } = Astro.props;
     countLabel.textContent = items.length + ' ' + i18n.results;
 
     const nameOf = function (service) {
-      return service.translations?.find(function (item) { return item.locale === 'fr'; })?.name || '—';
+      return service.translations?.find(function (item) { return item.locale === lang; })?.name || '—';
     };
     const iconOf = function (service) { return service.icon || '—'; };
     const orderOf = function (service) { return String(service.sortOrder ?? 0); };

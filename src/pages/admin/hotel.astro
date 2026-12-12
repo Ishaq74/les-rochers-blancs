@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
-import { HotelAdminGalleryList } from '@/modules/hotel/components/admin';
+import { AdminGalleryList } from '@/modules/gallery/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -187,7 +187,7 @@ const cmsFields = [
         </button>
       </div>
 
-      <HotelAdminGalleryList lang={lang} i18n={i18n} />
+      <AdminGalleryList lang={lang} i18n={i18n} showVisibility={true} />
 
     </div><!-- /tab-gallery -->
 
@@ -366,7 +366,7 @@ const cmsFields = [
     async function loadGallery() {
       const r = await API('listGallery', { sectionKey: 'hotel' });
       gallery = r.data ?? r ?? [];
-      window.renderHotelAdminGallery(gallery);
+      window.renderAdminGallery(gallery);
     }
 
     window['movePhoto'] = async (id, dir) => {

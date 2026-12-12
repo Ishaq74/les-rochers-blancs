@@ -13,7 +13,7 @@ const { lang, i18n } = Astro.props;
 <p id="menus-empty" class="hidden rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">{i18n.noMenus}</p>
 
 <script is:inline define:vars={{ i18n, lang }}>
-  function frName(translations) { return escapeHtml(translations?.find(function (t) { return t.locale === 'fr'; })?.name || '—'); }
+  function frName(translations) { return escapeHtml(translations?.find(function (t) { return t.locale === lang; })?.name || '—'); }
 
   window.renderRestaurantAdminMenus = function (menus, categories, items) {
     const container = document.getElementById('menus-container');

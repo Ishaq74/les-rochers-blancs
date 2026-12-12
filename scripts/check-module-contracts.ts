@@ -82,6 +82,10 @@ walkFiles(path.join(root, 'src/pages/admin'), (full, name) => {
   if (buildsRows) {
     errors.push(`${path.relative(root, full)} builds list rows although it renders a module List component`);
   }
+  const usesModuleRenderer = /window\.render\w+\(/.test(source);
+  if (usesModuleRenderer && !/from\s*['"]@\/modules\//.test(source)) {
+    errors.push(`${path.relative(root, full)} calls a module render helper without importing a module component`);
+  }
 });
 
 const categoryAdminPage = path.join(root, 'src/pages/admin/blog-categories.astro');

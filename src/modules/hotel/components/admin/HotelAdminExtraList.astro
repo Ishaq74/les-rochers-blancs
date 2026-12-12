@@ -32,7 +32,7 @@ const { lang, i18n } = Astro.props;
     if (!extras.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
     empty.classList.add('hidden');
     tbody.innerHTML = extras.map(function (r) {
-      const frTrans = r.translations?.find(function (t) { return t.locale === 'fr'; });
+      const frTrans = r.translations?.find(function (t) { return t.locale === lang; });
       return '<tr class="border-b border-border hover:bg-muted/50">'
         + '<td class="px-4 py-3 font-medium">' + escapeHtml(frTrans?.label || '—') + '</td>'
         + '<td class="px-4 py-3 text-muted-foreground">' + escapeHtml(r.slug) + '</td>'

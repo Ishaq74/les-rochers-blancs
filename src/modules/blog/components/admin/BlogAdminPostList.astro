@@ -62,7 +62,7 @@ const { lang, i18n } = Astro.props;
     empty.classList.add('hidden');
 
     const titleOf = function (post) {
-      return (post.translations || []).find(function (item) { return item.locale === 'fr'; })?.title || i18n.untitled;
+      return (post.translations || []).find(function (item) { return item.locale === lang; })?.title || i18n.untitled;
     };
     const dateOf = function (post) {
       return post.publishedAt ? new Date(post.publishedAt).toLocaleDateString('fr-FR') : (post.isPublished ? '?' : '-');

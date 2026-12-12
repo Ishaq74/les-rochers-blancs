@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
-import { RestaurantAdminGalleryList } from '@/modules/restaurant/components/admin';
+import { AdminGalleryList } from '@/modules/gallery/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -140,7 +140,7 @@ const cmsFields = [
         </button>
       </div>
 
-      <RestaurantAdminGalleryList lang={lang} i18n={i18n} />
+      <AdminGalleryList lang={lang} i18n={i18n} />
 
     </div><!-- /tab-gallery -->
 
@@ -310,7 +310,7 @@ const cmsFields = [
       const r = await API('listGallery', { sectionKey: 'restaurant' });
       gallery = r.data ?? r ?? [];
       galleryLoaded = true;
-      window.renderRestaurantAdminGallery(gallery);
+      window.renderAdminGallery(gallery);
     }
 
     window['movePhoto'] = async (id, dir) => {

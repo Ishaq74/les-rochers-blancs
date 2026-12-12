@@ -40,7 +40,7 @@ const { lang, i18n } = Astro.props;
               <label class="text-sm font-medium w-64 shrink-0">${escapeHtml(s.settingKey)}</label>
               ${s.settingType === 'color'
                 ? `
-                  <input type="color" value="${escapeHtml(s.settingValue || '#000000')}"
+                  <input type="color" value="${escapeHtml(s.settingValue || '')}"
                     oninput="setThemeValue('${escapeHtml(s.settingKey)}',this.value)"
                     class="h-9 w-12 rounded border border-input cursor-pointer" />
                   <span class="text-xs text-muted-foreground">${escapeHtml(s.settingValue || '')}</span>
