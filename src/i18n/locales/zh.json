@@ -376,7 +376,10 @@
     "displayMode": "显示模式",
     "readerView": "阅读模式",
     "standardView": "标准视图",
-    "readingTime": "分钟阅读"
+    "readingTime": "分钟阅读",
+    "views": "次浏览",
+    "reset": "重置",
+    "featured": "精选"
   },
   "rooms": {
     "title": "客房",
@@ -694,11 +697,14 @@
     },
     "title": "博客",
     "subtitle": "管理博客文章",
+    "intro": "来自塞姆诺兹的新闻、建议与故事，适合您入住前后阅读。",
     "new": "新建文章",
     "editTitle": "编辑文章",
     "newTitle": "新建文章",
     "confirmDelete": "删除此文章？",
     "noItems": "暂无文章",
+    "explore": "探索博客",
+    "relatedPosts": "相关文章",
     "published": "已发布",
     "draft": "草稿",
     "filterAll": "全部",

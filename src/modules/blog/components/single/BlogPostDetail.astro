@@ -1,7 +1,9 @@
 ---
+import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Button } from '@/components/starwind/button';
 import { Card, CardContent, CardHeader } from '@/components/starwind/card';
 import PostContent from './PostContent.astro';
+import { BlogMeta } from '../ui';
 import { t, type Locale } from '@/lib/i18n';
 
 interface Props {
@@ -11,6 +13,8 @@ interface Props {
     excerpt?: string | null;
     content?: string | null;
     publishedAt?: Date | string | null;
+    viewsCount?: number | null;
+    imageUrl?: string | null;
   };
   lang: Locale;
 }
@@ -22,11 +26,17 @@ const title = post.title || t('blog.untitled', lang);
 <Button href={`/${lang}/blog`} variant="ghost" class="h-auto p-0">← {t('blog.title', lang)}</Button>
 <Card class="mt-6">
   <CardHeader>
-    {post.publishedAt && (
-      <p class="text-xs text-muted-foreground">{new Date(post.publishedAt).toLocaleDateString(lang)}</p>
-    )}
+    <BlogMeta publishedAt={post.publishedAt} viewsCount={post.viewsCount ?? undefined} content={post.content} lang={lang} />
     <h1 class="font-heading text-4xl font-semibold">{title}</h1>
     {post.excerpt && <p class="text-lg text-muted-foreground">{post.excerpt}</p>}
+    <AspectRatio ratio={21 / 9} class="mt-4 w-full overflow-hidden rounded-xl bg-muted">
+      <img
+        src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
+        alt=""
+        loading="eager"
+        class="h-full w-full object-cover"
+      />
+    </AspectRatio>
   </CardHeader>
   <CardContent>
     {post.content && <PostContent content={post.content} />}

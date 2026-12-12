@@ -1,4 +1,6 @@
 ---
+import { Icon } from 'astro-icon/components';
+import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Badge } from '@/components/starwind/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
@@ -10,6 +12,8 @@ interface Props {
     slug: string;
     name: string;
     description?: string | null;
+    icon?: string | null;
+    imageUrl?: string | null;
   };
   lang: Locale;
   variant?: ServiceCardVariant;
@@ -20,14 +24,28 @@ const { service, lang, variant = 'default' } = Astro.props;
 
 <Card
   class:list={[
-    'w-full transition-all',
+    'w-full overflow-hidden transition-all',
     {
       'ring-2 ring-primary/40': variant === 'featured',
       'md:flex md:items-stretch': variant === 'horizontal',
     },
   ]}
 >
+  <AspectRatio ratio={16 / 9} class="w-full overflow-hidden bg-muted">
+    <img
+      src={service.imageUrl || '/images/fallback/season-winter.jpg'}
+      alt=""
+      loading="lazy"
+      class="h-full w-full object-cover"
+    />
+  </AspectRatio>
   <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
+    {service.icon && (
+      <Badge variant="secondary" size="sm" class="w-fit">
+        <Icon name={service.icon} class="size-3.5" aria-hidden="true" />
+        {service.icon}
+      </Badge>
+    )}
     <CardTitle>
       <a
         href={`/${lang}/services/${service.slug}`}

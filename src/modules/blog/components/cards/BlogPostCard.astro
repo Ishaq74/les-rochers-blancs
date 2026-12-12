@@ -1,4 +1,6 @@
 ---
+import { Icon } from 'astro-icon/components';
+import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Badge } from '@/components/starwind/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
@@ -13,6 +15,10 @@ interface Props {
     excerpt?: string | null;
     content?: string | null;
     publishedAt?: Date | string | null;
+    imageUrl?: string | null;
+    viewsCount?: number | null;
+    categories?: Array<{ slug: string; name: string }>;
+    commentsCount?: number;
   };
   lang: Locale;
   variant?: BlogPostCardVariant;
@@ -26,19 +32,39 @@ const minutes = readingTimeMinutes(post.content);
 
 <Card
   class:list={[
-    'w-full transition-all',
+    'w-full overflow-hidden transition-all',
     {
       'ring-2 ring-primary/40': variant === 'featured',
       'md:flex md:items-stretch': variant === 'horizontal',
     },
   ]}
 >
+  <AspectRatio ratio={16 / 9} class="w-full overflow-hidden bg-muted">
+    <img
+      src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
+      alt=""
+      loading="lazy"
+      class="h-full w-full object-cover"
+    />
+  </AspectRatio>
   <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
     <div class="flex flex-wrap items-center gap-2">
       {published && <Badge variant="secondary" size="sm" class="w-fit">{published}</Badge>}
       <Badge variant="outline" size="sm" class="w-fit">
         {minutes} {t('common.readingTime', lang)}
       </Badge>
+      {post.categories?.map((category) => (
+        <Badge variant="secondary" size="sm" class="w-fit">{category.name}</Badge>
+      ))}
+      {(post.viewsCount ?? 0) > 0 && (
+        <span class="text-xs text-muted-foreground">{post.viewsCount} {t('common.views', lang)}</span>
+      )}
+      {(post.commentsCount ?? 0) > 0 && (
+        <span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <Icon name="mdi:comment-outline" class="size-3.5" aria-hidden="true" />
+          <span class="sr-only">{t('comments.title', lang)} : </span>{post.commentsCount}
+        </span>
+      )}
     </div>
     <CardTitle>
       <a

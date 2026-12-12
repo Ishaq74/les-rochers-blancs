@@ -8,7 +8,7 @@ export const servicesPresentations = defineModulePresentations({
   card: ['default', 'compact', 'featured', 'horizontal'],
   list: ['default', 'dense', 'search'],
   single: ['default', 'content', 'cocoon', 'reader'],
-  ui: ['meta', 'view-toggle', 'reader-toggle'],
+  ui: ['meta', 'view-toggle', 'reader-toggle', 'search-form'],
 });
 
 export const servicesModule: ModuleDefinition = {

@@ -76,6 +76,16 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .offset(offset);
       const translations = await database.select().from(blogPostTranslations);
       const [total] = await database.select({ value: count() }).from(blogPosts).where(condition);
+      const links = await database
+        .select({ postId: blogPostCategories.postId, categoryId: blogPostCategories.categoryId })
+        .from(blogPostCategories);
+      const categoryRows = await database.select().from(blogCategories);
+      const categoryTranslations = await database.select().from(blogCategoryTranslations);
+      const commentCounts = await database
+        .select({ postId: comments.postId, value: count() })
+        .from(comments)
+        .where(eq(comments.moderationState, 'approved'))
+        .groupBy(comments.postId);
 
       return {
         items: rows.map((row) => {
@@ -83,11 +93,25 @@ export function createBlogLoaders(database: Database = defaultDb) {
             translations.filter((item) => item.postId === row.id),
             options.locale,
           );
+          const categories = links
+            .filter((link) => link.postId === row.id)
+            .map((link) => {
+              const category = categoryRows.find((item) => item.id === link.categoryId);
+              if (!category) return null;
+              const categoryTranslation = pickTranslation(
+                categoryTranslations.filter((item) => item.categoryId === category.id),
+                options.locale,
+              );
+              return { slug: category.slug, name: categoryTranslation?.name ?? category.slug };
+            })
+            .filter((item): item is { slug: string; name: string } => item !== null);
           return {
             ...row,
             title: translation?.title ?? '',
             excerpt: translation?.excerpt ?? '',
             content: translation?.content ?? '',
+            categories,
+            commentsCount: commentCounts.find((item) => item.postId === row.id)?.value ?? 0,
           };
         }),
         total: total.value,
@@ -130,6 +154,9 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .where(eq(blogCategories.isActive, true))
         .orderBy(blogCategories.sortOrder);
       const translations = await database.select().from(blogCategoryTranslations);
+      const links = await database
+        .select({ categoryId: blogPostCategories.categoryId })
+        .from(blogPostCategories);
       return rows.map((row) => {
         const translation = pickTranslation(
           translations.filter((item) => item.categoryId === row.id),
@@ -139,6 +166,7 @@ export function createBlogLoaders(database: Database = defaultDb) {
           ...row,
           name: translation?.name ?? '',
           description: translation?.description ?? '',
+          postCount: links.filter((link) => link.categoryId === row.id).length,
         };
       });
     },

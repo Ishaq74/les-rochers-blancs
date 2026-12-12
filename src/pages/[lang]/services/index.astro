@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { ServiceList, ServiceViewToggle } from '@/modules/services/components';
+import { ServiceListingPage } from '@/modules/services/components';
 import { servicesLoaders } from '@/modules/services/loaders';
 import { serviceListJsonLd } from '@/modules/services/seo';
 import { getDeploymentConfig } from '@/core/deployment-config';
@@ -11,7 +11,8 @@ import { t, type Locale } from '@/lib/i18n';
 export const prerender = false;
 
 const { lang } = Astro.params as { lang: Locale };
-const services = await servicesLoaders.listPublicServices(lang);
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const services = await servicesLoaders.listPublicServices(lang, search);
 const view: 'grid' | 'list' = Astro.cookies.get('services-view')?.value === 'list' ? 'list' : 'grid';
 const title = t('services.title', lang);
 const origin = getDeploymentConfig().publicOrigin;
@@ -26,15 +27,16 @@ const jsonLd = serviceListJsonLd(services, { title, lang, origin });
   jsonLd={jsonLd}
 >
   <Navbar lang={lang} opaqueNavbar={true} />
-  <main class="mx-auto w-full max-w-5xl px-4 py-24">
-    <h1 class="font-heading text-4xl font-semibold">{title}</h1>
-    <p class="mt-4 text-lg text-muted-foreground">{t('services.intro', lang)}</p>
-    <ServiceViewToggle lang={lang} />
-    {services.length === 0 ? (
-      <p class="mt-10 text-muted-foreground">{t('services.noItems', lang)}</p>
-    ) : (
-      <ServiceList services={services} lang={lang} view={view} />
-    )}
+  <main class="pt-20">
+    <ServiceListingPage
+      lang={lang}
+      title={title}
+      description={t('services.intro', lang)}
+      services={services}
+      search={search}
+      view={view}
+      basePath={`/${lang}/services`}
+    />
   </main>
   <Footer lang={lang} />
 </BaseLayout>

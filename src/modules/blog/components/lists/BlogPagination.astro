@@ -12,10 +12,12 @@ interface Props {
   page: number;
   totalPages: number;
   basePath: string;
+  search?: string;
 }
 
-const { page, totalPages, basePath } = Astro.props;
-const urlFor = (target: number) => `${basePath}?page=${target}`;
+const { page, totalPages, basePath, search = '' } = Astro.props;
+const urlFor = (target: number) =>
+  `${basePath}?page=${target}${search ? `&q=${encodeURIComponent(search)}` : ''}`;
 ---
 
 {totalPages > 1 && (

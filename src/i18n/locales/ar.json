@@ -376,7 +376,10 @@
     "displayMode": "وضع العرض",
     "readerView": "وضع القراءة",
     "standardView": "العرض القياسي",
-    "readingTime": "دقيقة قراءة"
+    "readingTime": "دقيقة قراءة",
+    "views": "مشاهدات",
+    "reset": "إعادة تعيين",
+    "featured": "مميز"
   },
   "rooms": {
     "title": "الغرف",
@@ -694,11 +697,14 @@
     },
     "title": "المدوّنة",
     "subtitle": "إدارة مقالات المدوّنة",
+    "intro": "أخبار ونصائح وقصص من سيمنوز، لتقرأها قبل إقامتك أو بعدها.",
     "new": "مقال جديد",
     "editTitle": "تعديل المقال",
     "newTitle": "مقال جديد",
     "confirmDelete": "حذف هذا المقال؟",
     "noItems": "لا توجد مقالات",
+    "explore": "استكشف المدونة",
+    "relatedPosts": "مقالات ذات صلة",
     "published": "منشور",
     "draft": "مسودة",
     "filterAll": "الكل",

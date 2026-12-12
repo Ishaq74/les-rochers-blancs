@@ -1,0 +1,31 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+  search: string;
+  basePath: string;
+}
+
+const { lang, search, basePath } = Astro.props;
+---
+
+<form method="get" action={basePath} class="mt-6 flex w-full max-w-md gap-2" role="search">
+  <div class="relative flex-1">
+    <Icon name="mdi:magnify" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+    <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} class="ps-9" aria-label={t('common.search', lang)} />
+  </div>
+  <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
+    <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
+  </Button>
+  {search && <Button href={basePath} variant="outline" size="icon" aria-label={t('common.reset', lang)}><Icon name="mdi:close" class="size-4" aria-hidden="true" /></Button>}
+</form>
+
+{search && (
+  <p class="mt-3 text-sm text-muted-foreground" aria-live="polite">
+    {t('common.search', lang)} : <span class="font-medium text-foreground">{search}</span>
+  </p>
+)}

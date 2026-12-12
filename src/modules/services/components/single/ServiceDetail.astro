@@ -1,8 +1,11 @@
 ---
+import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Button } from '@/components/starwind/button';
+import { Badge } from '@/components/starwind/badge';
 import { Card, CardContent, CardHeader } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
 import ServiceContent from './ServiceContent.astro';
+import { ServiceMeta } from '../ui';
 
 interface Props {
   service: {
@@ -10,6 +13,8 @@ interface Props {
     name: string;
     description?: string | null;
     content?: string | null;
+    icon?: string | null;
+    imageUrl?: string | null;
   };
   lang: Locale;
 }
@@ -18,12 +23,41 @@ const { service, lang } = Astro.props;
 ---
 
 <Button href={`/${lang}/services`} variant="ghost" class="h-auto p-0">← {t('services.title', lang)}</Button>
-<Card class="mt-6">
-  <CardHeader>
-    <h1 class="font-heading text-4xl font-semibold">{service.name || t('services.title', lang)}</h1>
-  </CardHeader>
-  <CardContent>
-    {service.description && <p class="text-lg text-muted-foreground">{service.description}</p>}
-    {service.content && <ServiceContent content={service.content} />}
-  </CardContent>
-</Card>
+<div class="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
+  <Card>
+    <CardHeader>
+      <ServiceMeta icon={service.icon} content={service.content} lang={lang} />
+      <h1 class="font-heading text-4xl font-semibold">{service.name || t('services.title', lang)}</h1>
+      <AspectRatio ratio={21 / 9} class="mt-4 w-full overflow-hidden rounded-xl bg-muted">
+        <img
+          src={service.imageUrl || '/images/fallback/hero-mountain.jpg'}
+          alt=""
+          loading="eager"
+          class="h-full w-full object-cover"
+        />
+      </AspectRatio>
+    </CardHeader>
+    <CardContent>
+      {service.description && <p class="text-lg text-muted-foreground">{service.description}</p>}
+      {service.content && <ServiceContent content={service.content} />}
+    </CardContent>
+  </Card>
+
+  <aside class="h-fit border-t-4 border-primary bg-muted/30 p-5 lg:sticky lg:top-6">
+    <h2 class="font-heading text-lg font-bold">{t('services.title', lang)}</h2>
+    <dl class="mt-5 space-y-4">
+      {service.icon && (
+        <div>
+          <dt class="text-xs font-medium text-muted-foreground">{t('common.name', lang)}</dt>
+          <dd class="mt-0.5 text-sm font-semibold">{service.icon}</dd>
+        </div>
+      )}
+      <div>
+        <dt class="text-xs font-medium text-muted-foreground">{t('common.status', lang)}</dt>
+        <dd class="mt-0.5 text-sm font-semibold">
+          <Badge variant="secondary" size="sm">{t('services.activeLabel', lang)}</Badge>
+        </dd>
+      </div>
+    </dl>
+  </aside>
+</div>

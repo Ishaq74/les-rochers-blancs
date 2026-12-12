@@ -16,14 +16,14 @@ export function createServicesLoaders(database: Database = defaultDb) {
       }));
     },
 
-    async listPublicServices(locale: string) {
+    async listPublicServices(locale: string, search?: string) {
       const rows = await database
         .select()
         .from(services)
         .where(eq(services.isActive, true))
         .orderBy(asc(services.sortOrder));
       const translations = await database.select().from(serviceTranslations);
-      return rows.map((row) => {
+      const items = rows.map((row) => {
         const translation = pickTranslation(
           translations.filter((item) => item.serviceId === row.id),
           locale,
@@ -37,6 +37,12 @@ export function createServicesLoaders(database: Database = defaultDb) {
           metaDescription: translation?.metaDescription ?? translation?.description ?? '',
         };
       });
+      const query = search?.trim().toLowerCase();
+      if (!query) return items;
+      return items.filter((item) =>
+        item.name.toLowerCase().includes(query)
+        || item.description.toLowerCase().includes(query)
+        || item.slug.toLowerCase().includes(query));
     },
 
     async getPublicServiceBySlug(slug: string, locale: string) {

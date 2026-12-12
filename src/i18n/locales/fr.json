@@ -376,7 +376,10 @@
     "displayMode": "Mode d'affichage",
     "readerView": "Mode lecture",
     "standardView": "Vue standard",
-    "readingTime": "min de lecture"
+    "readingTime": "min de lecture",
+    "views": "vues",
+    "reset": "Réinitialiser",
+    "featured": "À la une"
   },
   "rooms": {
     "title": "Chambres",
@@ -694,11 +697,14 @@
     },
     "title": "Blog",
     "subtitle": "Gérez les articles du blog",
+    "intro": "Actualités, conseils et histoires du Semnoz, à lire avant ou après votre séjour.",
     "new": "Nouvel article",
     "editTitle": "Modifier l'article",
     "newTitle": "Nouvel article",
     "confirmDelete": "Supprimer cet article ?",
     "noItems": "Aucun article",
+    "explore": "Explorer le blog",
+    "relatedPosts": "Articles similaires",
     "published": "Publié",
     "draft": "Brouillon",
     "filterAll": "Tous",

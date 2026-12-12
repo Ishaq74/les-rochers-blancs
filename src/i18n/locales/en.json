@@ -376,7 +376,10 @@
     "displayMode": "Display mode",
     "readerView": "Reading mode",
     "standardView": "Standard view",
-    "readingTime": "min read"
+    "readingTime": "min read",
+    "views": "views",
+    "reset": "Reset",
+    "featured": "Featured"
   },
   "rooms": {
     "title": "Rooms",
@@ -694,11 +697,14 @@
     },
     "title": "Blog",
     "subtitle": "Manage blog posts",
+    "intro": "News, tips and stories from the Semnoz, to read before or after your stay.",
     "new": "New post",
     "editTitle": "Edit post",
     "newTitle": "New post",
     "confirmDelete": "Delete this post?",
     "noItems": "No posts",
+    "explore": "Explore the blog",
+    "relatedPosts": "Related posts",
     "published": "Published",
     "draft": "Draft",
     "filterAll": "All",

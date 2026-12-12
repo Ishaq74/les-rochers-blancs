@@ -1,17 +1,21 @@
 ---
 import { Badge } from '@/components/starwind/badge';
-import type { Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/lib/i18n';
+import { readingTimeMinutes } from '@/lib/reading';
 
 interface Props {
   publishedAt?: Date | string | null;
   viewsCount?: number;
+  content?: string | null;
   lang: Locale;
 }
 
-const { publishedAt, viewsCount, lang } = Astro.props;
+const { publishedAt, viewsCount, content, lang } = Astro.props;
+const minutes = readingTimeMinutes(content);
 ---
 
 <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
   {publishedAt && <Badge variant="secondary" size="sm">{new Date(publishedAt).toLocaleDateString(lang)}</Badge>}
-  {viewsCount !== undefined && <span>{viewsCount} vues</span>}
+  <Badge variant="outline" size="sm">{minutes} {t('common.readingTime', lang)}</Badge>
+  {viewsCount !== undefined && <span>{viewsCount} {t('common.views', lang)}</span>}
 </div>

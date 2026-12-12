@@ -1,13 +1,19 @@
 ---
 import { Badge } from '@/components/starwind/badge';
 import { t, type Locale } from '@/lib/i18n';
+import { readingTimeMinutes } from '@/lib/reading';
 
 interface Props {
   icon?: string | null;
+  content?: string | null;
   lang: Locale;
 }
 
-const { icon, lang } = Astro.props;
+const { icon, content, lang } = Astro.props;
+const minutes = readingTimeMinutes(content);
 ---
 
-{icon && <Badge variant="secondary" size="sm">{icon} · {t('services.activeLabel', lang)}</Badge>}
+<div class="flex flex-wrap items-center gap-2">
+  {icon && <Badge variant="secondary" size="sm">{icon} · {t('services.activeLabel', lang)}</Badge>}
+  <Badge variant="outline" size="sm">{minutes} {t('common.readingTime', lang)}</Badge>
+</div>
