@@ -1,10 +1,17 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t } from '@/lib/i18n';
+import { MessageList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
   all: t('messages.filterAll', lang),
+  sender: t('messages.table.sender', lang),
+  message: t('messages.table.message', lang),
+  language: t('messages.table.language', lang),
+  date: t('messages.table.date', lang),
+  actions: t('common.actions', lang),
+  noItems: t('messages.noItems', lang),
   unread: t('messages.filterUnread', lang),
   detail: t('messages.detail', lang),
   close: t('common.close', lang),
@@ -36,22 +43,7 @@ const i18n = {
       <button data-unread="true" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('messages.filterUnread', lang)}</button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium w-6"></th>
-            <th class="px-4 py-3 text-left font-medium">{t('messages.table.sender', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('messages.table.message', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('messages.table.language', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('messages.table.date', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('messages.noItems', lang)}</p>
-    </div>
+    <MessageList lang={lang} i18n={i18n} />
     <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
   </div>
 
@@ -95,26 +87,9 @@ const i18n = {
     }
 
     function render(){
-      const tbody=document.getElementById('data-tbody'),empty=document.getElementById('data-empty');
       const items=result.items||[];
-      if(!items.length){tbody.innerHTML='';empty.classList.remove('hidden');document.getElementById('pagination').innerHTML='';return;}
-      empty.classList.add('hidden');
-      tbody.innerHTML=items.map(r=>{
-        const d=r.createdAt?new Date(r.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-        const bold=!r.isRead?'font-semibold':'';
-        const messagePreview = r.message.length > 80 ? `${r.message.substring(0,80)}…` : r.message;
-        return `<tr class="border-b border-border hover:bg-muted/50 ${bold}">
-        <td class="px-4 py-3">${!r.isRead?'<span class="inline-block w-2 h-2 rounded-full bg-primary"></span>':''}</td>
-        <td class="px-4 py-3"><div>${escapeHtml(r.name)}</div><div class="text-xs text-muted-foreground">${escapeHtml(r.email)}</div></td>
-        <td class="px-4 py-3 max-w-xs truncate">${escapeHtml(messagePreview)}</td>
-        <td class="px-4 py-3"><span class="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs">${escapeHtml(r.locale||'fr')}</span></td>
-        <td class="px-4 py-3 text-xs">${d}</td>
-        <td class="px-4 py-3 space-x-2">
-          <button onclick="view('${r.id}')" class="text-xs text-primary hover:underline">${i18n.view}</button>
-          <button onclick="toggleRead('${r.id}',${r.isRead})" class="text-xs ${r.isRead?'text-yellow-600':'text-green-600'} hover:underline">${r.isRead?i18n.markUnread:i18n.markRead}</button>
-          <button onclick="del('${r.id}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-        </td></tr>`;
-      }).join('');
+      window.renderMessageAdminItems(items);
+      if(!items.length){document.getElementById('pagination').innerHTML='';return;}
       document.getElementById('pagination').innerHTML=`<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
     }
     window.goPage=p=>{currentPage=p;load()};

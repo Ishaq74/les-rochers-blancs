@@ -53,6 +53,7 @@
     "confirmDelete": "Delete this period?",
     "noItems": "No periods",
     "countSuffix": "period(s)",
+    "entryCountSuffix": "entry(ies)",
     "form": {
       "season": "Season *",
       "year": "Year *",
@@ -882,6 +883,8 @@
     "uploadTitle": "Upload a file",
     "copyUrl": "Copy URL",
     "countSuffix": "file(s)",
+    "gridCountSuffix": "media",
+    "sizeUnit": "KB",
     "uploading": "Uploading…",
     "siteAssets": "Site assets (read-only)",
     "uploadHint": "Max 10 MB. JPEG, PNG, WebP, GIF, SVG, PDF.",
@@ -1086,6 +1089,34 @@
       "titleRequired": "Title and slug required",
       "slugInvalid": "Slug can only contain lowercase letters, numbers and hyphens",
       "slugExists": "This slug already exists"
+    },
+    "table": {
+      "modified": "Modified"
+    },
+    "editor": {
+      "loadingSections": "Loading sections…",
+      "emptySectionsTitle": "No sections",
+      "emptySectionsHint": "Add a section to get started.",
+      "drag": "Drag",
+      "fieldsCount": "field(s)",
+      "visible": "Visible",
+      "editContent": "Edit content",
+      "collapse": "Collapse",
+      "deleteSection": "Delete the section",
+      "noFields": "No fields. Add one.",
+      "deleteField": "Delete",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strike",
+      "quote": "Quote",
+      "list": "List",
+      "code": "Code",
+      "link": "Link",
+      "image": "Image",
+      "preview": "Preview",
+      "contentPlaceholder": "Markdown content...",
+      "addField": "Add a field",
+      "mediaLibrary": "Media library"
     }
   },
   "menuManager": {
@@ -1112,6 +1143,7 @@
     "dishesSuffix": "dishes",
     "addCategory": "Category",
     "addItem": "Dish",
+    "aLaCarte": "à la carte",
     "form": {
       "slug": "Slug (identifier)",
       "globalPrice": "Global price (€)",
@@ -1362,6 +1394,15 @@
     "hotel": "The hotel",
     "restaurant": "The restaurant",
     "rooms": "The rooms"
+  },
+  "adminGallery": {
+    "empty": "No photos in the gallery. Click \"Add a photo\" to get started.",
+    "photo": "Photo",
+    "of": "of",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "visible": "Visible",
+    "hidden": "Hidden"
   },
   "booking": {
     "title": "Booking",

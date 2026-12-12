@@ -1,10 +1,36 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { LOCALES } from '@/lib/i18n';
+import { LOCALES, t } from '@/lib/i18n';
+import { CmsPageSections } from '@/modules/content/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
 const { slug } = Astro.params;
+const i18n = {
+  loadingSections: t('contentManager.editor.loadingSections', lang),
+  emptySectionsTitle: t('contentManager.editor.emptySectionsTitle', lang),
+  emptySectionsHint: t('contentManager.editor.emptySectionsHint', lang),
+  drag: t('contentManager.editor.drag', lang),
+  fieldsCount: t('contentManager.editor.fieldsCount', lang),
+  visible: t('contentManager.editor.visible', lang),
+  editContent: t('contentManager.editor.editContent', lang),
+  collapse: t('contentManager.editor.collapse', lang),
+  deleteSection: t('contentManager.editor.deleteSection', lang),
+  noFields: t('contentManager.editor.noFields', lang),
+  deleteField: t('contentManager.editor.deleteField', lang),
+  bold: t('contentManager.editor.bold', lang),
+  italic: t('contentManager.editor.italic', lang),
+  strike: t('contentManager.editor.strike', lang),
+  quote: t('contentManager.editor.quote', lang),
+  list: t('contentManager.editor.list', lang),
+  code: t('contentManager.editor.code', lang),
+  link: t('contentManager.editor.link', lang),
+  image: t('contentManager.editor.image', lang),
+  preview: t('contentManager.editor.preview', lang),
+  contentPlaceholder: t('contentManager.editor.contentPlaceholder', lang),
+  addField: t('contentManager.editor.addField', lang),
+  mediaLibrary: t('contentManager.editor.mediaLibrary', lang),
+};
 ---
 
 <AdminLayout title="Éditeur de page" activeNav="pages" lang={lang}>
@@ -34,21 +60,7 @@ const { slug } = Astro.params;
     </div>
 
     <!-- Sections list (DnD + collapsible content editors) -->
-    <div id="sections-container" class="space-y-2">
-      <div class="flex items-center justify-center py-12">
-        <svg class="size-5 animate-spin text-muted-foreground" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <span class="ml-2 text-sm text-muted-foreground">Chargement des sections…</span>
-      </div>
-    </div>
-
-    <!-- Empty sections state -->
-    <div id="empty-sections" class="hidden">
-      <div class="flex flex-col items-center justify-center py-12 text-center rounded-lg border border-dashed border-border">
-        <svg class="size-10 text-muted-foreground/40 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg>
-        <p class="text-sm font-medium text-muted-foreground">Aucune section</p>
-        <p class="text-xs text-muted-foreground/70 mt-1">Ajoutez une section pour commencer.</p>
-      </div>
-    </div>
+    <CmsPageSections lang={lang} locales={locales} i18n={i18n} />
 
     <!-- Add section -->
     <div>
@@ -318,95 +330,13 @@ const { slug } = Astro.params;
 
       sections.forEach(function(s, i) {
         var row = document.createElement('div');
-        row.className = 'rounded-lg border border-border bg-card overflow-hidden transition-all ' + (s.isVisible ? '' : 'opacity-60');
-        row.draggable = true;
-        row.dataset.idx = String(i);
-
         var currentLocale = activeLocales[s.sectionKey] || locales[0];
-        var cmsSection = resolveContentSectionKey(s.sectionKey);
-        var sectionFields = getFieldsForSection(s.sectionKey);
-
-        var header = document.createElement('div');
-        header.className = 'flex items-center gap-3 px-4 py-3 cursor-grab active:cursor-grabbing select-none';
-        header.innerHTML =
-          '<button type="button" class="text-muted-foreground hover:text-foreground shrink-0" title="Glisser">' +
-            '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>' +
-          '</button>' +
-          '<div class="flex-1 min-w-0">' +
-            '<div class="flex items-center gap-2">' +
-              '<span class="font-medium text-sm">' + escapeHtml(s.label) + '</span>' +
-              '<span class="text-[10px] rounded-full bg-muted px-2 py-0.5">' + sectionFields.length + ' champ(s)</span>' +
-            '</div>' +
-            '<span class="text-xs text-muted-foreground font-mono">' + escapeHtml(s.sectionKey) + '</span>' +
-          '</div>' +
-          '<label class="relative inline-flex items-center cursor-pointer shrink-0" title="Visible">' +
-            '<input type="checkbox" class="sr-only peer" ' + (s.isVisible ? 'checked' : '') + ' data-toggle="' + i + '" />' +
-            '<div class="w-9 h-5 bg-muted rounded-full peer-checked:bg-primary transition-colors after:content-[\'\'] after:absolute after:top-0.5 after:start-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></div>' +
-          '</label>' +
-          '<button type="button" data-expand="' + i + '" class="rounded-md p-1 hover:bg-muted transition-colors shrink-0" title="' + (s.expanded ? 'Reduire' : 'Modifier le contenu') + '">' +
-            '<svg class="size-4 transition-transform ' + (s.expanded ? 'rotate-180' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' +
-          '</button>' +
-          '<button type="button" data-delete-section="' + i + '" class="rounded-md p-1 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors shrink-0" title="Supprimer la section">' +
-            '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
-          '</button>';
-        row.appendChild(header);
-
-        if (s.expanded) {
-          var editor = document.createElement('div');
-          editor.className = 'border-t border-border px-4 py-4 space-y-4 bg-muted/30';
-
-          var tabsHtml = '<div class="flex gap-1 border-b border-border pb-2 mb-3">';
-          locales.forEach(function(l) {
-            var isActive = l === currentLocale;
-            tabsHtml += '<button type="button" data-locale-tab="' + l + '" data-section="' + s.sectionKey + '" class="px-3 py-1.5 text-xs font-medium rounded-md ' +
-              (isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted') + '">' + l.toUpperCase() + '</button>';
-          });
-          tabsHtml += '</div>';
-
-          var fieldsHtml = '';
-          if (!sectionFields.length) {
-            fieldsHtml = '<p class="text-sm text-muted-foreground">Aucun champ. Ajoutez-en un.</p>';
-          } else {
-            sectionFields.forEach(function(fk) {
-              var val = getFieldValue(cmsSection, fk, currentLocale);
-              var fieldKey = cmsSection + '.' + fk;
-              fieldsHtml +=
-                '<div class="space-y-2 rounded-lg border border-border bg-card p-3">' +
-                  '<div class="flex items-center justify-between gap-3">' +
-                    '<label class="text-sm font-medium font-mono truncate">' + escapeHtml(fk) + '</label>' +
-                    '<button type="button" data-del-field="' + fk + '" data-del-section="' + cmsSection + '" class="text-xs text-destructive hover:underline">Supprimer</button>' +
-                  '</div>' +
-                  '<div class="flex flex-wrap items-center gap-1.5 text-xs">' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="h1" data-md-field="' + fieldKey + '">H1</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="h2" data-md-field="' + fieldKey + '">H2</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="h3" data-md-field="' + fieldKey + '">H3</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="bold" data-md-field="' + fieldKey + '">Gras</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="italic" data-md-field="' + fieldKey + '">Italique</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="strike" data-md-field="' + fieldKey + '">Barre</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="quote" data-md-field="' + fieldKey + '">Quote</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="ul" data-md-field="' + fieldKey + '">Liste</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="ol" data-md-field="' + fieldKey + '">1.</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="code" data-md-field="' + fieldKey + '">Code</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="link" data-md-field="' + fieldKey + '">Lien</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="image" data-md-field="' + fieldKey + '">Image</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="hr" data-md-field="' + fieldKey + '">HR</button>' +
-                    '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted ml-auto md:hidden" data-preview-toggle="' + fieldKey + '">Preview</button>' +
-                  '</div>' +
-                  '<div class="grid gap-3 md:grid-cols-2">' +
-                    '<textarea data-cms-section="' + cmsSection + '" data-cms-field="' + fk + '" data-cms-locale="' + currentLocale + '" rows="9" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-y" placeholder="Contenu markdown...">' + escapeHtml(val) + '</textarea>' +
-                    '<div data-preview-for="' + fieldKey + '" class="rounded-md border border-dashed border-border bg-background px-3 py-2 prose prose-sm max-w-none overflow-x-auto"></div>' +
-                  '</div>' +
-                '</div>';
-            });
-          }
-
-          editor.innerHTML = tabsHtml + '<div class="space-y-3">' + fieldsHtml + '</div>' +
-            '<div class="flex items-center gap-3 pt-2">' +
-              '<button type="button" data-add-field="' + cmsSection + '" class="text-sm text-primary hover:underline">+ Ajouter un champ</button>' +
-              '<button type="button" data-open-media="' + s.sectionKey + '" class="text-sm text-primary hover:underline">Mediatheque</button>' +
-            '</div>';
-          row.appendChild(editor);
-        }
+        window.renderCmsSectionRow(row, s, i, {
+          activeLocales: activeLocales,
+          resolveContentSectionKey: resolveContentSectionKey,
+          getFieldsForSection: getFieldsForSection,
+          getFieldValue: getFieldValue,
+        });
 
         row.addEventListener('dragstart', function(e) {
           draggedIdx = i;

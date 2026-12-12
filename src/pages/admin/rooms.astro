@@ -4,6 +4,7 @@ import { t, LOCALES } from '@/lib/i18n';
 import { AdminGalleryPanel } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { contentLoaders } from '@/modules/content/loaders';
+import { HotelAdminRoomList, HotelAdminExtraList } from '@/modules/hotel/components/admin';
 
 const [roomGallery, rooms] = await Promise.all([
   galleryLoaders.listAdminGallery('rooms'),
@@ -22,6 +23,17 @@ const i18n = {
   extraNewTitle: t('rooms.extras.newTitle', lang),
   extraEditTitle: t('rooms.extras.editTitle', lang),
   extraConfirmDelete: t('rooms.extras.confirmDelete', lang),
+  name: t('rooms.table.name', lang),
+  slug: t('common.slug', lang),
+  type: t('rooms.table.type', lang),
+  capacity: t('rooms.table.capacity', lang),
+  pricePerNight: t('rooms.table.pricePerNight', lang),
+  status: t('common.status', lang),
+  actions: t('common.actions', lang),
+  noItems: t('rooms.noItems', lang),
+  label: t('common.label', lang),
+  price: t('common.price', lang),
+  noResults: t('common.noResults', lang),
 };
 ---
 
@@ -49,45 +61,14 @@ const i18n = {
       </select>
     </div>
 
-    <!-- Rooms table -->
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('rooms.table.name', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('rooms.table.slug', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('rooms.table.type', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('rooms.table.capacity', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('rooms.table.pricePerNight', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="rooms-tbody"></tbody>
-      </table>
-      <p id="rooms-empty" class="hidden p-8 text-center text-muted-foreground">{t('rooms.noItems', lang)}</p>
-    </div>
+    <HotelAdminRoomList lang={lang} i18n={i18n} />
 
     <!-- Room Extras -->
     <div class="flex items-center justify-between">
       <h2 class="text-xl font-semibold">{t('rooms.extras.title', lang)}</h2>
       <button id="btn-add-extra" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('rooms.extras.new', lang)}</button>
     </div>
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('common.label', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('rooms.table.slug', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.price', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="extras-tbody"></tbody>
-      </table>
-      <p id="extras-empty" class="hidden p-8 text-center text-muted-foreground">{t('common.noResults', lang)}</p>
-    </div>
+    <HotelAdminExtraList lang={lang} i18n={i18n} />
   </div>
 
   <!-- Room Dialog -->
@@ -278,32 +259,10 @@ const i18n = {
         });
       }
       filteredRooms = arr;
-      renderRooms();
+      window.renderHotelAdminRooms(filteredRooms);
     }
     AdminKit.initSearch(document.getElementById('room-search'), () => applyRoomFilters(), 250);
     AdminKit.initSort(document.getElementById('room-sort'), () => applyRoomFilters());
-    function renderRooms() {
-      const tbody = document.getElementById('rooms-tbody');
-      const empty = document.getElementById('rooms-empty');
-      if (!filteredRooms.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      tbody.innerHTML = filteredRooms.map(r => {
-        const frTrans = r.translations?.find(t => t.locale === 'fr');
-        return `<tr class="border-b border-border hover:bg-muted/50">
-          <td class="px-4 py-3 font-medium">${escapeHtml(frTrans?.name || '—')}</td>
-          <td class="px-4 py-3 text-muted-foreground">${escapeHtml(r.slug)}</td>
-          <td class="px-4 py-3">${escapeHtml(r.roomType)}</td>
-          <td class="px-4 py-3">${escapeHtml(String(r.capacity))}</td>
-          <td class="px-4 py-3">${escapeHtml(r.pricePerNight)} €</td>
-          <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}">${r.isActive ? i18n.active : i18n.inactive}</span></td>
-          <td class="px-4 py-3 space-x-2">
-            <button onclick="editRoom('${escapeHtml(r.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-            <button onclick="delRoom('${escapeHtml(r.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-          </td>
-        </tr>`;
-      }).join('');
-    }
-
     window.editRoom = function(id) {
       const r = rooms.find(x => x.id === id);
       if (!r) return;
@@ -368,26 +327,7 @@ const i18n = {
     async function loadExtras() {
       const res = await API('listRoomExtras', {});
       extras = res.data ?? res ?? [];
-      renderExtras();
-    }
-    function renderExtras() {
-      const tbody = document.getElementById('extras-tbody');
-      const empty = document.getElementById('extras-empty');
-      if (!extras.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      tbody.innerHTML = extras.map(r => {
-        const frTrans = r.translations?.find(t => t.locale === 'fr');
-        return `<tr class="border-b border-border hover:bg-muted/50">
-          <td class="px-4 py-3 font-medium">${escapeHtml(frTrans?.label || '—')}</td>
-          <td class="px-4 py-3 text-muted-foreground">${escapeHtml(r.slug)}</td>
-          <td class="px-4 py-3">${escapeHtml(r.price || '—')}</td>
-          <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}">${r.isActive ? i18n.active : i18n.inactive}</span></td>
-          <td class="px-4 py-3 space-x-2">
-            <button onclick="editExtra('${escapeHtml(r.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-            <button onclick="delExtra('${escapeHtml(r.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-          </td>
-        </tr>`;
-      }).join('');
+      window.renderHotelAdminExtras(extras);
     }
 
     window.editExtra = function(id) {

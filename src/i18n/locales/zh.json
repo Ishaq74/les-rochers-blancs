@@ -53,6 +53,7 @@
     "confirmDelete": "删除此时间段？",
     "noItems": "暂无时间段",
     "countSuffix": "个时间段",
+    "entryCountSuffix": "条记录",
     "form": {
       "season": "季节 *",
       "year": "年份 *",
@@ -882,6 +883,8 @@
     "uploadTitle": "上传文件",
     "copyUrl": "复制链接",
     "countSuffix": "个文件",
+    "gridCountSuffix": "个媒体",
+    "sizeUnit": "KB",
     "uploading": "上传中…",
     "siteAssets": "网站资源（只读）",
     "form": {
@@ -1086,6 +1089,34 @@
       "titleRequired": "标题和标识为必填项",
       "slugInvalid": "标识只能包含小写字母、数字和连字符",
       "slugExists": "此标识已存在"
+    },
+    "table": {
+      "modified": "修改于"
+    },
+    "editor": {
+      "loadingSections": "正在加载区块…",
+      "emptySectionsTitle": "暂无区块",
+      "emptySectionsHint": "添加一个区块以开始。",
+      "drag": "拖动",
+      "fieldsCount": "个字段",
+      "visible": "可见",
+      "editContent": "编辑内容",
+      "collapse": "收起",
+      "deleteSection": "删除该区块",
+      "noFields": "暂无字段。请添加一个。",
+      "deleteField": "删除",
+      "bold": "粗体",
+      "italic": "斜体",
+      "strike": "删除线",
+      "quote": "引用",
+      "list": "列表",
+      "code": "代码",
+      "link": "链接",
+      "image": "图片",
+      "preview": "预览",
+      "contentPlaceholder": "Markdown 内容...",
+      "addField": "添加字段",
+      "mediaLibrary": "媒体库"
     }
   },
   "menuManager": {
@@ -1112,6 +1143,7 @@
     "dishesSuffix": "道菜",
     "addCategory": "分类",
     "addItem": "菜品",
+    "aLaCarte": "单点",
     "form": {
       "slug": "标识",
       "globalPrice": "总价 (€)",
@@ -1362,6 +1394,15 @@
     "hotel": "酒店",
     "restaurant": "餐厅",
     "rooms": "客房"
+  },
+  "adminGallery": {
+    "empty": "相册中暂无照片。点击“添加照片”开始。",
+    "photo": "照片",
+    "of": "/",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "visible": "可见",
+    "hidden": "隐藏"
   },
   "booking": {
     "title": "预订",

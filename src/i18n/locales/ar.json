@@ -53,6 +53,7 @@
     "confirmDelete": "حذف هذه الفترة؟",
     "noItems": "لا توجد فترات",
     "countSuffix": "فترة/فترات",
+    "entryCountSuffix": "إدخالات",
     "form": {
       "season": "الموسم *",
       "year": "السنة *",
@@ -882,6 +883,8 @@
     "uploadTitle": "رفع ملف",
     "copyUrl": "نسخ الرابط",
     "countSuffix": "ملف/ملفات",
+    "gridCountSuffix": "وسائط",
+    "sizeUnit": "كيلوبايت",
     "uploading": "جار الرفع…",
     "siteAssets": "أصول الموقع (للقراءة فقط)",
     "uploadHint": "الحد الأقصى 10 ميغابايت. JPEG, PNG, WebP, GIF, SVG, PDF.",
@@ -1086,6 +1089,34 @@
       "titleRequired": "العنوان والمعرّف مطلوبان",
       "slugInvalid": "المعرّف يمكن أن يحتوي فقط على أحرف صغيرة وأرقام وشرطات",
       "slugExists": "هذا المعرّف موجود بالفعل"
+    },
+    "table": {
+      "modified": "آخر تعديل"
+    },
+    "editor": {
+      "loadingSections": "جارٍ تحميل الأقسام…",
+      "emptySectionsTitle": "لا توجد أقسام",
+      "emptySectionsHint": "أضف قسمًا للبدء.",
+      "drag": "اسحب",
+      "fieldsCount": "حقل (حقول)",
+      "visible": "مرئي",
+      "editContent": "تعديل المحتوى",
+      "collapse": "طي",
+      "deleteSection": "حذف القسم",
+      "noFields": "لا توجد حقول. أضف حقلًا.",
+      "deleteField": "حذف",
+      "bold": "عريض",
+      "italic": "مائل",
+      "strike": "مشطوب",
+      "quote": "اقتباس",
+      "list": "قائمة",
+      "code": "كود",
+      "link": "رابط",
+      "image": "صورة",
+      "preview": "معاينة",
+      "contentPlaceholder": "محتوى ماركداون...",
+      "addField": "إضافة حقل",
+      "mediaLibrary": "مكتبة الوسائط"
     }
   },
   "menuManager": {
@@ -1112,6 +1143,7 @@
     "dishesSuffix": "أطباق",
     "addCategory": "فئة",
     "addItem": "طبق",
+    "aLaCarte": "حسب الطلب",
     "form": {
       "slug": "المعرّف",
       "globalPrice": "السعر الكلي (€)",
@@ -1362,6 +1394,15 @@
     "hotel": "الفندق",
     "restaurant": "المطعم",
     "rooms": "الغرف"
+  },
+  "adminGallery": {
+    "empty": "لا توجد صور في المعرض. انقر على «إضافة صورة» للبدء.",
+    "photo": "صورة",
+    "of": "من",
+    "moveUp": "أعلى",
+    "moveDown": "أسفل",
+    "visible": "مرئية",
+    "hidden": "مخفية"
   },
   "booking": {
     "title": "الحجز",

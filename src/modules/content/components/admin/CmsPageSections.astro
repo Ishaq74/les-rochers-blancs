@@ -1,0 +1,120 @@
+---
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+  locales: readonly string[];
+  i18n: Record<string, string>;
+}
+
+const { lang, locales, i18n } = Astro.props;
+---
+
+<div id="sections-container" class="space-y-2">
+  <div class="flex items-center justify-center py-12">
+    <svg class="size-5 animate-spin text-muted-foreground" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span class="ml-2 text-sm text-muted-foreground">{i18n.loadingSections}</span>
+  </div>
+</div>
+
+<div id="empty-sections" class="hidden">
+  <div class="flex flex-col items-center justify-center py-12 text-center rounded-lg border border-dashed border-border">
+    <svg class="size-10 text-muted-foreground/40 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="4" rx="1"/></svg>
+    <p class="text-sm font-medium text-muted-foreground">{i18n.emptySectionsTitle}</p>
+    <p class="text-xs text-muted-foreground/70 mt-1">{i18n.emptySectionsHint}</p>
+  </div>
+</div>
+
+<script is:inline define:vars={{ i18n, locales, lang }}>
+  window.renderCmsSectionRow = function (row, section, index, ctx) {
+    row.className = 'rounded-lg border border-border bg-card overflow-hidden transition-all ' + (section.isVisible ? '' : 'opacity-60');
+    row.draggable = true;
+    row.dataset.idx = String(index);
+
+    var currentLocale = ctx.activeLocales[section.sectionKey] || locales[0];
+    var cmsSection = ctx.resolveContentSectionKey(section.sectionKey);
+    var sectionFields = ctx.getFieldsForSection(section.sectionKey);
+
+    var header = document.createElement('div');
+    header.className = 'flex items-center gap-3 px-4 py-3 cursor-grab active:cursor-grabbing select-none';
+    header.innerHTML =
+      '<button type="button" class="text-muted-foreground hover:text-foreground shrink-0" title="' + i18n.drag + '">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>' +
+      '</button>' +
+      '<div class="flex-1 min-w-0">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="font-medium text-sm">' + escapeHtml(section.label) + '</span>' +
+          '<span class="text-[10px] rounded-full bg-muted px-2 py-0.5">' + sectionFields.length + ' ' + i18n.fieldsCount + '</span>' +
+        '</div>' +
+        '<span class="text-xs text-muted-foreground font-mono">' + escapeHtml(section.sectionKey) + '</span>' +
+      '</div>' +
+      '<label class="relative inline-flex items-center cursor-pointer shrink-0" title="' + i18n.visible + '">' +
+        '<input type="checkbox" class="sr-only peer" ' + (section.isVisible ? 'checked' : '') + ' data-toggle="' + index + '" />' +
+        '<div class="w-9 h-5 bg-muted rounded-full peer-checked:bg-primary transition-colors after:content-[\'\'] after:absolute after:top-0.5 after:start-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></div>' +
+      '</label>' +
+      '<button type="button" data-expand="' + index + '" class="rounded-md p-1 hover:bg-muted transition-colors shrink-0" title="' + (section.expanded ? i18n.collapse : i18n.editContent) + '">' +
+        '<svg class="size-4 transition-transform ' + (section.expanded ? 'rotate-180' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' +
+      '</button>' +
+      '<button type="button" data-delete-section="' + index + '" class="rounded-md p-1 hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors shrink-0" title="' + i18n.deleteSection + '">' +
+        '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
+      '</button>';
+    row.appendChild(header);
+
+    if (section.expanded) {
+      var editor = document.createElement('div');
+      editor.className = 'border-t border-border px-4 py-4 space-y-4 bg-muted/30';
+
+      var tabsHtml = '<div class="flex gap-1 border-b border-border pb-2 mb-3">';
+      locales.forEach(function (l) {
+        var isActive = l === currentLocale;
+        tabsHtml += '<button type="button" data-locale-tab="' + l + '" data-section="' + section.sectionKey + '" class="px-3 py-1.5 text-xs font-medium rounded-md ' +
+          (isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted') + '">' + l.toUpperCase() + '</button>';
+      });
+      tabsHtml += '</div>';
+
+      var fieldsHtml = '';
+      if (!sectionFields.length) {
+        fieldsHtml = '<p class="text-sm text-muted-foreground">' + i18n.noFields + '</p>';
+      } else {
+        sectionFields.forEach(function (fk) {
+          var val = ctx.getFieldValue(cmsSection, fk, currentLocale);
+          var fieldKey = cmsSection + '.' + fk;
+          fieldsHtml +=
+            '<div class="space-y-2 rounded-lg border border-border bg-card p-3">' +
+              '<div class="flex items-center justify-between gap-3">' +
+                '<label class="text-sm font-medium font-mono truncate">' + escapeHtml(fk) + '</label>' +
+                '<button type="button" data-del-field="' + fk + '" data-del-section="' + cmsSection + '" class="text-xs text-destructive hover:underline">' + i18n.deleteField + '</button>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-1.5 text-xs">' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="h1" data-md-field="' + fieldKey + '">H1</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="h2" data-md-field="' + fieldKey + '">H2</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="h3" data-md-field="' + fieldKey + '">H3</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="bold" data-md-field="' + fieldKey + '">' + i18n.bold + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="italic" data-md-field="' + fieldKey + '">' + i18n.italic + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="strike" data-md-field="' + fieldKey + '">' + i18n.strike + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="quote" data-md-field="' + fieldKey + '">' + i18n.quote + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="ul" data-md-field="' + fieldKey + '">' + i18n.list + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="ol" data-md-field="' + fieldKey + '">1.</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="code" data-md-field="' + fieldKey + '">' + i18n.code + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="link" data-md-field="' + fieldKey + '">' + i18n.link + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="image" data-md-field="' + fieldKey + '">' + i18n.image + '</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted" data-md="hr" data-md-field="' + fieldKey + '">HR</button>' +
+                '<button type="button" class="rounded border border-input px-1.5 py-0.5 hover:bg-muted ml-auto md:hidden" data-preview-toggle="' + fieldKey + '">' + i18n.preview + '</button>' +
+              '</div>' +
+              '<div class="grid gap-3 md:grid-cols-2">' +
+                '<textarea data-cms-section="' + cmsSection + '" data-cms-field="' + fk + '" data-cms-locale="' + currentLocale + '" rows="9" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-y" placeholder="' + i18n.contentPlaceholder + '">' + escapeHtml(val) + '</textarea>' +
+                '<div data-preview-for="' + fieldKey + '" class="rounded-md border border-dashed border-border bg-background px-3 py-2 prose prose-sm max-w-none overflow-x-auto"></div>' +
+              '</div>' +
+            '</div>';
+        });
+      }
+
+      editor.innerHTML = tabsHtml + '<div class="space-y-3">' + fieldsHtml + '</div>' +
+        '<div class="flex items-center gap-3 pt-2">' +
+          '<button type="button" data-add-field="' + cmsSection + '" class="text-sm text-primary hover:underline">+ ' + i18n.addField + '</button>' +
+          '<button type="button" data-open-media="' + section.sectionKey + '" class="text-sm text-primary hover:underline">' + i18n.mediaLibrary + '</button>' +
+        '</div>';
+      row.appendChild(editor);
+    }
+  };
+</script>

@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
+import { RestaurantAdminMenuList } from '@/modules/restaurant/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -20,6 +21,8 @@ const i18n = {
   confirmDeleteItem: t('menuManager.confirmDeleteItem', lang),
   active: t('common.active', lang),
   inactive: t('common.inactive', lang),
+  noMenus: t('menuManager.noMenus', lang),
+  aLaCarte: t('menuManager.aLaCarte', lang),
 };
 ---
 
@@ -33,8 +36,7 @@ const i18n = {
       <button id="btn-add-menu" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('menuManager.newMenu', lang)}</button>
     </div>
 
-    <div id="menus-container" class="space-y-4"></div>
-    <p id="menus-empty" class="hidden rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">{t('menuManager.noMenus', lang)}</p>
+    <RestaurantAdminMenuList lang={lang} i18n={i18n} />
   </div>
 
   <!-- Menu Dialog -->
@@ -189,51 +191,7 @@ const i18n = {
       menus = Array.isArray(mData) ? mData.filter(Boolean) : [];
       categories = Array.isArray(cData) ? cData.filter(Boolean) : [];
       items = Array.isArray(iData) ? iData.filter(Boolean) : [];
-      renderAll();
-    }
-
-    function frName(translations) { return escapeHtml(translations?.find(t => t.locale === 'fr')?.name || '—'); }
-
-    function renderAll() {
-      const container = document.getElementById('menus-container');
-      const empty = document.getElementById('menus-empty');
-      if (!menus.length) { container.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      container.innerHTML = menus.map(m => {
-        if (!m) return '';
-        const mCats = categories.filter(c => c && c.menuId === m.id);
-        return `<div class="rounded-xl border border-border bg-card shadow-sm">
-          <div class="flex items-center justify-between border-b border-border px-4 py-3">
-            <div class="flex items-center gap-2"><span class="font-semibold">${frName(m.translations)}</span> <span class="text-xs text-muted-foreground">${escapeHtml(m.slug)} · ${m.price ? escapeHtml(m.price) + ' €' : 'à la carte'} ${m.year ? '· ' + escapeHtml(String(m.year)) : ''}</span>${AdminKit.activeBadge(m.isActive, { active: i18n.active, inactive: i18n.inactive })}</div>
-            <div class="flex gap-2">
-              <button onclick="addCat('${escapeHtml(m.id)}')" class="text-xs text-primary hover:underline">+ ${i18n.addCategory}</button>
-              <button onclick="editMenu('${escapeHtml(m.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-              <button onclick="delMenu('${escapeHtml(m.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-            </div>
-          </div>
-          ${mCats.length ? mCats.map(c => {
-            if (!c) return '';
-            const cItems = items.filter(it => it && it.categoryId === c.id);
-            return `<div class="border-b border-border last:border-0 px-4 py-2">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2"><span class="text-sm font-medium">${frName(c.translations)}</span>${AdminKit.activeBadge(c.isActive, { active: i18n.active, inactive: i18n.inactive })}</div>
-                <div class="flex gap-2">
-                  <button onclick="addItem('${escapeHtml(c.id)}')" class="text-xs text-primary hover:underline">+ ${i18n.addItem}</button>
-                  <button onclick="editCat('${escapeHtml(c.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-                  <button onclick="delCat('${escapeHtml(c.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-                </div>
-              </div>
-              ${cItems.length ? `<div class="ml-4 mt-1 space-y-1">${cItems.map(it => `<div class="flex items-center justify-between text-sm">
-                <div class="flex items-center gap-2"><span>${frName(it.translations)} ${it.isSignature ? '⭐' : ''} ${it.isVegetarian ? '🌿' : ''}</span>${AdminKit.activeBadge(it.isActive, { active: i18n.active, inactive: i18n.inactive })}</div>
-                <div class="flex items-center gap-2"><span class="text-muted-foreground">${escapeHtml(it.price)} €</span>
-                  <button onclick="editItem('${escapeHtml(it.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-                  <button onclick="delItem('${escapeHtml(it.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-                </div>
-              </div>`).join('')}</div>` : ''}
-            </div>`;
-          }).join('') : `<p class="px-4 py-3 text-sm text-muted-foreground">${i18n.noCategories}</p>`}
-        </div>`;
-      }).join('');
+      window.renderRestaurantAdminMenus(menus, categories, items);
     }
 
     // MENU CRUD

@@ -53,6 +53,7 @@
     "confirmDelete": "Supprimer cette période ?",
     "noItems": "Aucune période",
     "countSuffix": "période(s)",
+    "entryCountSuffix": "entrée(s)",
     "form": {
       "season": "Saison *",
       "year": "Année *",
@@ -882,6 +883,8 @@
     "uploadTitle": "Uploader un fichier",
     "copyUrl": "Copier URL",
     "countSuffix": "fichier(s)",
+    "gridCountSuffix": "média(s)",
+    "sizeUnit": "Ko",
     "uploading": "Upload en cours...",
     "siteAssets": "Assets du site (lecture seule)",
     "uploadHint": "Max 10 Mo. JPEG, PNG, WebP, GIF, SVG, PDF.",
@@ -1086,6 +1089,34 @@
       "titleRequired": "Titre et slug requis",
       "slugInvalid": "Le slug ne peut contenir que des lettres minuscules, chiffres et tirets",
       "slugExists": "Ce slug existe déjà"
+    },
+    "table": {
+      "modified": "Modifié"
+    },
+    "editor": {
+      "loadingSections": "Chargement des sections…",
+      "emptySectionsTitle": "Aucune section",
+      "emptySectionsHint": "Ajoutez une section pour commencer.",
+      "drag": "Glisser",
+      "fieldsCount": "champ(s)",
+      "visible": "Visible",
+      "editContent": "Modifier le contenu",
+      "collapse": "Reduire",
+      "deleteSection": "Supprimer la section",
+      "noFields": "Aucun champ. Ajoutez-en un.",
+      "deleteField": "Supprimer",
+      "bold": "Gras",
+      "italic": "Italique",
+      "strike": "Barre",
+      "quote": "Quote",
+      "list": "Liste",
+      "code": "Code",
+      "link": "Lien",
+      "image": "Image",
+      "preview": "Preview",
+      "contentPlaceholder": "Contenu markdown...",
+      "addField": "Ajouter un champ",
+      "mediaLibrary": "Mediatheque"
     }
   },
   "menuManager": {
@@ -1112,6 +1143,7 @@
     "dishesSuffix": "plats",
     "addCategory": "Catégorie",
     "addItem": "Plat",
+    "aLaCarte": "à la carte",
     "form": {
       "slug": "Slug (identifiant)",
       "globalPrice": "Prix global (€)",
@@ -1362,6 +1394,15 @@
     "hotel": "L’hôtel",
     "restaurant": "Le restaurant",
     "rooms": "Les chambres"
+  },
+  "adminGallery": {
+    "empty": "Aucune photo dans la galerie. Cliquez sur « Ajouter une photo » pour commencer.",
+    "photo": "Photo",
+    "of": "sur",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "visible": "Visible",
+    "hidden": "Masquée"
   },
   "booking": {
     "title": "Réservation",

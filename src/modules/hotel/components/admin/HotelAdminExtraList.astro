@@ -1,0 +1,49 @@
+---
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+  i18n: Record<string, string>;
+}
+
+const { lang, i18n } = Astro.props;
+---
+
+<div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-b border-border bg-muted/50">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium">{i18n.label}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.slug}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.price}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.status}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.actions}</th>
+      </tr>
+    </thead>
+    <tbody id="extras-tbody"></tbody>
+  </table>
+  <p id="extras-empty" class="hidden p-8 text-center text-muted-foreground">{i18n.noResults}</p>
+</div>
+
+<script is:inline define:vars={{ i18n, lang }}>
+  window.renderHotelAdminExtras = function (extras) {
+    const tbody = document.getElementById('extras-tbody');
+    const empty = document.getElementById('extras-empty');
+    if (!extras.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = extras.map(function (r) {
+      const frTrans = r.translations?.find(function (t) { return t.locale === 'fr'; });
+      return '<tr class="border-b border-border hover:bg-muted/50">'
+        + '<td class="px-4 py-3 font-medium">' + escapeHtml(frTrans?.label || '—') + '</td>'
+        + '<td class="px-4 py-3 text-muted-foreground">' + escapeHtml(r.slug) + '</td>'
+        + '<td class="px-4 py-3">' + escapeHtml(r.price || '—') + '</td>'
+        + '<td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium '
+        + (r.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400')
+        + '">' + (r.isActive ? i18n.active : i18n.inactive) + '</span></td>'
+        + '<td class="px-4 py-3 space-x-2">'
+        + '<button onclick="editExtra(\'' + escapeHtml(r.id) + '\')" class="text-xs text-primary hover:underline">' + i18n.edit + '</button> '
+        + '<button onclick="delExtra(\'' + escapeHtml(r.id) + '\')" class="text-xs text-destructive hover:underline">' + i18n.delete + '</button>'
+        + '</td></tr>';
+    }).join('');
+  };
+</script>

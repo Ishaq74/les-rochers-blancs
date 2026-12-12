@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t } from '@/lib/i18n';
+import { ClientList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -12,6 +13,12 @@ const i18n = {
   editTitle: t('clients.editTitle', lang),
   confirmDelete: t('clients.confirmDelete', lang),
   countSuffix: t('clients.countSuffix', lang),
+  client: t('clients.table.client', lang),
+  contact: t('clients.table.contact', lang),
+  company: t('clients.table.company', lang),
+  tags: t('clients.table.tags', lang),
+  actions: t('common.actions', lang),
+  noItems: t('clients.noItems', lang),
 };
 ---
 
@@ -29,21 +36,7 @@ const i18n = {
       <input id="search-input" type="search" placeholder={t('clients.search', lang)} class="flex h-9 w-full max-w-xs rounded-md border border-input bg-background px-3 text-sm" />
     </div>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('clients.table.client', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('clients.table.contact', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('clients.table.company', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('clients.table.tags', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('clients.noItems', lang)}</p>
-    </div>
+    <ClientList lang={lang} i18n={i18n} />
     <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
   </div>
 
@@ -104,19 +97,9 @@ const i18n = {
     }
 
     function render() {
-      const tbody = document.getElementById('data-tbody'), empty = document.getElementById('data-empty');
       const items = result.items || [];
-      if (!items.length) { tbody.innerHTML=''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      tbody.innerHTML = items.map(r => `<tr class="border-b border-border hover:bg-muted/50">
-        <td class="px-4 py-3"><div class="font-medium">${escapeHtml(r.firstName)} ${escapeHtml(r.lastName)}</div></td>
-        <td class="px-4 py-3"><div class="text-sm">${escapeHtml(r.email)}</div>${r.phone ? `<div class="text-xs text-muted-foreground">${escapeHtml(r.phone)}</div>` : ''}</td>
-        <td class="px-4 py-3">${r.company ? escapeHtml(r.company) : '—'}</td>
-        <td class="px-4 py-3">${(r.tags||[]).map(t=>`<span class="inline-flex rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs mr-1">${escapeHtml(t)}</span>`).join('')||'—'}</td>
-        <td class="px-4 py-3 space-x-2">
-          <button onclick="edit('${r.id}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-          <button onclick="del('${r.id}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-        </td></tr>`).join('');
+      window.renderClientAdminItems(items);
+      if (!items.length) return;
       document.getElementById('pagination').innerHTML = `<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
     }
     window.goPage = p => { currentPage=p; load(); };

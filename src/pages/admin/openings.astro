@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
+import { HotelAdminOpeningList } from '@/modules/hotel/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -15,10 +16,13 @@ const i18n = {
   editTitle: t('openings.editTitle', lang),
   confirmDelete: t('openings.confirmDelete', lang),
   noItems: t('openings.noItems', lang),
-  tableSeason: t('openings.table.season', lang),
-  tableYear: t('openings.table.year', lang),
-  tableRestaurant: t('openings.table.restaurant', lang),
-  tableHotel: t('openings.table.hotel', lang),
+  season: t('openings.table.season', lang),
+  year: t('openings.table.year', lang),
+  restaurant: t('openings.table.restaurant', lang),
+  hotel: t('openings.table.hotel', lang),
+  status: t('common.status', lang),
+  actions: t('common.actions', lang),
+  countSuffix: t('openings.entryCountSuffix', lang),
   seasonSummer: t('openings.seasonOptions.summer', lang),
   seasonWinter: t('openings.seasonOptions.winter', lang),
 };
@@ -47,22 +51,7 @@ const i18n = {
       <p id="count-label" class="self-center text-sm text-muted-foreground whitespace-nowrap"></p>
     </div>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('openings.table.season', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('openings.table.year', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('openings.table.restaurant', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('openings.table.hotel', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('openings.noItems', lang)}</p>
-    </div>
+    <HotelAdminOpeningList lang={lang} i18n={i18n} />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -135,32 +124,11 @@ const i18n = {
       if (sk === 'year') arr.sort((a, b) => sd === 'asc' ? a.year - b.year : b.year - a.year);
       else arr.sort((a, b) => { const va = a[sk] || ''; const vb = b[sk] || ''; return sd === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va); });
       filtered = arr;
-      render();
+      window.renderHotelAdminOpenings(filtered, data.length);
     }
     AdminKit.initSearch(document.getElementById('data-search'), () => applyFilters(), 250);
     AdminKit.initSort(document.getElementById('data-sort'), () => applyFilters());
     async function load() { const r = await API('listOpenings', {}); data = r.data ?? r ?? []; applyFilters(); }
-    function render() {
-      const tbody = document.getElementById('data-tbody'), empty = document.getElementById('data-empty');
-      const cl = document.getElementById('count-label');
-      if (cl) cl.textContent = `${filtered.length} / ${data.length} entrée(s)`;
-      if (!filtered.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      tbody.innerHTML = filtered.map(r => {
-        const fr = r.translations?.find(t => t.locale === 'fr') || {};
-        return `<tr class="border-b border-border hover:bg-muted/50">
-          <td class="px-4 py-3 font-medium">${escapeHtml(fr.title || r.season)}</td>
-          <td class="px-4 py-3">${escapeHtml(String(r.year))}</td>
-          <td class="px-4 py-3 text-sm">${escapeHtml(r.restaurantStartDate)} → ${escapeHtml(r.restaurantEndDate)}</td>
-          <td class="px-4 py-3 text-sm">${escapeHtml(r.hotelStartDate)} → ${escapeHtml(r.hotelEndDate)}</td>
-          <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}">${r.isActive ? i18n.active : i18n.inactive}</span></td>
-          <td class="px-4 py-3 space-x-2">
-            <button onclick="edit('${escapeHtml(r.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-            <button onclick="del('${escapeHtml(r.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-          </td></tr>`;
-      }).join('');
-    }
-
     document.getElementById('btn-add')?.addEventListener('click', () => { document.getElementById('edit-form').reset(); document.getElementById('edit-form').querySelector('[name=id]').value=''; document.getElementById('dialog-title').textContent=i18n.newTitle; openD(); });
     window.edit = function(id) {
       const r = data.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');

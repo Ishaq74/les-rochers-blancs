@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t } from '@/lib/i18n';
-import { DEFAULT_PARTNER_LOGOS } from '@/lib/default-media';
+import { HotelAdminPartnerList } from '@/modules/hotel/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -16,8 +16,13 @@ const i18n = {
   editTitle: t('partners.editTitle', lang),
   confirmDelete: t('partners.confirmDelete', lang),
   noItems: t('partners.noItems', lang),
-  tableLogo: t('partners.table.logo', lang),
-  tableUrl: t('partners.table.url', lang),
+  logo: t('partners.table.logo', lang),
+  url: t('partners.table.url', lang),
+  name: t('common.name', lang),
+  slug: t('common.slug', lang),
+  status: t('common.status', lang),
+  actions: t('common.actions', lang),
+  results: t('common.results', lang),
   formName: t('partners.form.name', lang),
   formUrl: t('partners.form.url', lang),
   formLogoUrl: t('partners.form.logoUrl', lang),
@@ -49,22 +54,7 @@ const i18n = {
     </div>
     <p id="count-label" class="text-sm text-muted-foreground"></p>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('partners.table.logo', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.name', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.slug', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('partners.table.url', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('partners.noItems', lang)}</p>
-    </div>
+    <HotelAdminPartnerList lang={lang} i18n={i18n} />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -114,7 +104,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n, defaultPartnerLogos: DEFAULT_PARTNER_LOGOS }}>
+  <script is:inline define:vars={{ i18n }}>
     const API = (a, b) => fetch(`/_actions/${a}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b) }).then(r=>r.json());
     function openD() { document.getElementById('edit-dialog')?.classList.remove('hidden'); }
     function closeD() { document.getElementById('edit-dialog')?.classList.add('hidden'); }
@@ -123,38 +113,6 @@ const i18n = {
     function escapeHtml(text) {
       const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
       return text.replace(/[&<>"']/g, ch => map[ch]);
-    }
-
-    function normalizeImageUrl(url='') {
-      const value = String(url || '').trim();
-      if (!value) return '';
-      if (value.startsWith('/')) return value;
-      if (value.startsWith('http://') || value.startsWith('https://')) return value;
-      return '';
-    }
-
-    function normalizeWebsiteUrl(url='') {
-      const value = String(url || '').trim();
-      if (!value) return '';
-      if (value.startsWith('http://') || value.startsWith('https://')) return value;
-      if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(value)) return `https://${value}`;
-      return '';
-    }
-
-    function normalizeSlug(value='') {
-      return String(value || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-    }
-
-    function resolvePartnerLogoUrl(row) {
-      const direct = normalizeImageUrl(row.logoUrl || '');
-      if (direct) return direct;
-      const normalized = normalizeSlug(row.slug || row.name || '');
-      return defaultPartnerLogos?.[normalized] || '';
     }
 
     // ──────────────────────────────────────────────
@@ -211,33 +169,11 @@ const i18n = {
         return sd === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
       });
       filtered = arr;
-      render();
+      window.renderHotelAdminPartners(filtered);
     }
     AdminKit.initSearch(document.getElementById('search-input'), () => applyFilters(), 250);
     AdminKit.initSort(document.getElementById('sort-select'), () => applyFilters());
 
-    function render() {
-      const tbody = document.getElementById('data-tbody'), empty = document.getElementById('data-empty');
-      const countLabel = document.getElementById('count-label');
-      if (!filtered.length) { tbody.innerHTML=''; empty.classList.remove('hidden'); if(countLabel) countLabel.textContent=''; return; }
-      empty.classList.add('hidden');
-      if(countLabel) countLabel.textContent = filtered.length + ' résultats';
-      tbody.innerHTML = filtered.map(r => {
-        const safeLogoUrl = resolvePartnerLogoUrl(r);
-        const safeWebsiteUrl = normalizeWebsiteUrl(r.websiteUrl || '');
-
-        return `<tr class="border-b border-border hover:bg-muted/50">
-        <td class="px-4 py-3">${safeLogoUrl ? `<img src="${escapeHtml(safeLogoUrl)}" alt="${escapeHtml(r.name)}" class="h-8 w-auto" />` : '—'}</td>
-        <td class="px-4 py-3 font-medium">${escapeHtml(r.name)}</td>
-        <td class="px-4 py-3 text-muted-foreground">${escapeHtml(r.slug)}</td>
-        <td class="px-4 py-3 text-xs">${safeWebsiteUrl ? `<a href="${escapeHtml(safeWebsiteUrl)}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">${escapeHtml(safeWebsiteUrl)}</a>` : '—'}</td>
-          <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isActive ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}">${r.isActive ? i18n.active : i18n.inactive}</span></td>
-        <td class="px-4 py-3 space-x-2">
-          <button onclick="edit('${r.id}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-          <button onclick="del('${r.id}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-        </td></tr>`;
-      }).join('');
-    }
     document.getElementById('btn-add')?.addEventListener('click', () => { document.getElementById('edit-form').reset(); document.getElementById('edit-form').querySelector('[name=id]').value=''; document.getElementById('dialog-title').textContent=i18n.newTitle; openD(); });
     window.edit = function(id) {
       const r = data.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');

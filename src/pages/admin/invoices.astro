@@ -1,11 +1,15 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t } from '@/lib/i18n';
+import { InvoiceList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
   edit: t('common.edit', lang),
   delete: t('common.delete', lang),
+  status: t('common.status', lang),
+  actions: t('common.actions', lang),
+  noItems: t('invoices.noItems', lang),
   previous: t('common.previous', lang),
   next: t('common.next', lang),
   notes: t('common.notes', lang),
@@ -49,23 +53,7 @@ const i18n = {
       <button data-status="cancelled" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('invoices.status.cancelled', lang)}</button>
     </div>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('invoices.table.number', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('invoices.table.client', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('invoices.table.date', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('invoices.table.dueDate', lang)}</th>
-            <th class="px-4 py-3 text-right font-medium">{t('invoices.table.total', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('invoices.noItems', lang)}</p>
-    </div>
+    <InvoiceList lang={lang} i18n={i18n} />
     <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
   </div>
 
@@ -124,9 +112,6 @@ const i18n = {
     let currentPage=1, currentStatus='';
     let result={items:[],total:0,totalPages:0};
 
-    const statusLabels = {draft:i18n.statusDraft,sent:i18n.statusSent,paid:i18n.statusPaid,overdue:i18n.statusOverdue,cancelled:i18n.statusCancelled};
-    const statusColors = {draft:'bg-gray-100 text-gray-800',sent:'bg-blue-100 text-blue-800',paid:'bg-green-100 text-green-800',overdue:'bg-red-100 text-red-800',cancelled:'bg-gray-100 text-gray-500'};
-
     document.querySelectorAll('#status-filters button').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#status-filters button').forEach(b => { b.classList.remove('bg-primary','text-primary-foreground'); b.classList.add('hover:bg-muted'); });
@@ -141,21 +126,9 @@ const i18n = {
       const r=await API('listInvoices',p);result=r.data??r;render();
     }
     function render(){
-      const tbody=document.getElementById('data-tbody'),empty=document.getElementById('data-empty');
       const items=result.items||[];
-      if(!items.length){tbody.innerHTML='';empty.classList.remove('hidden');document.getElementById('pagination').innerHTML='';return;}
-      empty.classList.add('hidden');
-      tbody.innerHTML=items.map(r=>`<tr class="border-b border-border hover:bg-muted/50">
-        <td class="px-4 py-3 font-medium">${escapeHtml(r.invoiceNumber)}</td>
-        <td class="px-4 py-3 text-xs">${escapeHtml(r.clientId||'—')}</td>
-        <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[r.status]||''}">${escapeHtml(statusLabels[r.status]||r.status)}</span></td>
-        <td class="px-4 py-3">${escapeHtml(r.issueDate||'')}</td>
-        <td class="px-4 py-3">${escapeHtml(r.dueDate||'')}</td>
-        <td class="px-4 py-3 text-right font-medium">${escapeHtml(r.total||'0')} €</td>
-        <td class="px-4 py-3 space-x-2">
-          <button onclick="edit('${escapeHtml(r.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-          <button onclick="del('${escapeHtml(r.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-        </td></tr>`).join('');
+      window.renderInvoiceAdminItems(items);
+      if(!items.length){document.getElementById('pagination').innerHTML='';return;}
       document.getElementById('pagination').innerHTML=`<span>${result.total||0} facture(s)</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
     }
     window.goPage=p=>{currentPage=p;load()};

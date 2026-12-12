@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t } from '@/lib/i18n';
+import { ReservationList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -20,6 +21,13 @@ const i18n = {
   typeRoom: t('reservations.type.room', lang),
   typeRestaurant: t('reservations.type.restaurant', lang),
   typeService: t('reservations.type.service', lang),
+  type: t('reservations.table.type', lang),
+  dates: t('reservations.table.dates', lang),
+  guests: t('reservations.table.guests', lang),
+  amount: t('reservations.table.amount', lang),
+  status: t('reservations.table.status', lang),
+  actions: t('common.actions', lang),
+  noItems: t('reservations.noItems', lang),
 };
 ---
 
@@ -42,22 +50,7 @@ const i18n = {
       ))}
     </div>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('reservations.table.type', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('reservations.table.dates', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('reservations.table.guests', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('reservations.table.amount', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('reservations.table.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('reservations.noItems', lang)}</p>
-    </div>
+    <ReservationList lang={lang} i18n={i18n} />
     <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
   </div>
 
@@ -101,10 +94,6 @@ const i18n = {
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')} function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
 
-    const statusColors = { pending:'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400', confirmed:'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400', cancelled:'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400', completed:'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' };
-    const statusLabels = { pending:i18n.statusPending, confirmed:i18n.statusConfirmed, cancelled:i18n.statusCancelled, completed:i18n.statusCompleted };
-    const typeLabels = { room:i18n.typeRoom, restaurant:i18n.typeRestaurant, service:i18n.typeService };
-
     let currentFilter = 'all', currentPage = 1;
     document.querySelectorAll('[data-filter]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -121,22 +110,10 @@ const i18n = {
       const r = await API('listReservations', params);
       result = r.data ?? r; render();
     }
-    function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' }) : '—'; }
     function render() {
-      const tbody = document.getElementById('data-tbody'), empty = document.getElementById('data-empty');
       const items = result.items || [];
-      if (!items.length) { tbody.innerHTML=''; empty.classList.remove('hidden'); return; }
-      empty.classList.add('hidden');
-      tbody.innerHTML = items.map(r => `<tr class="border-b border-border hover:bg-muted/50">
-        <td class="px-4 py-3 font-medium">${escapeHtml(typeLabels[r.type]||r.type)}</td>
-        <td class="px-4 py-3">${fmtDate(r.startDate)}${r.endDate ? ' → '+fmtDate(r.endDate) : ''}</td>
-        <td class="px-4 py-3">${escapeHtml(String(r.guestsCount))}</td>
-        <td class="px-4 py-3">${r.totalAmount ? escapeHtml(r.totalAmount)+' €' : '—'}</td>
-        <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${statusColors[r.status]||""}">${escapeHtml(statusLabels[r.status]||r.status)}</span></td>
-        <td class="px-4 py-3 space-x-2">
-          <button onclick="edit('${escapeHtml(r.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-          <button onclick="del('${escapeHtml(r.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-        </td></tr>`).join('');
+      window.renderReservationAdminItems(items);
+      if (!items.length) return;
       document.getElementById('pagination').innerHTML = `<span>${result.total||0} ${i18n.results}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
     }
     window.goPage = function(p) { currentPage=p; load(); };

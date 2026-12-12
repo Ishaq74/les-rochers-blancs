@@ -77,10 +77,6 @@ for (const domain of componentModules) {
 walkFiles(path.join(root, 'src/pages/admin'), (full, name) => {
   if (!name.endsWith('.astro')) return;
   const source = fs.readFileSync(full, 'utf8');
-  const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]@\/modules\//g)]
-    .flatMap((match) => match[1].split(',').map((part) => part.trim().split(' as ').pop()?.trim() ?? ''));
-  const rendersModuleList = imports.some((importName) => /(List|Table|Cards)$/.test(importName));
-  if (!rendersModuleList) return;
   const buildsRows = source.split('\n').some((line) =>
     /\.innerHTML\s*=/.test(line) && /<(tr|td|article|li)\b/.test(line));
   if (buildsRows) {
