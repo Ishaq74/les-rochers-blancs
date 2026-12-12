@@ -1,6 +1,5 @@
 ---
 import { Badge } from '@/components/starwind/badge';
-import { Button } from '@/components/starwind/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
 
@@ -30,16 +29,15 @@ const { service, lang, variant = 'default' } = Astro.props;
 >
   <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
     <CardTitle>
-      <Button
+      <a
         href={`/${lang}/services/${service.slug}`}
-        variant="ghost"
         class:list={[
-          'h-auto p-0 text-left font-heading',
+          'break-words text-left font-heading text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
           { 'text-lg': variant === 'compact', 'text-2xl': variant !== 'compact' },
         ]}
       >
         {service.name || t('services.title', lang)}
-      </Button>
+      </a>
     </CardTitle>
     {
       service.description && (
