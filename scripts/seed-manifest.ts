@@ -63,9 +63,11 @@ async function seed() {
       if (rows.length === 0) continue;
       const table = entries[i].table as Record<string, unknown>;
       const deleter = (tx as unknown as Deleter).delete(entries[i].table);
-      // Clés naturelles : le seed historique crée les services avec des UUID
-      // aléatoires. Les remplacer par slug évite un conflit d'unicité au retour.
-      const naturalKeys = ['id', 'slug', 'settingKey'] as const;
+      // Clés naturelles : le seed historique crée services et galerie avec des
+      // UUID aléatoires. Les remplacer par ces clés évite doublons et conflits
+      // d'unicité au retour. `sectionKey` cible uniquement les sections de la
+      // galerie portées par le manifest.
+      const naturalKeys = ['id', 'slug', 'settingKey', 'sectionKey'] as const;
       const conditions = naturalKeys
         .filter((key) => key in table && rows.some((row) => typeof row[key] === 'string'))
         .map((key) => inArray(table[key] as never, rows.map((row) => String(row[key]))));

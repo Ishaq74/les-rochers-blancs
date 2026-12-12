@@ -5,6 +5,7 @@ import Footer from '@/components/layout/Footer.astro';
 import { GalleryGrid } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { getDeploymentConfig } from '@/core/deployment-config';
+import { resolveAssetUrl } from '@/lib/urls';
 import { t, type Locale } from '@/lib/i18n';
 
 export const prerender = false;
@@ -33,7 +34,7 @@ const jsonLd = {
   image: galleries.flatMap((section) =>
     section.images.map((image) => ({
       '@type': 'ImageObject',
-      contentUrl: `${origin}${image.imageUrl}`,
+      contentUrl: resolveAssetUrl(image.imageUrl, origin),
       caption: image.caption || image.altText || section.label,
     })),
   ),
