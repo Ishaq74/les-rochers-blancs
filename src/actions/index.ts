@@ -865,7 +865,7 @@ export const server = {
 
   savePage: defineAction({
     input: z.object({
-      slug: z.string().min(1).max(100).regex(/^[a-z0-9-]+$/),
+      slug: z.string().min(1).max(100).regex(/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u),
       title: z.string().min(1).max(200),
       isSystem: z.boolean().default(false),
       sortOrder: z.number().int().min(0).default(0),

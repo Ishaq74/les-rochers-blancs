@@ -368,7 +368,15 @@
     "sortAmountAsc": "المبلغ ↑",
     "sortAmountDesc": "المبلغ ↓",
     "nItems": "عناصر",
-    "exportCsv": "تصدير CSV"
+    "exportCsv": "تصدير CSV",
+    "gridView": "عرض شبكي",
+    "listView": "عرض قائمة",
+    "cardsView": "عرض بطاقات",
+    "tableView": "عرض جدول",
+    "displayMode": "وضع العرض",
+    "readerView": "وضع القراءة",
+    "standardView": "العرض القياسي",
+    "readingTime": "دقيقة قراءة"
   },
   "rooms": {
     "title": "الغرف",

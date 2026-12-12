@@ -1,0 +1,25 @@
+---
+import { ViewToggle, type ViewOption } from '@/components/ui';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const current = Astro.cookies.get('services-reader')?.value === 'reader' ? 'reader' : 'standard';
+const options: ViewOption[] = [
+  { value: 'standard', label: t('common.standardView', lang), icon: 'mdi:file-document-outline' },
+  { value: 'reader', label: t('common.readerView', lang), icon: 'mdi:book-open-outline' },
+];
+---
+
+<ViewToggle
+  options={options}
+  current={current}
+  label={t('common.displayMode', lang)}
+  storage="cookie"
+  storageKey="services-reader"
+  reload={true}
+  class="mt-4"
+/>

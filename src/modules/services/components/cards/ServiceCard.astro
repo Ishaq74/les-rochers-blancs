@@ -1,7 +1,10 @@
 ---
+import { Badge } from '@/components/starwind/badge';
 import { Button } from '@/components/starwind/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
+
+export type ServiceCardVariant = 'default' | 'compact' | 'featured' | 'horizontal';
 
 interface Props {
   service: {
@@ -10,18 +13,41 @@ interface Props {
     description?: string | null;
   };
   lang: Locale;
+  variant?: ServiceCardVariant;
 }
 
-const { service, lang } = Astro.props;
+const { service, lang, variant = 'default' } = Astro.props;
 ---
 
-<Card>
-  <CardHeader>
+<Card
+  class:list={[
+    'w-full transition-all',
+    {
+      'ring-2 ring-primary/40': variant === 'featured',
+      'md:flex md:items-stretch': variant === 'horizontal',
+    },
+  ]}
+>
+  <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
     <CardTitle>
-      <Button href={`/${lang}/services/${service.slug}`} variant="ghost" class="h-auto p-0 font-heading text-2xl">
+      <Button
+        href={`/${lang}/services/${service.slug}`}
+        variant="ghost"
+        class:list={[
+          'h-auto p-0 text-left font-heading',
+          { 'text-lg': variant === 'compact', 'text-2xl': variant !== 'compact' },
+        ]}
+      >
         {service.name || t('services.title', lang)}
       </Button>
     </CardTitle>
-    {service.description && <CardDescription>{service.description}</CardDescription>}
+    {
+      service.description && (
+        <CardDescription class={variant === 'compact' ? 'line-clamp-2' : ''}>
+          {service.description}
+        </CardDescription>
+      )
+    }
+    {variant === 'featured' && <Badge variant="secondary" size="sm" class="w-fit">{t('services.activeLabel', lang)}</Badge>}
   </CardHeader>
 </Card>

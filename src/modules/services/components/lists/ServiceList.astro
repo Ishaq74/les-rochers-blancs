@@ -1,6 +1,8 @@
 ---
-import { ServiceCard } from '../cards';
 import type { Locale } from '@/lib/i18n';
+import { ServiceCard, type ServiceCardVariant } from '../cards';
+
+export type ServiceView = 'grid' | 'list';
 
 interface Props {
   services: Array<{
@@ -9,11 +11,18 @@ interface Props {
     description?: string | null;
   }>;
   lang: Locale;
+  view?: ServiceView;
 }
 
-const { services, lang } = Astro.props;
+const { services, lang, view = 'grid' } = Astro.props;
+const variant: ServiceCardVariant = view === 'list' ? 'horizontal' : 'default';
 ---
 
-<div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-  {services.map((service) => <ServiceCard service={service} lang={lang} />)}
+<div
+  class:list={[
+    'mt-10',
+    view === 'list' ? 'flex flex-col gap-4' : 'grid gap-6 md:grid-cols-2 lg:grid-cols-3',
+  ]}
+>
+  {services.map((service) => <ServiceCard service={service} lang={lang} variant={variant} />)}
 </div>

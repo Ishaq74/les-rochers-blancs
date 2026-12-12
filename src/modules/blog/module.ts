@@ -11,10 +11,10 @@ import { blogLoaders } from './loaders';
 import * as blogSchema from './schema';
 
 export const blogPresentations = defineModulePresentations({
-  card: ['default'],
-  list: ['default', 'category', 'pagination'],
-  single: ['default', 'engagement'],
-  ui: ['meta', 'comment-form', 'comment-thread', 'category-admin'],
+  card: ['default', 'compact', 'featured', 'horizontal'],
+  list: ['default', 'dense', 'search', 'category', 'pagination'],
+  single: ['default', 'reader', 'engagement'],
+  ui: ['meta', 'comment-form', 'comment-thread', 'category-admin', 'view-toggle', 'reader-toggle'],
 });
 
 export const blogModule: ModuleDefinition = {

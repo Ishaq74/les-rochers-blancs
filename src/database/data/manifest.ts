@@ -6,6 +6,10 @@ export interface SeedEntry {
   dataFile: string;
   schemaExport: string;
   label: string;
+  // Clés naturelles de remplacement : un tableau externe = groupes en OR,
+  // un groupe interne = colonnes en AND. Par défaut, les clés historiques
+  // (id / slug / settingKey / sectionKey) sont utilisées telles quelles.
+  naturalKeys?: readonly (readonly string[])[];
 }
 
 export const seedManifest: SeedEntry[] = [
@@ -15,6 +19,21 @@ export const seedManifest: SeedEntry[] = [
   { dataFile: '03b-service-translations.data.ts', schemaExport: 'serviceTranslations', label: 'service translations' },
   { dataFile: '04-gallery-images.data.ts', schemaExport: 'galleryImages', label: 'gallery images' },
   { dataFile: '04b-gallery-image-translations.data.ts', schemaExport: 'galleryImageTranslations', label: 'gallery image translations' },
+  { dataFile: '05-rooms.data.ts', schemaExport: 'rooms', label: 'rooms' },
+  { dataFile: '05b-room-translations.data.ts', schemaExport: 'roomTranslations', label: 'room translations' },
+  { dataFile: '06-room-extras.data.ts', schemaExport: 'roomExtras', label: 'room extras' },
+  { dataFile: '06b-room-extra-translations.data.ts', schemaExport: 'roomExtraTranslations', label: 'room extra translations' },
+  { dataFile: '07-openings.data.ts', schemaExport: 'openings', label: 'openings', naturalKeys: [['season', 'year']] },
+  { dataFile: '07b-opening-translations.data.ts', schemaExport: 'openingTranslations', label: 'opening translations' },
+  { dataFile: '08-partners.data.ts', schemaExport: 'partners', label: 'partners' },
+  { dataFile: '09-restaurant-menus.data.ts', schemaExport: 'restaurantMenus', label: 'restaurant menus' },
+  { dataFile: '09b-restaurant-menu-translations.data.ts', schemaExport: 'restaurantMenuTranslations', label: 'restaurant menu translations' },
+  { dataFile: '0a-menu-categories.data.ts', schemaExport: 'menuCategories', label: 'menu categories' },
+  { dataFile: '0b-menu-category-translations.data.ts', schemaExport: 'menuCategoryTranslations', label: 'menu category translations' },
+  { dataFile: '0c-menu-items.data.ts', schemaExport: 'menuItems', label: 'menu items' },
+  { dataFile: '0d-menu-item-translations.data.ts', schemaExport: 'menuItemTranslations', label: 'menu item translations' },
+  { dataFile: '0e-theme-settings.data.ts', schemaExport: 'themeSettings', label: 'theme settings' },
+  { dataFile: '0f-cms-content.data.ts', schemaExport: 'cmsContent', label: 'cms content', naturalKeys: [['sectionKey', 'fieldKey']] },
   { dataFile: '11-blog-categories.data.ts', schemaExport: 'blogCategories', label: 'blog categories' },
   { dataFile: '11b-blog-category-translations.data.ts', schemaExport: 'blogCategoryTranslations', label: 'blog category translations' },
   { dataFile: '13-blog-posts.data.ts', schemaExport: 'blogPosts', label: 'blog posts' },

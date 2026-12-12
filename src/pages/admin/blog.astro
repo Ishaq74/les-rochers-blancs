@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
 import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
 import { Input } from '@/components/starwind/input';
+import { BlogAdminViewToggle } from '@/modules/blog/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -40,6 +41,7 @@ const i18n = {
   seoDescriptionHint: t('blog.seo.descriptionHint', lang),
   seoMissingTitle: t('blog.seo.missingTitle', lang),
   seoMissingDescription: t('blog.seo.missingDescription', lang),
+  noItems: t('blog.noItems', lang),
   close: t('common.close', lang),
 };
 ---
@@ -60,6 +62,8 @@ const i18n = {
       <button data-pub="false" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('blog.filterDraft', lang)}</button>
     </div>
 
+    <BlogAdminViewToggle lang={lang} />
+
     <div class="flex flex-col sm:flex-row gap-3">
       <div class="relative flex-1">
         <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
@@ -70,7 +74,7 @@ const i18n = {
       </NativeSelect>
     </div>
 
-    <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+    <div id="table-container" class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="border-b border-border bg-muted/50">
           <tr>
@@ -88,6 +92,8 @@ const i18n = {
       </table>
       <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('blog.noItems', lang)}</p>
     </div>
+    <div id="cards-container" class="hidden grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    <div id="list-container" class="hidden flex flex-col gap-2"></div>
     <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
   </div>
 
@@ -96,10 +102,10 @@ const i18n = {
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-2xl overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="dialog-title" class="text-lg font-semibold">{t('blog.newTitle', lang)}</h2>
-      <form id="edit-form" class="space-y-4">
+      <form id="edit-form" class="space-y-4" data-slug-form>
         <input type="hidden" name="id" />
         <div class="grid grid-cols-2 gap-4">
-          <div class="space-y-1"><label class="text-sm font-medium">Slug</label><input name="slug" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+          <div class="space-y-1"><label class="text-sm font-medium">Slug</label><input name="slug" required data-slug-target class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
           <div class="space-y-1">
             <label class="text-sm font-medium">{t('blog.form.imageUrl', lang)}</label>
             <div class="flex gap-2">
@@ -135,7 +141,7 @@ const i18n = {
           {locales.map((l, i) => (
             <div data-panel={l} class={i === 0 ? '' : 'hidden'}>
               <div class="space-y-3">
-                <div class="space-y-1"><label class="text-sm font-medium">Titre ({l})</label><input name={`title_${l}`} class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+                <div class="space-y-1"><label class="text-sm font-medium">Titre ({l})</label><input name={`title_${l}`} data-slug-source={l === 'fr' ? '' : undefined} class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
                 <div class="space-y-1"><label class="text-sm font-medium">Extrait ({l})</label><textarea name={`excerpt_${l}`} rows="2" class="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm"></textarea></div>
                 <div class="space-y-1">
                   <div class="flex items-center justify-between">
@@ -374,26 +380,64 @@ const i18n = {
     }
     document.getElementById('category-filter')?.addEventListener('change',e=>{categoryId=e.target.value;currentPage=1;load()});
     function render(){
-      const tbody=document.getElementById('data-tbody'),empty=document.getElementById('data-empty');
+      const view=localStorage.getItem('blog-admin-view')||'cards';
+      const table=document.getElementById('table-container');
+      const cards=document.getElementById('cards-container');
+      const list=document.getElementById('list-container');
+      const tbody=document.getElementById('data-tbody');
+      const empty=document.getElementById('data-empty');
       const items=result.items||[];
-      if(!items.length){tbody.innerHTML='';empty.classList.remove('hidden');document.getElementById('pagination').innerHTML='';return;}
+      table.classList.toggle('hidden',view!=='table');
+      cards.classList.toggle('hidden',view!=='cards');
+      list.classList.toggle('hidden',view!=='list');
+      if(!items.length){
+        tbody.innerHTML='';
+        cards.innerHTML=`<p class="p-8 text-center text-muted-foreground">${i18n.noItems}</p>`;
+        list.innerHTML=`<p class="p-8 text-center text-muted-foreground">${i18n.noItems}</p>`;
+        empty.classList.remove('hidden');
+        document.getElementById('pagination').innerHTML='';
+        return;
+      }
       empty.classList.add('hidden');
-      tbody.innerHTML=items.map(r=>{
-        const frT=(r.translations||[]).find(t=>t.locale==='fr');
-        const d=r.publishedAt?new Date(r.publishedAt).toLocaleDateString('fr-FR'):(r.isPublished?'?':'-');
-        return `<tr class="border-b border-border hover:bg-muted/50">
-        <td class="px-4 py-3 font-medium">${escapeHtml(frT?.title||i18n.untitled)}</td>
-        <td class="px-4 py-3 text-xs text-muted-foreground">${escapeHtml(r.slug)}</td>
-        <td class="px-4 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isPublished?'bg-green-100 text-green-800':'bg-gray-100 text-gray-800'}">${r.isPublished?i18n.published:i18n.draft}</span></td>
-        <td class="px-4 py-3 text-sm">${r.viewsCount||0}</td>
-        <td class="px-4 py-3 text-xs">${escapeHtml(d)}</td>
-        <td class="px-4 py-3 space-x-2">
-          <button onclick="edit('${escapeHtml(r.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-          <button onclick="del('${escapeHtml(r.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-        </td></tr>`;
-      }).join('');
+      if(view==='table')renderTable(items);
+      else if(view==='list')renderList(items);
+      else renderCards(items);
       document.getElementById('pagination').innerHTML=`<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
     }
+
+    function postTitle(r){return (r.translations||[]).find(t=>t.locale==='fr')?.title||i18n.untitled;}
+    function postDate(r){return r.publishedAt?new Date(r.publishedAt).toLocaleDateString('fr-FR'):(r.isPublished?'?':'-');}
+    function statusBadge(r){return `<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isPublished?'bg-green-100 text-green-800':'bg-gray-100 text-gray-800'}">${r.isPublished?i18n.published:i18n.draft}</span>`;}
+    function postActions(r){const id=escapeHtml(r.id);return `<button onclick="edit('${id}')" class="text-xs text-primary hover:underline">${i18n.edit}</button> <button onclick="del('${id}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>`;}
+
+    function renderTable(items){
+      document.getElementById('data-tbody').innerHTML=items.map(r=>`<tr class="border-b border-border hover:bg-muted/50">
+        <td class="px-4 py-3 font-medium">${escapeHtml(postTitle(r))}</td>
+        <td class="px-4 py-3 text-xs text-muted-foreground">${escapeHtml(r.slug)}</td>
+        <td class="px-4 py-3">${statusBadge(r)}</td>
+        <td class="px-4 py-3 text-sm">${r.viewsCount||0}</td>
+        <td class="px-4 py-3 text-xs">${escapeHtml(postDate(r))}</td>
+        <td class="px-4 py-3 space-x-2">${postActions(r)}</td>
+      </tr>`).join('');
+    }
+
+    function renderCards(items){
+      document.getElementById('cards-container').innerHTML=items.map(r=>`<article class="rounded-xl border bg-card p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2">${statusBadge(r)}<span class="text-xs text-muted-foreground">${escapeHtml(postDate(r))}</span></div>
+        <h3 class="mt-3 font-heading text-lg">${escapeHtml(postTitle(r))}</h3>
+        <p class="text-xs text-muted-foreground">${escapeHtml(r.slug)} · ${r.viewsCount||0} ${i18n.views.toLowerCase()}</p>
+        <div class="mt-4 space-x-2">${postActions(r)}</div>
+      </article>`).join('');
+    }
+
+    function renderList(items){
+      document.getElementById('list-container').innerHTML=items.map(r=>`<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
+        <div class="min-w-0"><p class="truncate font-medium">${escapeHtml(postTitle(r))}</p><p class="text-xs text-muted-foreground">${escapeHtml(r.slug)} · ${escapeHtml(postDate(r))}</p></div>
+        <div class="flex items-center gap-3">${statusBadge(r)}<div class="space-x-2">${postActions(r)}</div></div>
+      </div>`).join('');
+    }
+
+    window.addEventListener('view-change', e => { if (e.detail && e.detail.key === 'blog-admin-view') render(); });
     window.goPage=p=>{currentPage=p;load()};
 
     document.getElementById('btn-add')?.addEventListener('click',()=>{

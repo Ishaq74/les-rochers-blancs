@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { BlogPostDetail, CommentForm, CommentThread, PostReactionBar, PostShareBar } from '@/modules/blog/components';
+import { BlogPostDetail, CommentForm, CommentThread, PostReactionBar, PostReader, PostShareBar, ReaderModeToggle } from '@/modules/blog/components';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { blogPostJsonLd } from '@/modules/blog/seo';
 import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
@@ -24,6 +24,7 @@ const [activeReaction, reactionCounts] = await Promise.all([
   blogLoaders.getViewerReaction(post.id, userId),
   blogLoaders.listReactionCounts(post.id),
 ]);
+const reader = Astro.cookies.get('blog-reader')?.value === 'reader';
 
 const title = post.title || t('blog.untitled', lang);
 const origin = getDeploymentConfig().publicOrigin;
@@ -41,7 +42,8 @@ const jsonLd = blogPostJsonLd(post, { title, slug, lang, origin });
 >
   <Navbar lang={lang} opaqueNavbar={true} />
   <main class="mx-auto w-full max-w-3xl px-4 py-24">
-    <BlogPostDetail post={post} lang={lang} />
+    <ReaderModeToggle lang={lang} />
+    {reader ? <PostReader post={post} lang={lang} /> : <BlogPostDetail post={post} lang={lang} />}
     <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post.metaTitle || title} lang={lang} />
     {signedIn ? (
       <div class="mt-4">

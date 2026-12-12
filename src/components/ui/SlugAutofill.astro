@@ -1,0 +1,46 @@
+---
+// Aucun rendu : ce composant branche titre → slug sur tous les formulaires admin.
+---
+
+<script>
+  import { slugify } from '@/lib/slug';
+
+  function bindSlugForm(form: HTMLElement) {
+    if (form.dataset.slugBound === 'true') return;
+    form.dataset.slugBound = 'true';
+
+    const source = form.querySelector<HTMLInputElement>('[data-slug-source]');
+    const target = form.querySelector<HTMLInputElement>('[data-slug-target]');
+    if (!source || !target) return;
+
+    // Un slug déjà chargé (mode édition) est considéré comme voulu : on ne
+    // l'écrase pas quand l'administrateur modifie le titre.
+    let manual = Boolean(target.value.trim());
+    let autoFilled = false;
+
+    source.addEventListener('input', () => {
+      if (manual) return;
+      if (target.value.trim() && !autoFilled) {
+        manual = true;
+        return;
+      }
+      target.value = slugify(source.value);
+      autoFilled = true;
+    });
+    target.addEventListener('input', () => {
+      manual = true;
+      autoFilled = false;
+    });
+    form.addEventListener('reset', () => {
+      manual = false;
+      autoFilled = false;
+    });
+  }
+
+  function initSlugAutofill() {
+    document.querySelectorAll<HTMLElement>('[data-slug-form]').forEach(bindSlugForm);
+  }
+
+  initSlugAutofill();
+  document.addEventListener('astro:page-load', initSlugAutofill);
+</script>
