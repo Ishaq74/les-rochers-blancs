@@ -39,7 +39,7 @@ const { lang, i18n } = Astro.props;
     empty.classList.add('hidden');
 
     const statusLabels = { draft: i18n.statusDraft, sent: i18n.statusSent, paid: i18n.statusPaid, overdue: i18n.statusOverdue, cancelled: i18n.statusCancelled };
-    const statusColors = { draft: 'bg-gray-100 text-gray-800', sent: 'bg-blue-100 text-blue-800', paid: 'bg-green-100 text-green-800', overdue: 'bg-red-100 text-red-800', cancelled: 'bg-gray-100 text-gray-500' };
+    const statusColors = window.AdminList.statusColors.invoice;
 
     tbody.innerHTML = items.map(function (r) {
       return '<tr class="border-b border-border hover:bg-muted/50">'

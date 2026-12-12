@@ -37,7 +37,7 @@ const { lang, i18n } = Astro.props;
     }
     empty.classList.add('hidden');
 
-    const statusColors = { pending: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400', confirmed: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400', cancelled: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400', completed: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' };
+    const statusColors = window.AdminList.statusColors.reservation;
     const statusLabels = { pending: i18n.statusPending, confirmed: i18n.statusConfirmed, cancelled: i18n.statusCancelled, completed: i18n.statusCompleted };
     const typeLabels = { room: i18n.typeRoom, restaurant: i18n.typeRestaurant, service: i18n.typeService };
     const fmtDate = function (d) { return d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; };
