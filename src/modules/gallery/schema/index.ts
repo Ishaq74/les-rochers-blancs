@@ -1,1 +1,1 @@
-export { galleryImages } from '@/db/schema';
+export { galleryImages, galleryImageTranslations } from '@/db/schema';

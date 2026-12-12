@@ -609,6 +609,17 @@ export const galleryImages = pgTable('gallery_images', {
   index('idx_gallery_section_entity').on(table.sectionKey, table.entityId),
 ]);
 
+// Textes d'accessibilité localisés : le HTML des images est rendu dans la
+// langue du visiteur, le alt/caption brut restant un repli pour l'admin.
+export const galleryImageTranslations = pgTable('gallery_image_translations', {
+  imageId: uuid('image_id').notNull().references(() => galleryImages.id, { onDelete: 'cascade' }),
+  locale: text('locale').notNull(),
+  altText: text('alt_text'),
+  caption: text('caption'),
+}, (table) => [
+  primaryKey({ columns: [table.imageId, table.locale] }),
+]);
+
 // =====================================================
 // RESTAURANT PRICING ITEMS
 // Replaces the CMS-key hack (pricing.dailySpecial, etc.)

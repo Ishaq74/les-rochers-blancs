@@ -92,6 +92,13 @@
       "when": 1797082185401,
       "tag": "0012_service_seo_content",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797083503755,
+      "tag": "0013_gallery_translations",
+      "breakpoints": true
     }
   ]
 }
