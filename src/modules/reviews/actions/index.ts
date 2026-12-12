@@ -51,6 +51,7 @@ export const reviewsActions = {
   }),
 
   voteHelpful: defineAction({
+    accept: 'json',
     input: voteHelpfulInput,
     handler: async (input, ctx) => {
       if (!canSubmitReview(ctx.locals.user)) {

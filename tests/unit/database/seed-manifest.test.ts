@@ -168,7 +168,7 @@ describe("seed manifest", () => {
     expect(files).toHaveLength(seedManifest.length);
 
     const scriptsDir = resolve(process.cwd(), "scripts");
-    const scripts = readdirSync(scriptsDir).filter((file) => file.endsWith(".ts"));
+    const scripts = readdirSync(scriptsDir).filter((file) => /\.(ts|mjs)$/.test(file));
     const runners = scripts.filter((file) => /^seed-.*\.ts$/.test(file));
     for (const runner of runners) {
       const source = readFileSync(resolve(scriptsDir, runner), "utf8");
@@ -178,12 +178,12 @@ describe("seed manifest", () => {
     }
 
     // Verrou : aucun nouveau script ne doit insérer de données en dur.
-    // seed.ts est la dette historique ; create-admin.ts provisionne un compte
-    // à partir de l'environnement.
+    // seed.ts est la dette historique (issue #28), create-admin.ts provisionne
+    // un compte depuis l'environnement, seed-manifest.ts est le runner générique.
     const inserting = scripts.filter((file) =>
-      /db\.insert\(|tx\.insert\(/.test(readFileSync(resolve(scriptsDir, file), "utf8")),
+      /\.insert\(/.test(readFileSync(resolve(scriptsDir, file), "utf8")),
     ).sort();
-    expect(inserting).toEqual(["create-admin.ts", "seed.ts"]);
+    expect(inserting).toEqual(["create-admin.ts", "seed-manifest.ts", "seed.ts"]);
   });
 
   it("couvre les quatre langues et le cocon des prestations", () => {

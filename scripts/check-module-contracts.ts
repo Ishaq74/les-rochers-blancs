@@ -106,8 +106,8 @@ const walkAllPages = (dir: string) => {
     if (entry.isDirectory()) walkAllPages(full);
     else if (entry.name.endsWith('.astro')) {
       const source = fs.readFileSync(full, 'utf8');
-      if (/['"]@context['"]\s*:\s*['"]https:\/\/schema\.org/.test(source)
-        || /\bconst\s+jsonLd\s*=\s*(\{|\[)/.test(source)) {
+      if (/schema\.org/.test(source)
+        || /\b(const|let|var)\s+(jsonLd|structuredData|seoData)\s*=\s*(\{|\[)/.test(source)) {
         errors.push(`${path.relative(root, full)} builds JSON-LD in the page; move it to src/modules/<domain>/seo/`);
       }
     }
