@@ -47,7 +47,7 @@ describe("module SEO builders", () => {
 
   it("produit les deux objets de la page d'accueil", () => {
     const json = homeJsonLd({
-      brandName: "Les Rochers Blancs", description: "Hôtel", origin, lang: "fr",
+      title: "Les Rochers Blancs", description: "Hôtel", origin, lang: "fr",
       address: "Route du Semnoz", phone: "+33 4 50", email: "contact@example.test",
     });
     expect(json.map((item) => item['@type'])).toEqual(["WebSite", "Hotel"]);

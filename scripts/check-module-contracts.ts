@@ -4,6 +4,14 @@ import path from 'node:path';
 const root = process.cwd();
 const errors: string[] = [];
 
+const walkFiles = (dir: string, visit: (full: string, name: string) => void) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, visit);
+    else visit(full, entry.name);
+  }
+};
+
 const modulesDir = path.join(root, 'src/modules');
 for (const entry of fs.readdirSync(modulesDir, { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
@@ -35,14 +43,9 @@ for (const name of [
 }
 
 const actionFiles: string[] = [];
-const collectActions = (dir: string) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) collectActions(full);
-    else if (entry.name === 'index.ts' && full.includes(`${path.sep}actions${path.sep}`)) actionFiles.push(full);
-  }
-};
-collectActions(modulesDir);
+walkFiles(modulesDir, (full, name) => {
+  if (name === 'index.ts' && full.includes(`${path.sep}actions${path.sep}`)) actionFiles.push(full);
+});
 const expectedActions = new Set<string>();
 for (const file of actionFiles) {
   const source = fs.readFileSync(file, 'utf8');
@@ -57,21 +60,16 @@ for (const name of expectedActions) {
 const componentModules = fs.readdirSync(modulesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(modulesDir, entry.name, 'components')))
   .map((entry) => entry.name);
-const walk = (dir: string) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full);
-    else if (entry.name.endsWith('.astro')) {
-      const source = fs.readFileSync(full, 'utf8');
-      if (/<(Button|Card|CardHeader|CardTitle|CardContent|Badge|Input)\b/.test(source)) {
-        errors.push(`${path.relative(root, full)} renders domain markup instead of a module component`);
-      }
-    }
-  }
-};
 for (const domain of componentModules) {
   const domainPages = path.join(root, 'src/pages/[lang]', domain);
-  if (fs.existsSync(domainPages)) walk(domainPages);
+  if (!fs.existsSync(domainPages)) continue;
+  walkFiles(domainPages, (full, name) => {
+    if (!name.endsWith('.astro')) return;
+    const source = fs.readFileSync(full, 'utf8');
+    if (/<(Button|Card|CardHeader|CardTitle|CardContent|Badge|Input)\b/.test(source)) {
+      errors.push(`${path.relative(root, full)} renders domain markup instead of a module component`);
+    }
+  });
 }
 
 const categoryAdminPage = path.join(root, 'src/pages/admin/blog-categories.astro');
@@ -87,33 +85,22 @@ if (fs.existsSync(categoryAdminPage)) {
 
 // L'UI domaine-neutre vit dans src/components/engagement, pas dans un module.
 const genericNames = new Set(['ShareBar.astro', 'ReactionBar.astro']);
-const walkModuleComponents = (dir: string) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkModuleComponents(full);
-    else if (genericNames.has(entry.name)) {
-      errors.push(`${path.relative(root, full)} is a domain-neutral component; move it to src/components/engagement/`);
-    }
+walkFiles(modulesDir, (full, name) => {
+  if (genericNames.has(name)) {
+    errors.push(`${path.relative(root, full)} is a domain-neutral component; move it to src/components/engagement/`);
   }
-};
-walkModuleComponents(modulesDir);
+});
 
 // Les pages sont des adaptateurs : les métadonnées structurées appartiennent
 // au module (src/modules/<domain>/seo/), jamais à la page.
-const walkAllPages = (dir: string) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkAllPages(full);
-    else if (entry.name.endsWith('.astro')) {
-      const source = fs.readFileSync(full, 'utf8');
-      if (/schema\.org/.test(source)
-        || /\b(const|let|var)\s+(jsonLd|structuredData|seoData)\s*=\s*(\{|\[)/.test(source)) {
-        errors.push(`${path.relative(root, full)} builds JSON-LD in the page; move it to src/modules/<domain>/seo/`);
-      }
-    }
+walkFiles(path.join(root, 'src', 'pages'), (full, name) => {
+  if (!name.endsWith('.astro')) return;
+  const source = fs.readFileSync(full, 'utf8');
+  if (/schema\.org/.test(source)
+    || /\b(const|let|var)\s+(jsonLd|structuredData|seoData)\s*=\s*(\{|\[)/.test(source)) {
+    errors.push(`${path.relative(root, full)} builds JSON-LD in the page; move it to src/modules/<domain>/seo/`);
   }
-};
-walkAllPages(path.join(root, 'src', 'pages'));
+});
 
 if (errors.length > 0) {
   for (const error of errors) console.error(error);

@@ -1,25 +1,16 @@
-export function homeJsonLd(options: {
-  brandName: string;
+import { jsonLd, type JsonLd, type SeoContext } from '@/core/seo';
+
+export function homeJsonLd(options: SeoContext & {
   description: string;
-  origin: string;
-  lang: string;
   address: string;
   phone: string;
   email: string;
-}): Record<string, unknown>[] {
+}): JsonLd[] {
   const url = `${options.origin}/${options.lang}/`;
   return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: options.brandName,
-      url,
-      inLanguage: options.lang,
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Hotel',
-      name: options.brandName,
+    jsonLd('WebSite', { name: options.title, url, inLanguage: options.lang }),
+    jsonLd('Hotel', {
+      name: options.title,
       url,
       description: options.description,
       address: {
@@ -33,6 +24,6 @@ export function homeJsonLd(options: {
       telephone: options.phone,
       email: options.email,
       hasMap: 'https://maps.google.com/?q=Les+Rochers+Blancs+Bourg-Saint-Maurice',
-    },
+    }),
   ];
 }

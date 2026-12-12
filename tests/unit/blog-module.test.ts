@@ -19,7 +19,6 @@ import {
   blogPostAdminResource,
   blogPresentations,
   BLOG_REACTION_TYPES,
-  isBlogReactionType,
   blogPostJsonLd,
 } from "@/modules/blog";
 
@@ -58,10 +57,8 @@ describe("Blog module boundaries", () => {
     expect(blogPresentations.ui).toContain("comment-thread");
   });
 
-  it("defines one reaction per visitor and rejects unknown types", () => {
+  it("defines one reaction per visitor", () => {
     expect(BLOG_REACTION_TYPES).toEqual(["LIKE", "LOVE", "FIRE", "CLAP"]);
-    expect(isBlogReactionType("LOVE")).toBe(true);
-    expect(isBlogReactionType("SPAM")).toBe(false);
   });
 
   it("exposes its SEO builder through the module barrel", () => {

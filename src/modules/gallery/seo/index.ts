@@ -1,3 +1,5 @@
+import { jsonLd, type JsonLd, type SeoContext } from '@/core/seo';
+
 interface GalleryImageForSeo {
   imageUrl: string;
   caption?: string | null;
@@ -11,11 +13,12 @@ interface GallerySectionForSeo {
 
 export function galleryJsonLd(
   sections: GallerySectionForSeo[],
-  options: { title: string; description: string; lang: string; origin: string; resolveUrl: (url: string, origin: string) => string },
-): Record<string, unknown> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'ImageGallery',
+  options: SeoContext & {
+    description: string;
+    resolveUrl: (url: string, origin: string) => string;
+  },
+): JsonLd {
+  return jsonLd('ImageGallery', {
     name: options.title,
     description: options.description,
     url: `${options.origin}/${options.lang}/gallery`,
@@ -26,5 +29,5 @@ export function galleryJsonLd(
         caption: image.caption || image.altText || section.label,
       })),
     ),
-  };
+  });
 }

@@ -5,6 +5,7 @@ import { isRtl, type Locale } from '@/lib/i18n';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { getThemeCssOverrides, getSetting } from '@/lib/settings';
+import type { JsonLd as JsonLdDocument } from '@/core/seo';
 
 interface Props {
   title?: string;
@@ -17,7 +18,7 @@ interface Props {
   publishedTime?: string;
   modifiedTime?: string;
   author?: string;
-  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  jsonLd?: JsonLdDocument | JsonLdDocument[];
 }
 
 const {
