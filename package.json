@@ -27,7 +27,8 @@
     "typecheck": "astro check",
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx scripts/check-migrations.ts",
-    "check": "pnpm typecheck && pnpm i18n:check && pnpm check:module-contracts && pnpm test"
+    "check:contrast": "tsx scripts/check-contrast.ts",
+    "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test"
   },
   "dependencies": {
     "@astrojs/node": "^10.0.6",
