@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { ServiceCocoon, ServiceDetail } from '@/modules/services/components';
 import { servicesLoaders } from '@/modules/services/loaders';
+import { serviceJsonLd } from '@/modules/services/seo';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
@@ -26,15 +27,7 @@ const related = allServices.filter((item) => item.id !== service.id).slice(0, 3)
 
 const title = service.name || t('services.title', lang);
 const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Service',
-  name: service.metaTitle || title,
-  description: service.metaDescription || service.description || '',
-  serviceType: title,
-  provider: { '@type': 'Organization', name: 'Les Rochers Blancs' },
-  url: `${origin}/${lang}/services/${slug}`,
-};
+const jsonLd = serviceJsonLd(service, { title, slug, lang, origin });
 ---
 
 <BaseLayout

@@ -1,0 +1,23 @@
+---
+import { ShareBar } from '@/components/engagement';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  url: string;
+  title: string;
+  lang: Locale;
+}
+
+const { url, title, lang } = Astro.props;
+const labels = {
+  share: t('blog.share.label', lang),
+  x: t('blog.share.x', lang),
+  facebook: t('blog.share.facebook', lang),
+  linkedin: t('blog.share.linkedin', lang),
+  copy: t('blog.share.copy', lang),
+  copied: t('blog.share.copied', lang),
+  error: t('blog.share.error', lang),
+};
+---
+
+<ShareBar url={url} title={title} labels={labels} />

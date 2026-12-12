@@ -14,6 +14,14 @@ A page calls a module loader and renders a module component. It does not build d
 
 A public loader is narrower than an admin loader. It never becomes an admin loader by accepting a status parameter. A public read returns only publicly visible records.
 
+## SEO metadata belongs to the module
+
+A page imports a JSON-LD builder from `src/modules/<domain>/seo/` and passes it to the layout. It never builds a `jsonLd` object or writes a schema.org `@context` itself. The builder owns the shape; the page owns only the localized values it already loads. `check:module-contracts` rejects inline JSON-LD in `src/pages/` mechanically. See `Ishaq74/atlaselle:src/modules/blog/seo/index.ts`.
+
+## Neutral engagement UI is shared
+
+Share bars, reaction buttons and similar domain-neutral controls live in `src/components/engagement/`, with their reusable client binding under `src/core/engagement/`. A module provides a thin wrapper that supplies its labels, target id and action name, then renders the shared component from its own `components/` barrel. The wrapper owns the domain vocabulary; the shared component owns the markup and interaction. See `Ishaq74/atlaselle:src/components/molecules/Engagement/` and `src/core/engagement/client/binding.ts`.
+
 ## Capabilities are opt-in
 
 A module enables only the capabilities it actually implements. Revisions, locks, moderation, notifications and audit are not enabled by default. An enabled capability must have a concrete provider; an absent provider is an error, not a fallback.

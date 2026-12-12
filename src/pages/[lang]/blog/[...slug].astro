@@ -2,8 +2,9 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { BlogPostDetail, CommentForm, CommentThread, ReactionBar, ShareBar } from '@/modules/blog/components';
+import { BlogPostDetail, CommentForm, CommentThread, PostReactionBar, PostShareBar } from '@/modules/blog/components';
 import { blogLoaders } from '@/modules/blog/loaders';
+import { blogPostJsonLd } from '@/modules/blog/seo';
 import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t, type Locale } from '@/lib/i18n';
@@ -26,16 +27,7 @@ const [activeReaction, reactionCounts] = await Promise.all([
 
 const title = post.title || t('blog.untitled', lang);
 const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
-  headline: post.metaTitle || title,
-  description: post.metaDescription || post.excerpt || '',
-  datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
-  author: { '@type': 'Organization', name: 'Les Rochers Blancs' },
-  publisher: { '@type': 'Organization', name: 'Les Rochers Blancs' },
-  mainEntityOfPage: `${origin}/${lang}/blog/${slug}`,
-};
+const jsonLd = blogPostJsonLd(post, { title, slug, lang, origin });
 ---
 
 <BaseLayout
@@ -50,10 +42,10 @@ const jsonLd = {
   <Navbar lang={lang} opaqueNavbar={true} />
   <main class="mx-auto w-full max-w-3xl px-4 py-24">
     <BlogPostDetail post={post} lang={lang} />
-    <ShareBar url={`${origin}/${lang}/blog/${slug}`} title={post.metaTitle || title} lang={lang} />
+    <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post.metaTitle || title} lang={lang} />
     {signedIn ? (
       <div class="mt-4">
-        <ReactionBar
+        <PostReactionBar
           postId={post.id}
           activeReaction={activeReaction}
           counts={reactionCounts}

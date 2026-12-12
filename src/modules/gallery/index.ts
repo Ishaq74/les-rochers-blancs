@@ -6,5 +6,6 @@ export { galleryAdmin, galleryAdminResource } from './admin';
 export { galleryI18n } from './i18n';
 export * from './domain';
 export * from './schema';
+export * from './seo';
 export * from './validation';
 export * from './components';

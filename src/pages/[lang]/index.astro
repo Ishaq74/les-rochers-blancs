@@ -12,6 +12,7 @@ import ContactSection from '@/components/sections/ContactSection.astro';
 import Footer from '@/components/layout/Footer.astro';
 import type { Locale } from '@/lib/i18n';
 import { contentLoaders } from '@/modules/content/loaders';
+import { homeJsonLd } from '@/modules/content/seo';
 import { getDeploymentConfig } from '@/core/deployment-config';
 
 // Must stay dynamic so admin DB updates are visible immediately on the public site.
@@ -33,33 +34,15 @@ const description = tagline;
 
 const siteUrl = getDeploymentConfig().publicOrigin;
 
-const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: brandName,
-    url: `${siteUrl}/${lang}/`,
-    inLanguage: lang,
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Hotel',
-    name: brandName,
-    url: `${siteUrl}/${lang}/`,
-    description,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: address,
-      addressLocality: 'Bourg-Saint-Maurice',
-      addressRegion: 'Savoie',
-      postalCode: '73700',
-      addressCountry: 'FR',
-    },
-    telephone: phone,
-    email: email,
-    hasMap: 'https://maps.google.com/?q=Les+Rochers+Blancs+Bourg-Saint-Maurice',
-  },
-];
+const jsonLd = homeJsonLd({
+  brandName,
+  description,
+  origin: siteUrl,
+  lang,
+  address,
+  phone,
+  email,
+});
 
 const sectionLayout = await contentLoaders.sections();
 const visibleSet = new Set(sectionLayout.filter(s => s.isVisible).map(s => s.sectionKey));

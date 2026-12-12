@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { ServiceList } from '@/modules/services/components';
 import { servicesLoaders } from '@/modules/services/loaders';
+import { serviceListJsonLd } from '@/modules/services/seo';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import { t, type Locale } from '@/lib/i18n';
 
@@ -13,17 +14,7 @@ const { lang } = Astro.params as { lang: Locale };
 const services = await servicesLoaders.listPublicServices(lang);
 const title = t('services.title', lang);
 const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  name: title,
-  itemListElement: services.map((service, index) => ({
-    '@type': 'ListItem',
-    position: index + 1,
-    name: service.name,
-    url: `${origin}/${lang}/services/${service.slug}`,
-  })),
-};
+const jsonLd = serviceListJsonLd(services, { title, lang, origin });
 ---
 
 <BaseLayout

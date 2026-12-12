@@ -85,6 +85,36 @@ if (fs.existsSync(categoryAdminPage)) {
   }
 }
 
+// L'UI domaine-neutre vit dans src/components/engagement, pas dans un module.
+const genericNames = new Set(['ShareBar.astro', 'ReactionBar.astro']);
+const walkModuleComponents = (dir: string) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkModuleComponents(full);
+    else if (genericNames.has(entry.name)) {
+      errors.push(`${path.relative(root, full)} is a domain-neutral component; move it to src/components/engagement/`);
+    }
+  }
+};
+walkModuleComponents(modulesDir);
+
+// Les pages sont des adaptateurs : les métadonnées structurées appartiennent
+// au module (src/modules/<domain>/seo/), jamais à la page.
+const walkAllPages = (dir: string) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkAllPages(full);
+    else if (entry.name.endsWith('.astro')) {
+      const source = fs.readFileSync(full, 'utf8');
+      if (/['"]@context['"]\s*:\s*['"]https:\/\/schema\.org/.test(source)
+        || /\bconst\s+jsonLd\s*=\s*(\{|\[)/.test(source)) {
+        errors.push(`${path.relative(root, full)} builds JSON-LD in the page; move it to src/modules/<domain>/seo/`);
+      }
+    }
+  }
+};
+walkAllPages(path.join(root, 'src', 'pages'));
+
 if (errors.length > 0) {
   for (const error of errors) console.error(error);
   process.exit(1);
