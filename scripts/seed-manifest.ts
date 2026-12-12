@@ -7,6 +7,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { and, eq, or } from 'drizzle-orm';
 import * as schema from '../src/db/schema';
+import { activeNaturalKeyGroups, naturalKeyMatches } from '../src/core/seed-natural-keys';
 import { seedManifest } from '../src/database/data/manifest';
 
 const connectionString = process.env.DATABASE_URL;
@@ -71,15 +72,14 @@ async function seed() {
       // d'unicité au retour. Chaque groupe du manifest est un AND de colonnes,
       // les groupes étant combinés en OR (défaut : id / slug / settingKey /
       // sectionKey). `sectionKey` cible uniquement les sections de la galerie.
-      const groups = (entries[i].naturalKeys ?? DEFAULT_NATURAL_KEYS)
-        .map((group) => group.filter((key) =>
-          key in table && rows.some((row) => typeof row[key] === 'string')))
-        .filter((group) => group.length > 0);
-      // Une clé composite doit être comparée ligne par ligne (tuple), pas
-      // comme le produit cartésien de chaque colonne.
-      const conditions = groups.map((group) => or(...rows
-        .filter((row) => group.every((key) => typeof row[key] === 'string'))
-        .map((row) => and(...group.map((key) => eq(table[key] as never, String(row[key])))))));
+      const groups = activeNaturalKeyGroups(
+        entries[i].naturalKeys ?? DEFAULT_NATURAL_KEYS,
+        new Set(Object.keys(table)),
+        rows,
+      );
+      const conditions = naturalKeyMatches(rows, groups)
+        .flatMap((matches) => matches.map((keys) => and(...Object.entries(keys)
+          .map(([key, value]) => eq(table[key] as never, value)))));
       if (conditions.length > 0) {
         await deleter.where(or(...conditions));
       } else {

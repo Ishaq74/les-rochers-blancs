@@ -20,7 +20,7 @@ A page imports a JSON-LD builder from `src/modules/<domain>/seo/` and passes it 
 
 ## Neutral engagement UI is shared
 
-Share bars, reaction buttons and similar domain-neutral controls live in `src/components/engagement/`, with their reusable client binding under `src/core/engagement/`. A module provides a thin wrapper that supplies its labels, target id and action name, then renders the shared component from its own `components/` barrel. The wrapper owns the domain vocabulary; the shared component owns the markup and interaction. Local model: `src/components/engagement/`, `src/core/engagement.ts` and `src/core/engagement/client/binding.ts`. Upstream pattern: `Ishaq74/atlaselle:src/components/molecules/Engagement/`.
+Share bars, reaction buttons and similar domain-neutral controls live in `src/components/engagement/`, with their reusable client binding under `src/core/engagement/`. A module provides a thin wrapper that supplies its labels, target id and action name, then renders the shared component from its own `components/` barrel. The wrapper owns the domain vocabulary; the shared component owns the markup and interaction. Local model: `src/components/engagement/` and `src/core/engagement/`. Upstream pattern: `Ishaq74/atlaselle:src/components/molecules/Engagement/`.
 
 ## Capabilities are opt-in
 
@@ -29,3 +29,11 @@ A module enables only the capabilities it actually implements. Revisions, locks,
 ## Contract tests guard boundaries
 
 Each module has a boundaries test asserting capabilities, providers, presentations and admin resource shape. A change to the shape of a module requires a change to its contract test first.
+
+## ADR accountability
+
+A change that makes a recorded decision stale updates its ADR in the same change. Reviewers flag the mismatch; the implementer closes it before merge.
+
+## Reference fidelity
+
+When a reference project is named for presentation, read its index, category and detail pages before composing the local layout. The structure transfers; domain behaviour stays in the local modules.

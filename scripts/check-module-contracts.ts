@@ -72,6 +72,22 @@ for (const domain of componentModules) {
   });
 }
 
+// Une page admin qui rend un composant List d'un module ne reconstruit pas
+// elle-même les lignes de cette liste.
+walkFiles(path.join(root, 'src/pages/admin'), (full, name) => {
+  if (!name.endsWith('.astro')) return;
+  const source = fs.readFileSync(full, 'utf8');
+  const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]@\/modules\//g)]
+    .flatMap((match) => match[1].split(',').map((part) => part.trim().split(' as ').pop()?.trim() ?? ''));
+  const rendersModuleList = imports.some((importName) => /(List|Table|Cards)$/.test(importName));
+  if (!rendersModuleList) return;
+  const buildsRows = source.split('\n').some((line) =>
+    /\.innerHTML\s*=/.test(line) && /<(tr|td|article|li)\b/.test(line));
+  if (buildsRows) {
+    errors.push(`${path.relative(root, full)} builds list rows although it renders a module List component`);
+  }
+});
+
 const categoryAdminPage = path.join(root, 'src/pages/admin/blog-categories.astro');
 if (fs.existsSync(categoryAdminPage)) {
   const source = fs.readFileSync(categoryAdminPage, 'utf8');
