@@ -64,12 +64,12 @@ const i18n = {
   <div class="fixed inset-0 bg-black/50" data-close></div>
   <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto border-l border-border bg-card p-6 shadow-xl">
     <h2 class="text-lg font-semibold">{title}</h2>
-    <form id="edit-form" class="mt-4 space-y-4">
+    <form id="edit-form" class="mt-4 space-y-4" data-slug-form>
       <Input type="hidden" name="id" />
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-1">
           <label class="text-sm font-medium" for="cat-slug">{i18n.slug} *</label>
-          <Input id="cat-slug" name="slug" required />
+          <Input id="cat-slug" name="slug" required data-slug-target />
         </div>
         <div class="space-y-1">
           <label class="text-sm font-medium" for="cat-order">{i18n.sortOrder}</label>
@@ -90,7 +90,7 @@ const i18n = {
           <div data-locale-panel={loc} class:list={['space-y-3 pt-3', index !== 0 && 'hidden']}>
             <div class="space-y-1">
               <label class="text-sm font-medium">{i18n.name} ({loc.toUpperCase()})</label>
-              <Input name={`trans_${loc}_name`} required={loc === 'fr'} />
+              <Input name={`trans_${loc}_name`} required={loc === 'fr'} data-slug-source={loc === 'fr' ? '' : undefined} />
             </div>
             <div class="space-y-1">
               <label class="text-sm font-medium">{i18n.description} ({loc.toUpperCase()})</label>

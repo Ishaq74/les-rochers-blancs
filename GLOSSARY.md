@@ -51,3 +51,15 @@ _Avoid_: horaires, schedule
 **PublicOrigin**:
 L'origine publique canonique du site, dont dérivent les origines de confiance, la CSP et le sitemap.
 _Avoid_: SITE_URL, APP_DOMAIN, site, configuration du site
+
+**Mode de vue**:
+La forme choisie pour afficher une liste de **Post** ou de **Service** : grille, liste ou tableau. Le visiteur et l'administrateur choisissent indépendamment.
+_Avoid_: format, vue, affichage, sections
+
+**Variante de présentation**:
+Une déclinaison d'une carte ou d'une page de **Post** ou de **Service** — compacte, mise en avant, horizontale ou mode lecture — partagée par les pages publiques et l'administration.
+_Avoid_: thème, template, layout, design
+
+**Mode lecture**:
+Une présentation resserrée d'un **Post** ou d'un **Service**, centrée sur le texte et sa progression de lecture.
+_Avoid_: lecteur, reader, article plein écran

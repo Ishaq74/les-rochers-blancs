@@ -1,0 +1,105 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { ViewOption } from './view-toggle';
+
+interface Props {
+  options: readonly ViewOption[];
+  current?: string;
+  label: string;
+  storage: 'cookie' | 'local';
+  storageKey: string;
+  reload?: boolean;
+  class?: string;
+}
+
+const {
+  options,
+  current,
+  label,
+  storage,
+  storageKey,
+  reload = false,
+  class: className = '',
+} = Astro.props;
+---
+
+<div
+  class:list={[
+    'inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-input bg-muted/30 p-1',
+    className,
+  ]}
+  role="group"
+  aria-label={label}
+  data-view-toggle
+  data-storage={storage}
+  data-key={storageKey}
+  data-reload={String(reload)}
+>
+  {
+    options.map((option) => (
+      <button
+        type="button"
+        data-view={option.value}
+        aria-label={option.label}
+        aria-pressed={current === option.value ? 'true' : 'false'}
+        title={option.label}
+        class:list={[
+          'inline-flex items-center justify-center rounded-md p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          {
+            'bg-background text-foreground shadow-sm': current === option.value,
+            'text-muted-foreground hover:bg-background hover:text-foreground': current !== option.value,
+          },
+        ]}
+      >
+        <Icon name={option.icon} class="size-4" aria-hidden="true" />
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  function setActive(root: HTMLElement, value: string) {
+    root.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach((button) => {
+      const active = button.dataset.view === value;
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      button.classList.toggle('bg-background', active);
+      button.classList.toggle('text-foreground', active);
+      button.classList.toggle('shadow-sm', active);
+      button.classList.toggle('text-muted-foreground', !active);
+      button.classList.toggle('hover:bg-background', !active);
+      button.classList.toggle('hover:text-foreground', !active);
+    });
+  }
+
+  function bindToggle(root: HTMLElement) {
+    if (root.dataset.bound === 'true') return;
+    root.dataset.bound = 'true';
+
+    if (root.dataset.storage === 'local') {
+      const stored = localStorage.getItem(root.dataset.key ?? '');
+      if (stored) setActive(root, stored);
+    }
+
+    root.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const value = button.dataset.view ?? '';
+        const key = root.dataset.key ?? '';
+        setActive(root, value);
+        if (root.dataset.storage === 'cookie') {
+          document.cookie = `${key}=${value}; path=/; max-age=31536000; SameSite=Lax`;
+          if (root.dataset.reload === 'true') window.location.reload();
+        } else {
+          localStorage.setItem(key, value);
+          window.dispatchEvent(new CustomEvent('view-change', { detail: { key, value } }));
+        }
+      });
+    });
+  }
+
+  function initViewToggles() {
+    document.querySelectorAll<HTMLElement>('[data-view-toggle]').forEach(bindToggle);
+  }
+
+  initViewToggles();
+  document.addEventListener('astro:page-load', initViewToggles);
+</script>

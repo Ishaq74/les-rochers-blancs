@@ -1,0 +1,23 @@
+---
+import { ViewToggle, type ViewOption } from '@/components/ui';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const options: ViewOption[] = [
+  { value: 'cards', label: t('common.cardsView', lang), icon: 'mdi:view-grid' },
+  { value: 'list', label: t('common.listView', lang), icon: 'mdi:view-headline' },
+  { value: 'table', label: t('common.tableView', lang), icon: 'mdi:table' },
+];
+---
+
+<ViewToggle
+  options={options}
+  current="cards"
+  label={t('common.displayMode', lang)}
+  storage="local"
+  storageKey="blog-admin-view"
+/>

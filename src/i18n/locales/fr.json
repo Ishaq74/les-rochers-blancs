@@ -368,7 +368,15 @@
     "sortAmountAsc": "Montant ↑",
     "sortAmountDesc": "Montant ↓",
     "nItems": "éléments",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "gridView": "Vue grille",
+    "listView": "Vue liste",
+    "cardsView": "Vue cartes",
+    "tableView": "Vue tableau",
+    "displayMode": "Mode d'affichage",
+    "readerView": "Mode lecture",
+    "standardView": "Vue standard",
+    "readingTime": "min de lecture"
   },
   "rooms": {
     "title": "Chambres",

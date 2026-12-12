@@ -5,10 +5,10 @@ import { servicesLoaders } from './loaders';
 import * as servicesSchema from './schema';
 
 export const servicesPresentations = defineModulePresentations({
-  card: ['default'],
-  list: ['default'],
-  single: ['default', 'content', 'cocoon'],
-  ui: ['meta'],
+  card: ['default', 'compact', 'featured', 'horizontal'],
+  list: ['default', 'dense', 'search'],
+  single: ['default', 'content', 'cocoon', 'reader'],
+  ui: ['meta', 'view-toggle', 'reader-toggle'],
 });
 
 export const servicesModule: ModuleDefinition = {

@@ -1,0 +1,30 @@
+---
+import type { Locale } from '@/lib/i18n';
+import { BlogPostCard, type BlogPostCardVariant } from '../cards';
+
+export type BlogPostView = 'grid' | 'horizontal';
+
+interface Props {
+  posts: Array<{
+    slug: string;
+    title: string;
+    excerpt?: string | null;
+    content?: string | null;
+    publishedAt?: Date | string | null;
+  }>;
+  lang: Locale;
+  view?: BlogPostView;
+}
+
+const { posts, lang, view = 'grid' } = Astro.props;
+const variant: BlogPostCardVariant = view === 'horizontal' ? 'horizontal' : 'default';
+---
+
+<div
+  class:list={[
+    'mt-10',
+    view === 'horizontal' ? 'flex flex-col gap-4' : 'grid gap-6 md:grid-cols-2 lg:grid-cols-3',
+  ]}
+>
+  {posts.map((post) => <BlogPostCard post={post} lang={lang} variant={variant} />)}
+</div>

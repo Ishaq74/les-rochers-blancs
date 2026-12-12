@@ -368,7 +368,15 @@
     "sortAmountAsc": "Amount ↑",
     "sortAmountDesc": "Amount ↓",
     "nItems": "items",
-    "exportCsv": "Export CSV"
+    "exportCsv": "Export CSV",
+    "gridView": "Grid view",
+    "listView": "List view",
+    "cardsView": "Cards view",
+    "tableView": "Table view",
+    "displayMode": "Display mode",
+    "readerView": "Reading mode",
+    "standardView": "Standard view",
+    "readingTime": "min read"
   },
   "rooms": {
     "title": "Rooms",

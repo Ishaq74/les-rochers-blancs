@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { ServiceCocoon, ServiceDetail } from '@/modules/services/components';
+import { ReaderModeToggle, ServiceCocoon, ServiceDetail, ServiceReader } from '@/modules/services/components';
 import { servicesLoaders } from '@/modules/services/loaders';
 import { serviceJsonLd } from '@/modules/services/seo';
 import { blogLoaders } from '@/modules/blog/loaders';
@@ -24,6 +24,7 @@ const [allServices, articles] = await Promise.all([
   blogLoaders.listPublishedPosts({ locale: lang, page: 1, limit: 3 }),
 ]);
 const related = allServices.filter((item) => item.id !== service.id).slice(0, 3);
+const reader = Astro.cookies.get('services-reader')?.value === 'reader';
 
 const title = service.name || t('services.title', lang);
 const origin = getDeploymentConfig().publicOrigin;
@@ -39,7 +40,8 @@ const jsonLd = serviceJsonLd(service, { title, slug, lang, origin });
 >
   <Navbar lang={lang} opaqueNavbar={true} />
   <main class="mx-auto w-full max-w-5xl px-4 py-24">
-    <ServiceDetail service={service} lang={lang} />
+    <ReaderModeToggle lang={lang} />
+    {reader ? <ServiceReader service={service} lang={lang} /> : <ServiceDetail service={service} lang={lang} />}
     <ServiceCocoon services={related} articles={articles.items} lang={lang} />
     <ReviewStats stats={reviewStats} lang={lang} />
     <ReviewList reviews={reviews} targetType="service" lang={lang} />

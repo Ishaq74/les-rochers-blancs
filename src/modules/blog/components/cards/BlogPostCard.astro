@@ -3,33 +3,62 @@ import { Badge } from '@/components/starwind/badge';
 import { Button } from '@/components/starwind/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
+import { readingTimeMinutes } from '@/lib/reading';
+
+export type BlogPostCardVariant = 'default' | 'compact' | 'featured' | 'horizontal';
 
 interface Props {
   post: {
     slug: string;
     title: string;
     excerpt?: string | null;
+    content?: string | null;
     publishedAt?: Date | string | null;
   };
   lang: Locale;
+  variant?: BlogPostCardVariant;
 }
 
-const { post, lang } = Astro.props;
+const { post, lang, variant = 'default' } = Astro.props;
 const href = `/${lang}/blog/${post.slug}`;
+const published = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(lang) : null;
+const minutes = readingTimeMinutes(post.content);
 ---
 
-<Card>
-  <CardHeader>
-    {post.publishedAt && (
-      <Badge variant="secondary" size="sm" class="w-fit">
-        {new Date(post.publishedAt).toLocaleDateString(lang)}
+<Card
+  class:list={[
+    'w-full transition-all',
+    {
+      'ring-2 ring-primary/40': variant === 'featured',
+      'md:flex md:items-stretch': variant === 'horizontal',
+    },
+  ]}
+>
+  <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
+    <div class="flex flex-wrap items-center gap-2">
+      {published && <Badge variant="secondary" size="sm" class="w-fit">{published}</Badge>}
+      <Badge variant="outline" size="sm" class="w-fit">
+        {minutes} {t('common.readingTime', lang)}
       </Badge>
-    )}
+    </div>
     <CardTitle>
-      <Button href={href} variant="ghost" class="h-auto p-0 font-heading text-2xl">
+      <Button
+        href={href}
+        variant="ghost"
+        class:list={[
+          'h-auto p-0 text-left font-heading',
+          { 'text-lg': variant === 'compact', 'text-2xl': variant !== 'compact' },
+        ]}
+      >
         {post.title || t('blog.untitled', lang)}
       </Button>
     </CardTitle>
-    {post.excerpt && <CardDescription>{post.excerpt}</CardDescription>}
+    {
+      post.excerpt && (
+        <CardDescription class={variant === 'compact' ? 'line-clamp-2' : ''}>
+          {post.excerpt}
+        </CardDescription>
+      )
+    }
   </CardHeader>
 </Card>

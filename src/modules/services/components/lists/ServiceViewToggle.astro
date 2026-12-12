@@ -1,0 +1,25 @@
+---
+import { ViewToggle, type ViewOption } from '@/components/ui';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const current = Astro.cookies.get('services-view')?.value === 'list' ? 'list' : 'grid';
+const options: ViewOption[] = [
+  { value: 'grid', label: t('common.gridView', lang), icon: 'mdi:view-grid' },
+  { value: 'list', label: t('common.listView', lang), icon: 'mdi:view-headline' },
+];
+---
+
+<ViewToggle
+  options={options}
+  current={current}
+  label={t('common.displayMode', lang)}
+  storage="cookie"
+  storageKey="services-view"
+  reload={true}
+  class="mt-6"
+/>

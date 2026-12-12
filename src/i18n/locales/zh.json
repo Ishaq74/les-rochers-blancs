@@ -368,7 +368,15 @@
     "sortAmountAsc": "Montant ↑",
     "sortAmountDesc": "Montant ↓",
     "nItems": "éléments",
-    "exportCsv": "Exporter CSV"
+    "exportCsv": "Exporter CSV",
+    "gridView": "网格视图",
+    "listView": "列表视图",
+    "cardsView": "卡片视图",
+    "tableView": "表格视图",
+    "displayMode": "显示模式",
+    "readerView": "阅读模式",
+    "standardView": "标准视图",
+    "readingTime": "分钟阅读"
   },
   "rooms": {
     "title": "客房",
