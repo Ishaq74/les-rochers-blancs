@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { inArray, or } from 'drizzle-orm';
+import { and, inArray, or } from 'drizzle-orm';
 import * as schema from '../src/db/schema';
 import { seedManifest } from '../src/database/data/manifest';
 
@@ -20,6 +20,9 @@ const db = drizzle(client, { schema });
 
 const DATA_DIR = path.resolve(process.cwd(), 'src/database/data');
 const FILE_PATTERN = /^\d+[a-z]?-[a-z][a-z0-9-]*\.data\.ts$/;
+const DEFAULT_NATURAL_KEYS: readonly (readonly string[])[] = [
+  ['id'], ['slug'], ['settingKey'], ['sectionKey'],
+];
 
 type Row = Record<string, unknown>;
 type Inserter = { insert(t: unknown): { values(r: Row[]): { onConflictDoNothing(): Promise<void> } } };
@@ -65,12 +68,15 @@ async function seed() {
       const deleter = (tx as unknown as Deleter).delete(entries[i].table);
       // Clés naturelles : le seed historique crée services et galerie avec des
       // UUID aléatoires. Les remplacer par ces clés évite doublons et conflits
-      // d'unicité au retour. `sectionKey` cible uniquement les sections de la
-      // galerie portées par le manifest.
-      const naturalKeys = ['id', 'slug', 'settingKey', 'sectionKey'] as const;
-      const conditions = naturalKeys
-        .filter((key) => key in table && rows.some((row) => typeof row[key] === 'string'))
-        .map((key) => inArray(table[key] as never, rows.map((row) => String(row[key]))));
+      // d'unicité au retour. Chaque groupe du manifest est un AND de colonnes,
+      // les groupes étant combinés en OR (défaut : id / slug / settingKey /
+      // sectionKey). `sectionKey` cible uniquement les sections de la galerie.
+      const groups = (entries[i].naturalKeys ?? DEFAULT_NATURAL_KEYS)
+        .map((group) => group.filter((key) =>
+          key in table && rows.some((row) => typeof row[key] === 'string')))
+        .filter((group) => group.length > 0);
+      const conditions = groups.map((group) => and(...group.map((key) =>
+        inArray(table[key] as never, rows.map((row) => String(row[key]))))));
       if (conditions.length > 0) {
         await deleter.where(or(...conditions));
       } else {

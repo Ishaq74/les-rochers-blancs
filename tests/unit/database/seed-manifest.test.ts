@@ -9,6 +9,21 @@ import services from "@/database/data/03-services.data";
 import serviceTranslations from "@/database/data/03b-service-translations.data";
 import galleryImages from "@/database/data/04-gallery-images.data";
 import galleryImageTranslations from "@/database/data/04b-gallery-image-translations.data";
+import rooms from "@/database/data/05-rooms.data";
+import roomTranslations from "@/database/data/05b-room-translations.data";
+import roomExtras from "@/database/data/06-room-extras.data";
+import roomExtraTranslations from "@/database/data/06b-room-extra-translations.data";
+import openings from "@/database/data/07-openings.data";
+import openingTranslations from "@/database/data/07b-opening-translations.data";
+import partners from "@/database/data/08-partners.data";
+import restaurantMenus from "@/database/data/09-restaurant-menus.data";
+import restaurantMenuTranslations from "@/database/data/09b-restaurant-menu-translations.data";
+import menuCategories from "@/database/data/0a-menu-categories.data";
+import menuCategoryTranslations from "@/database/data/0b-menu-category-translations.data";
+import menuItems from "@/database/data/0c-menu-items.data";
+import menuItemTranslations from "@/database/data/0d-menu-item-translations.data";
+import themeSettings from "@/database/data/0e-theme-settings.data";
+import cmsContent from "@/database/data/0f-cms-content.data";
 import categories from "@/database/data/11-blog-categories.data";
 import categoryTranslations from "@/database/data/11b-blog-category-translations.data";
 import posts from "@/database/data/13-blog-posts.data";
@@ -26,6 +41,21 @@ const datasets: Record<string, Record<string, unknown>[]> = {
   "03b-service-translations.data.ts": serviceTranslations as Record<string, unknown>[],
   "04-gallery-images.data.ts": galleryImages as Record<string, unknown>[],
   "04b-gallery-image-translations.data.ts": galleryImageTranslations as Record<string, unknown>[],
+  "05-rooms.data.ts": rooms as Record<string, unknown>[],
+  "05b-room-translations.data.ts": roomTranslations as Record<string, unknown>[],
+  "06-room-extras.data.ts": roomExtras as Record<string, unknown>[],
+  "06b-room-extra-translations.data.ts": roomExtraTranslations as Record<string, unknown>[],
+  "07-openings.data.ts": openings as Record<string, unknown>[],
+  "07b-opening-translations.data.ts": openingTranslations as Record<string, unknown>[],
+  "08-partners.data.ts": partners as Record<string, unknown>[],
+  "09-restaurant-menus.data.ts": restaurantMenus as Record<string, unknown>[],
+  "09b-restaurant-menu-translations.data.ts": restaurantMenuTranslations as Record<string, unknown>[],
+  "0a-menu-categories.data.ts": menuCategories as Record<string, unknown>[],
+  "0b-menu-category-translations.data.ts": menuCategoryTranslations as Record<string, unknown>[],
+  "0c-menu-items.data.ts": menuItems as Record<string, unknown>[],
+  "0d-menu-item-translations.data.ts": menuItemTranslations as Record<string, unknown>[],
+  "0e-theme-settings.data.ts": themeSettings as Record<string, unknown>[],
+  "0f-cms-content.data.ts": cmsContent as Record<string, unknown>[],
   "11-blog-categories.data.ts": categories as Record<string, unknown>[],
   "11b-blog-category-translations.data.ts": categoryTranslations as Record<string, unknown>[],
   "13-blog-posts.data.ts": posts as Record<string, unknown>[],
@@ -58,6 +88,21 @@ const expected = [
   ["03b-service-translations.data.ts", "serviceTranslations"],
   ["04-gallery-images.data.ts", "galleryImages"],
   ["04b-gallery-image-translations.data.ts", "galleryImageTranslations"],
+  ["05-rooms.data.ts", "rooms"],
+  ["05b-room-translations.data.ts", "roomTranslations"],
+  ["06-room-extras.data.ts", "roomExtras"],
+  ["06b-room-extra-translations.data.ts", "roomExtraTranslations"],
+  ["07-openings.data.ts", "openings"],
+  ["07b-opening-translations.data.ts", "openingTranslations"],
+  ["08-partners.data.ts", "partners"],
+  ["09-restaurant-menus.data.ts", "restaurantMenus"],
+  ["09b-restaurant-menu-translations.data.ts", "restaurantMenuTranslations"],
+  ["0a-menu-categories.data.ts", "menuCategories"],
+  ["0b-menu-category-translations.data.ts", "menuCategoryTranslations"],
+  ["0c-menu-items.data.ts", "menuItems"],
+  ["0d-menu-item-translations.data.ts", "menuItemTranslations"],
+  ["0e-theme-settings.data.ts", "themeSettings"],
+  ["0f-cms-content.data.ts", "cmsContent"],
   ["11-blog-categories.data.ts", "blogCategories"],
   ["11b-blog-category-translations.data.ts", "blogCategoryTranslations"],
   ["13-blog-posts.data.ts", "blogPosts"],
@@ -100,6 +145,14 @@ describe("seed manifest", () => {
     expect(position.get("postReviews")!).toBeLessThan(position.get("postReviewHelpfulVotes")!);
     expect(position.get("blogPosts")!).toBeLessThan(position.get("postReactions")!);
     expect(position.get("user")!).toBeLessThan(position.get("postReactions")!);
+    expect(position.get("rooms")!).toBeLessThan(position.get("roomTranslations")!);
+    expect(position.get("roomExtras")!).toBeLessThan(position.get("roomExtraTranslations")!);
+    expect(position.get("openings")!).toBeLessThan(position.get("openingTranslations")!);
+    expect(position.get("restaurantMenus")!).toBeLessThan(position.get("restaurantMenuTranslations")!);
+    expect(position.get("restaurantMenus")!).toBeLessThan(position.get("menuCategories")!);
+    expect(position.get("menuCategories")!).toBeLessThan(position.get("menuCategoryTranslations")!);
+    expect(position.get("menuCategories")!).toBeLessThan(position.get("menuItems")!);
+    expect(position.get("menuItems")!).toBeLessThan(position.get("menuItemTranslations")!);
   });
 
   it("fournit les quatre langues pour chaque article et chaque rubrique", () => {
@@ -125,6 +178,45 @@ describe("seed manifest", () => {
     for (const set of categoriesPerLocale.values()) {
       expect([...set].sort()).toEqual([...locales].sort());
     }
+  });
+
+  it("couvre les quatre langues pour chaque chambre, option, menu, prestation et saison", () => {
+    const locales = ["fr", "en", "ar", "zh"];
+    const check = (
+      rows: Record<string, unknown>[],
+      parentKey: string,
+      expectedParents: number,
+      label: string,
+    ) => {
+      const perParent = new Map<string, Set<string>>();
+      for (const row of rows) {
+        const parent = String(row[parentKey]);
+        const set = perParent.get(parent) ?? new Set<string>();
+        set.add(String(row.locale));
+        perParent.set(parent, set);
+      }
+      expect(perParent.size, label).toBe(expectedParents);
+      for (const set of perParent.values()) {
+        expect([...set].sort(), label).toEqual([...locales].sort());
+      }
+    };
+
+    check(roomTranslations, "roomId", rooms.length, "room translations");
+    check(roomExtraTranslations, "extraId", roomExtras.length, "room extra translations");
+    check(openingTranslations, "openingId", openings.length, "opening translations");
+    check(restaurantMenuTranslations, "menuId", restaurantMenus.length, "menu translations");
+    check(menuCategoryTranslations, "categoryId", menuCategories.length, "category translations");
+    check(menuItemTranslations, "itemId", menuItems.length, "menu item translations");
+    check(serviceTranslations, "serviceId", services.length, "service translations");
+  });
+
+  it("déclare des clés naturelles ciblées pour les openings et le CMS", () => {
+    expect(seedManifest.find((entry) => entry.schemaExport === "openings")?.naturalKeys)
+      .toEqual([["season", "year"]]);
+    expect(seedManifest.find((entry) => entry.schemaExport === "cmsContent")?.naturalKeys)
+      .toEqual([["sectionKey", "fieldKey"]]);
+    expect(openings.map((row) => `${row.season}-${row.year}`))
+      .toEqual(["summer-2026", "winter-2026"]);
   });
 
   it("produit des titres SEO de 60 à 80 caractères une fois le nom du site ajouté", () => {
@@ -177,13 +269,15 @@ describe("seed manifest", () => {
       );
     }
 
-    // Verrou : aucun nouveau script ne doit insérer de données en dur.
-    // seed.ts est la dette historique (issue #28), create-admin.ts provisionne
-    // un compte depuis l'environnement, seed-manifest.ts est le runner générique.
+    // Verrou : aucun script ne doit insérer de données en dur.
+    // create-admin.ts provisionne un compte depuis l'environnement et
+    // seed-manifest.ts est le runner générique. seed.ts n'est qu'un point
+    // d'entrée historique vers ce runner.
     const inserting = scripts.filter((file) =>
       /\.insert\(/.test(readFileSync(resolve(scriptsDir, file), "utf8")),
     ).sort();
-    expect(inserting).toEqual(["create-admin.ts", "seed-manifest.ts", "seed.ts"]);
+    expect(inserting).toEqual(["create-admin.ts", "seed-manifest.ts"]);
+    expect(readFileSync(resolve(scriptsDir, "seed.ts"), "utf8")).not.toMatch(/\.insert\(/);
   });
 
   it("couvre les quatre langues et le cocon des prestations", () => {
