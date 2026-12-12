@@ -6,5 +6,6 @@ export { blogAdmin, blogPostAdminResource, blogCategoryAdminResource } from './a
 export { blogI18n } from './i18n';
 export * from './domain';
 export * from './schema';
+export * from './seo';
 export * from './validation';
 export * from './components';

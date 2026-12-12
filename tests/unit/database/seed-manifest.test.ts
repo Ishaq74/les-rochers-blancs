@@ -168,13 +168,22 @@ describe("seed manifest", () => {
     expect(files).toHaveLength(seedManifest.length);
 
     const scriptsDir = resolve(process.cwd(), "scripts");
-    const runners = readdirSync(scriptsDir).filter((file) => /^seed-.*\.ts$/.test(file));
+    const scripts = readdirSync(scriptsDir).filter((file) => /\.(ts|mjs)$/.test(file));
+    const runners = scripts.filter((file) => /^seed-.*\.ts$/.test(file));
     for (const runner of runners) {
       const source = readFileSync(resolve(scriptsDir, runner), "utf8");
       expect(source, `${runner} doit lire le manifest, pas embarquer de données`).toMatch(
         /from\s+["'][^"']*database\/data\/manifest["']/,
       );
     }
+
+    // Verrou : aucun nouveau script ne doit insérer de données en dur.
+    // seed.ts est la dette historique (issue #28), create-admin.ts provisionne
+    // un compte depuis l'environnement, seed-manifest.ts est le runner générique.
+    const inserting = scripts.filter((file) =>
+      /\.insert\(/.test(readFileSync(resolve(scriptsDir, file), "utf8")),
+    ).sort();
+    expect(inserting).toEqual(["create-admin.ts", "seed-manifest.ts", "seed.ts"]);
   });
 
   it("couvre les quatre langues et le cocon des prestations", () => {

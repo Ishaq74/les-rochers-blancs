@@ -1,0 +1,70 @@
+---
+import { Icon } from 'astro-icon/components';
+import { REACTION_TYPES, REACTION_ICONS } from '@/core/engagement';
+
+interface Props {
+  targetId: string;
+  activeReaction: string | null;
+  counts: Record<string, number>;
+  actionName: string;
+  payloadKey: string;
+  label: string;
+}
+
+const { targetId, activeReaction, counts, actionName, payloadKey, label } = Astro.props;
+---
+
+<div
+  class="flex flex-wrap items-center gap-2"
+  data-engagement-bar
+  data-target-id={targetId}
+  data-action-name={actionName}
+  data-payload-key={payloadKey}
+>
+  <span class="me-2 text-sm font-medium text-muted-foreground">{label}</span>
+  {REACTION_TYPES.map((type) => {
+    const isActive = activeReaction === type;
+    const count = counts[type] ?? 0;
+    return (
+      <button
+        type="button"
+        class:list={[
+          'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition',
+          'hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        ]}
+        data-reaction={type}
+        data-count={count}
+        aria-pressed={isActive ? 'true' : 'false'}
+        aria-label={`${label} : ${type} (${count})`}
+      >
+        <Icon name={REACTION_ICONS[type]} class="size-4" />
+        <bdi>{count}</bdi>
+      </button>
+    );
+  })}
+</div>
+
+<script>
+  import { actions } from 'astro:actions';
+  import { bindReactionButtons } from '@/core/engagement/client/binding';
+
+  function initReactionBars() {
+    for (const bar of document.querySelectorAll<HTMLElement>('[data-engagement-bar]')) {
+      if (bar.dataset.bound === 'true') continue;
+      const actionName = bar.dataset.actionName;
+      const payloadKey = bar.dataset.payloadKey;
+      if (!actionName || !payloadKey) continue;
+      const invoke = (actions as unknown as Record<string, (input: Record<string, unknown>) => Promise<{ data?: { active: boolean; count: number } | null; error?: unknown }>>)[actionName];
+      if (typeof invoke !== 'function') continue;
+      bar.dataset.bound = 'true';
+      bindReactionButtons(bar, async (type) => {
+        const targetId = bar.dataset.targetId;
+        if (!targetId) return null;
+        const { data, error } = await invoke({ [payloadKey]: targetId, reactionType: type });
+        return { data: error ? null : (data ?? null), error };
+      });
+    }
+  }
+  initReactionBars();
+  document.addEventListener('astro:after-swap', initReactionBars);
+</script>

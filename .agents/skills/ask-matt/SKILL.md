@@ -1,7 +1,6 @@
 ---
 name: ask-matt
-description: Ask which skill or flow fits your situation. A router over the skills in this repo.
-disable-model-invocation: true
+description: Choose the right flow before acting. Use for an idea to ship (grill, spec, tickets, implement, review, PR, retro), a bug or incoming request, a foggy greenfield effort, or a decision at a phase boundary.
 ---
 
 # Ask Matt

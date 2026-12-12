@@ -16,9 +16,14 @@ import {
   galleryCapabilityProviders,
   galleryModule,
   galleryPresentations,
+  galleryJsonLd,
 } from "@/modules/gallery";
 
 describe("Gallery module boundaries", () => {
+  it("exposes its SEO builder through the module barrel", () => {
+    expect(typeof galleryJsonLd).toBe("function");
+  });
+
   it("declares identity and enabled capabilities", () => {
     expect(galleryModule.id).toBe("gallery");
     expect(galleryModule.entity).toBe("gallery_image");

@@ -1,0 +1,22 @@
+---
+import { ReactionBar } from '@/components/engagement';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  postId: string;
+  activeReaction: string | null;
+  counts: Record<string, number>;
+  lang: Locale;
+}
+
+const { postId, activeReaction, counts, lang } = Astro.props;
+---
+
+<ReactionBar
+  targetId={postId}
+  activeReaction={activeReaction}
+  counts={counts}
+  actionName="toggleBlogReaction"
+  payloadKey="postId"
+  label={t('blog.reaction.label', lang)}
+/>

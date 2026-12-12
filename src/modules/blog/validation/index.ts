@@ -1,5 +1,6 @@
 import { z } from 'astro/zod';
 import { localeField, uuidField } from '@/core/action-contract';
+import { REACTION_TYPES } from '@/core/engagement';
 
 export const postTranslationInput = z.object({
   locale: localeField,
@@ -36,7 +37,7 @@ export const submitCommentInput = z.object({
 
 export const toggleBlogReactionInput = z.object({
   postId: uuidField,
-  reactionType: z.enum(['LIKE', 'LOVE', 'FIRE', 'CLAP']),
+  reactionType: z.enum(REACTION_TYPES),
 });
 
 export const saveCategoryInput = z.object({

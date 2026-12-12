@@ -12,6 +12,7 @@ import {
   contentCapabilityProviders,
   contentModule,
   contentPresentations,
+  homeJsonLd,
 } from "@/modules/content";
 
 describe("Content module boundaries", () => {
@@ -20,6 +21,7 @@ describe("Content module boundaries", () => {
     expect(contentModule.entity).toBe("cms_content");
     expect(contentCapabilities.localization).toBe(true);
     expect(() => assertModuleCapabilityProviders(contentModule)).not.toThrow();
+    expect(typeof homeJsonLd).toBe("function");
   });
 
   it("has providers only for enabled capabilities", () => {

@@ -18,7 +18,7 @@ interface Props {
 const { reviews, targetType, lang } = Astro.props;
 ---
 
-<section class="mt-12" aria-label={t('reviews.title', lang)}>
+<section class="mt-12" aria-label={t('reviews.title', lang)} data-review-list data-target-type={targetType}>
   <h2 class="font-heading text-2xl font-semibold">{t('reviews.title', lang)}</h2>
   {reviews.length === 0 ? (
     <p class="mt-4 text-muted-foreground">{t('reviews.noReviews', lang)}</p>
@@ -29,12 +29,18 @@ const { reviews, targetType, lang } = Astro.props;
   )}
 </section>
 
-<script define:vars={{ targetType }}>
+<script>
   import { actions } from 'astro:actions';
 
-  document.querySelectorAll('[data-helpful]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      await actions.voteHelpful({ targetType, reviewId: button.getAttribute('data-helpful') });
-    });
-  });
+  // Un script `define:vars` serait inline : les imports n'y sont pas résolus
+  // par Astro et le bouton resterait mort dans le navigateur.
+  for (const list of document.querySelectorAll<HTMLElement>('[data-review-list]')) {
+    const targetType = list.dataset.targetType as 'post' | 'service' | undefined;
+    if (!targetType) continue;
+    for (const button of list.querySelectorAll<HTMLButtonElement>('[data-helpful]')) {
+      button.addEventListener('click', async () => {
+        await actions.voteHelpful({ targetType, reviewId: button.dataset.helpful });
+      });
+    }
+  }
 </script>

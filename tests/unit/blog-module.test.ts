@@ -20,6 +20,7 @@ import {
   blogPresentations,
   BLOG_REACTION_TYPES,
   isBlogReactionType,
+  blogPostJsonLd,
 } from "@/modules/blog";
 
 describe("Blog module boundaries", () => {
@@ -61,6 +62,10 @@ describe("Blog module boundaries", () => {
     expect(BLOG_REACTION_TYPES).toEqual(["LIKE", "LOVE", "FIRE", "CLAP"]);
     expect(isBlogReactionType("LOVE")).toBe(true);
     expect(isBlogReactionType("SPAM")).toBe(false);
+  });
+
+  it("exposes its SEO builder through the module barrel", () => {
+    expect(typeof blogPostJsonLd).toBe("function");
   });
 
   it("exposes a typed admin resource matching the admin screens", () => {

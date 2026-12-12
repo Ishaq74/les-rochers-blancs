@@ -4,6 +4,7 @@ import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
 import { GalleryGrid } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
+import { galleryJsonLd } from '@/modules/gallery/seo';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import { resolveAssetUrl } from '@/lib/urls';
 import { t, type Locale } from '@/lib/i18n';
@@ -25,20 +26,13 @@ const galleries = await Promise.all(
 const title = t('gallery.title', lang);
 const description = t('gallery.intro', lang);
 const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'ImageGallery',
-  name: title,
+const jsonLd = galleryJsonLd(galleries, {
+  title,
   description,
-  url: `${origin}/${lang}/gallery`,
-  image: galleries.flatMap((section) =>
-    section.images.map((image) => ({
-      '@type': 'ImageObject',
-      contentUrl: resolveAssetUrl(image.imageUrl, origin),
-      caption: image.caption || image.altText || section.label,
-    })),
-  ),
-};
+  lang,
+  origin,
+  resolveUrl: resolveAssetUrl,
+});
 ---
 
 <BaseLayout
