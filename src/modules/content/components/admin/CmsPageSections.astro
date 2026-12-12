@@ -32,8 +32,8 @@ const { lang, locales, i18n } = Astro.props;
     row.dataset.idx = String(index);
 
     var currentLocale = ctx.activeLocales[section.sectionKey] || locales[0];
-    var cmsSection = ctx.resolveContentSectionKey(section.sectionKey);
-    var sectionFields = ctx.getFieldsForSection(section.sectionKey);
+    var cmsSection = window.CmsEditor.contentKey(section.sectionKey, ctx.sectionContentKeys);
+    var sectionFields = window.CmsEditor.fieldsForSection(section.sectionKey, ctx);
 
     var header = document.createElement('div');
     header.className = 'flex items-center gap-3 px-4 py-3 cursor-grab active:cursor-grabbing select-none';
@@ -77,7 +77,13 @@ const { lang, locales, i18n } = Astro.props;
         fieldsHtml = '<p class="text-sm text-muted-foreground">' + i18n.noFields + '</p>';
       } else {
         sectionFields.forEach(function (fk) {
-          var val = ctx.getFieldValue(cmsSection, fk, currentLocale);
+          var val = window.CmsEditor.fieldValue(
+            section.sectionKey,
+            fk,
+            currentLocale,
+            ctx,
+            function () { window.setFieldDirty(cmsSection, fk, currentLocale, true); },
+          );
           var fieldKey = cmsSection + '.' + fk;
           fieldsHtml +=
             '<div class="space-y-2 rounded-lg border border-border bg-card p-3">' +

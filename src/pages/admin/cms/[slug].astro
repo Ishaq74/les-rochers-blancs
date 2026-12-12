@@ -159,16 +159,12 @@ const i18n = {
     const DEFAULT_HOMEPAGE_SECTIONS = ['hero', 'openings', 'rooms', 'restaurant', 'menu', 'partners', 'access', 'contact'];
     const SECTION_CONTENT_KEY = { rooms: 'hotel' };
 
-    function resolveContentSectionKey(sectionKey) {
-      return SECTION_CONTENT_KEY[sectionKey] || sectionKey;
-    }
-
     function normalizeKey(value) {
       return String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
     }
 
     function getDraftStorageKey(sectionKey, fieldKey, locale) {
-      return 'cms:draft:' + slug + ':' + sectionKey + ':' + fieldKey + ':' + locale;
+      return window.CmsEditor.draftKey(slug, sectionKey, fieldKey, locale);
     }
 
     function setDirtyIndicator() {
@@ -191,17 +187,6 @@ const i18n = {
       return allContent.find(function(c) {
         return c.sectionKey === sectionKey && c.fieldKey === fieldKey && c.locale === locale;
       });
-    }
-
-    function getFieldValue(sectionKey, fieldKey, locale) {
-      var row = getCmsRow(sectionKey, fieldKey, locale);
-      var base = row ? row.content : '';
-      var draft = localStorage.getItem(getDraftStorageKey(sectionKey, fieldKey, locale));
-      if (draft !== null && draft !== base) {
-        setFieldDirty(sectionKey, fieldKey, locale, true);
-        return draft;
-      }
-      return base;
     }
 
     function markdownToHtml(md) {
@@ -303,15 +288,6 @@ const i18n = {
       document.getElementById('media-dialog')?.classList.add('hidden');
     }
 
-    function getFieldsForSection(sectionKey) {
-      var cmsSection = resolveContentSectionKey(sectionKey);
-      var keys = new Set();
-      allContent.forEach(function(c) {
-        if (c.sectionKey === cmsSection) keys.add(c.fieldKey);
-      });
-      return Array.from(keys).sort();
-    }
-
     function updatePreview(textarea, previewEl) {
       if (!previewEl) return;
       previewEl.innerHTML = markdownToHtml(textarea.value);
@@ -333,9 +309,9 @@ const i18n = {
         var currentLocale = activeLocales[s.sectionKey] || locales[0];
         window.renderCmsSectionRow(row, s, i, {
           activeLocales: activeLocales,
-          resolveContentSectionKey: resolveContentSectionKey,
-          getFieldsForSection: getFieldsForSection,
-          getFieldValue: getFieldValue,
+          slug: slug,
+          allContent: allContent,
+          sectionContentKeys: SECTION_CONTENT_KEY,
         });
 
         row.addEventListener('dragstart', function(e) {
@@ -370,7 +346,7 @@ const i18n = {
           toggle.addEventListener('change', function() {
             sections[i].isVisible = toggle.checked;
             row.classList.toggle('opacity-60', !toggle.checked);
-            setFieldDirty(resolveContentSectionKey(sections[i].sectionKey), '__visible__', currentLocale, true);
+            setFieldDirty(window.CmsEditor.contentKey(sections[i].sectionKey, SECTION_CONTENT_KEY), '__visible__', currentLocale, true);
           });
         }
 

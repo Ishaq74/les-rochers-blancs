@@ -1,0 +1,12 @@
+<script>
+  import { cmsContentKey, cmsDraftKey, cmsFieldsForSection, cmsFieldValue } from '@/core/cms-editor';
+
+  Object.assign(window, {
+    CmsEditor: {
+      contentKey: cmsContentKey,
+      draftKey: cmsDraftKey,
+      fieldsForSection: cmsFieldsForSection,
+      fieldValue: cmsFieldValue,
+    },
+  });
+</script>

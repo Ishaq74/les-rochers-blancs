@@ -5,4 +5,5 @@ export { default as SlugAutofill } from './SlugAutofill.astro';
 export { default as SearchForm } from './SearchForm.astro';
 export { default as PresentationToggle } from './PresentationToggle.astro';
 export { default as AdminListGlobals } from './AdminListGlobals.astro';
+export { default as CmsEditorGlobals } from './CmsEditorGlobals.astro';
 export { default as ReadingShell } from './ReadingShell.astro';
