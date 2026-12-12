@@ -6,6 +6,7 @@ import {
   noStoredValue,
   resolvePresentation,
   type PresentationKind,
+  type PresentationPreference,
 } from '@/core/presentation';
 import type { ViewOption } from '@/core/engagement/view-mode';
 import ViewToggle from './ViewToggle.astro';
@@ -18,47 +19,27 @@ interface Props {
 
 const { kind, lang, class: className } = Astro.props;
 
-const grid = { value: 'grid', label: t('common.gridView', lang), icon: 'mdi:view-grid' };
-const horizontal = { value: 'horizontal', label: t('common.listView', lang), icon: 'mdi:view-headline' };
-const list = { value: 'list', label: t('common.listView', lang), icon: 'mdi:view-headline' };
-const standard = { value: 'standard', label: t('common.standardView', lang), icon: 'mdi:file-document-outline' };
-const reader = { value: 'reader', label: t('common.readerView', lang), icon: 'mdi:book-open-outline' };
-const cards = { value: 'cards', label: t('common.cardsView', lang), icon: 'mdi:view-grid' };
-const table = { value: 'table', label: t('common.tableView', lang), icon: 'mdi:table' };
-
-// Only the labels and icons are local: storage keys, allow-lists and fallbacks
-// live in the presentation module and are shared with the pages.
-const options: Record<PresentationKind, readonly ViewOption[]> = {
-  'blog-list': [grid, horizontal],
-  'services-list': [grid, list],
-  'blog-reader': [standard, reader],
-  'services-reader': [standard, reader],
-  'admin-blog': [cards, list, table],
-  'admin-services': [cards, list, table],
-};
-const spacing: Record<PresentationKind, string> = {
-  'blog-list': 'mt-6',
-  'services-list': 'mt-6',
-  'blog-reader': 'mt-4',
-  'services-reader': 'mt-4',
-  'admin-blog': '',
-  'admin-services': '',
-};
-
-const preference = PRESENTATIONS[kind];
+// The presentation module is the single owner of storage, allowed values,
+// fallbacks and toggle metadata. This component only translates the labels.
+const preference: PresentationPreference = PRESENTATIONS[kind];
 const current = resolvePresentation(
   kind,
   preference.storage === 'cookie' ? cookieSource(Astro.cookies) : noStoredValue,
 );
+const options: ViewOption[] = preference.options.map((option) => ({
+  value: option.value,
+  label: t(option.labelKey, lang),
+  icon: option.icon,
+}));
 ---
 
 <ViewToggle
-  options={options[kind]}
+  options={options}
   current={current}
   label={t('common.displayMode', lang)}
   storage={preference.storage}
   storageKey={preference.storageKey}
   presentation={kind}
   reload={preference.storage === 'cookie'}
-  class={className || spacing[kind]}
+  class={className || preference.spacing}
 />

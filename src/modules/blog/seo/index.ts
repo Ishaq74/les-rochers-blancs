@@ -1,4 +1,4 @@
-import { contentJsonLd, type JsonLd, type SeoContext } from '@/core/seo';
+import { contentJsonLd, type JsonLd, type SeoContent } from '@/core/seo';
 
 interface PostForSeo {
   title?: string | null;
@@ -8,7 +8,7 @@ interface PostForSeo {
   publishedAt?: Date | string | null;
 }
 
-export function blogPostJsonLd(post: PostForSeo, options: SeoContext & { slug: string }): JsonLd {
+export function blogPostJsonLd(post: PostForSeo, options: SeoContent & { slug: string }): JsonLd {
   return contentJsonLd(options, {
     type: 'BlogPosting',
     path: `/blog/${options.slug}`,

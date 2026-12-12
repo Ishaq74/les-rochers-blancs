@@ -4,7 +4,7 @@ import { t, LOCALES } from '@/lib/i18n';
 import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
 import { Input } from '@/components/starwind/input';
 import { BlogAdminPostList, BlogAdminViewToggle } from '@/modules/blog/components/admin';
-import { PRESENTATIONS } from '@/core/presentation';
+import { PRESENTATIONS, bindViewChangeScript } from '@/core/presentation';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -187,6 +187,7 @@ const i18n = {
     </div>
   </div>
 
+  <script is:inline set:html={bindViewChangeScript} />
   <script is:inline define:vars={{ locales, i18n, viewKey: PRESENTATIONS['admin-blog'].storageKey, initialView: PRESENTATIONS['admin-blog'].fallback }}>
     const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')}function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
@@ -361,18 +362,11 @@ const i18n = {
       const r=await API('listBlogPosts',p);result=r.data??r;render();
     }
     document.getElementById('category-filter')?.addEventListener('change',e=>{categoryId=e.target.value;currentPage=1;load()});
-    let currentView = initialView;
-    function render(){
-      window.renderBlogAdminItems(result.items||[],currentView);
+    // The shared toggle publishes the stored preference; bindViewChange owns
+    // the current view, so this page never reads storage or tracks it.
+    const render = window.bindViewChange(viewKey, initialView, view => {
+      window.renderBlogAdminItems(result.items||[],view);
       window.renderBlogAdminPagination(result,currentPage);
-    }
-    // The shared toggle resolves the stored preference and publishes it here;
-    // this page never reads storage itself.
-    window.addEventListener('view-change', e => {
-      if (e.detail && e.detail.key === viewKey) {
-        if (e.detail.value) currentView = e.detail.value;
-        render();
-      }
     });
     window.goPage=p=>{currentPage=p;load()};
 

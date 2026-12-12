@@ -5,7 +5,6 @@ import Footer from '@/components/layout/Footer.astro';
 import { GalleryGrid } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { galleryJsonLd } from '@/modules/gallery/seo';
-import { getDeploymentConfig } from '@/core/deployment-config';
 import { resolveAssetUrl } from '@/lib/urls';
 import { t, type Locale } from '@/lib/i18n';
 
@@ -25,12 +24,10 @@ const galleries = await Promise.all(
 );
 const title = t('gallery.title', lang);
 const description = t('gallery.intro', lang);
-const origin = getDeploymentConfig().publicOrigin;
 const jsonLd = galleryJsonLd(galleries, {
   title,
   description,
   lang,
-  origin,
   resolveUrl: resolveAssetUrl,
 });
 ---

@@ -1,4 +1,4 @@
-import { contentJsonLd, seoOrigin, type JsonLd, type SeoContext } from '@/core/seo';
+import { contentJsonLd, seoOrigin, type JsonLd, type SeoContent } from '@/core/seo';
 
 interface GalleryImageForSeo {
   imageUrl: string;
@@ -13,7 +13,7 @@ interface GallerySectionForSeo {
 
 export function galleryJsonLd(
   sections: GallerySectionForSeo[],
-  options: SeoContext & {
+  options: SeoContent & {
     description: string;
     resolveUrl: (url: string, origin: string) => string;
   },
@@ -28,7 +28,7 @@ export function galleryJsonLd(
       image: sections.flatMap((section) =>
         section.images.map((image) => ({
           '@type': 'ImageObject',
-          contentUrl: options.resolveUrl(image.imageUrl, seoOrigin(options)),
+          contentUrl: options.resolveUrl(image.imageUrl, seoOrigin()),
           caption: image.caption || image.altText || section.label,
         })),
       ),

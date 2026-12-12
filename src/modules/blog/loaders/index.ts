@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
 import { escapeLikePattern, pickTranslation } from '@/core/localized-read';
@@ -26,25 +26,8 @@ export function createBlogLoaders(database: Database = defaultDb) {
     }) {
       const page = options.page ?? 1;
       const limit = options.limit ?? 20;
-      const escaped = options.search ? escapeLikePattern(options.search.trim()) : undefined;
       const published = eq(blogPosts.isPublished, true);
-      let condition = published;
-
-      if (escaped) {
-        const matches = await database
-          .select({ postId: blogPostTranslations.postId })
-          .from(blogPostTranslations)
-          .where(ilike(blogPostTranslations.title, `%${escaped}%`));
-        condition = and(
-          published,
-          matches.length > 0
-            ? or(
-                ilike(blogPosts.slug, `%${escaped}%`),
-                inArray(blogPosts.id, matches.map((row) => row.postId)),
-              )
-            : ilike(blogPosts.slug, `%${escaped}%`),
-        );
-      }
+      let categoryCondition: SQL | undefined;
 
       if (options.categorySlug) {
         const [category] = await database
@@ -60,14 +43,40 @@ export function createBlogLoaders(database: Database = defaultDb) {
           .from(blogPostCategories)
           .where(eq(blogPostCategories.categoryId, category.id));
         if (links.length === 0) return { items: [], total: 0, page, totalPages: 0 };
-        condition = and(condition, inArray(blogPosts.id, links.map((link) => link.postId)));
+        categoryCondition = inArray(blogPosts.id, links.map((link) => link.postId));
       }
 
-      const rows = await database
-        .select()
-        .from(blogPosts)
-        .where(condition)
-        .orderBy(desc(blogPosts.publishedAt));
+      // Adaptateur SQL : la recherche littérale échappée est exécutée ici,
+      // à l'intérieur du seam de lecture publique.
+      const loadRows = async (query: string) => {
+        const escaped = query ? escapeLikePattern(query) : undefined;
+        let condition = published;
+
+        if (escaped) {
+          const matches = await database
+            .select({ postId: blogPostTranslations.postId })
+            .from(blogPostTranslations)
+            .where(ilike(blogPostTranslations.title, `%${escaped}%`));
+          condition = and(
+            published,
+            matches.length > 0
+              ? or(
+                  ilike(blogPosts.slug, `%${escaped}%`),
+                  inArray(blogPosts.id, matches.map((row) => row.postId)),
+                )
+              : ilike(blogPosts.slug, `%${escaped}%`),
+          );
+        }
+
+        if (categoryCondition) condition = and(condition, categoryCondition);
+
+        return database
+          .select()
+          .from(blogPosts)
+          .where(condition)
+          .orderBy(desc(blogPosts.publishedAt));
+      };
+
       const translations = await database.select().from(blogPostTranslations);
       const links = await database
         .select({ postId: blogPostCategories.postId, categoryId: blogPostCategories.categoryId })
@@ -80,10 +89,9 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .where(eq(comments.moderationState, 'approved'))
         .groupBy(comments.postId);
 
-      // Les lignes sont déjà préfiltrées en SQL (recherche littérale échappée) :
-      // aucun adaptateur de recherche en mémoire n'est nécessaire.
+      // Recherche SQL préfiltrée par l'adaptateur : aucun filtre en mémoire.
       return readPublic({
-        rows,
+        loadRows,
         locale: options.locale,
         page,
         limit,

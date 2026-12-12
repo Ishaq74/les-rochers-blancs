@@ -1,17 +1,13 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import { dashboardActions } from './actions';
 
-export const dashboardCapabilities = defineModuleCapabilities({
-  content: false,
-  localization: false,
-  media: false,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: false,
-  search: false,
-});
+export const dashboardImplementation = {
+  actions: dashboardActions,
+} as const satisfies ModuleImplementation;
 
 export const dashboardCapabilityProviders = defineModuleCapabilityProviders({
   content: undefined,
@@ -25,3 +21,8 @@ export const dashboardCapabilityProviders = defineModuleCapabilityProviders({
   cache: undefined,
   search: undefined,
 });
+
+export const dashboardCapabilities = deriveModuleCapabilities(
+  dashboardCapabilityProviders,
+  dashboardImplementation,
+);

@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { eq, type Column, type ColumnBaseConfig, type ColumnDataType } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
 
 /**
@@ -9,21 +10,24 @@ import { db } from '@/db';
  * update-or-insert the parent, replace all translations on update, and insert
  * the supplied translations only when the list is non-empty.
  */
+type StringIdColumn = PgColumn<ColumnBaseConfig<ColumnDataType, string> & { data: string }>;
+
+export type TranslatedParentTable = PgTable & { readonly id: StringIdColumn };
+export type TranslatedTranslationsTable = PgTable;
+
 export interface TranslatedUpsertInput<TData extends object, TTranslation extends object> {
   /** Existing parent id; when omitted a new row is inserted. */
   id?: string;
-  /** Parent pgTable (must expose an `id` column). */
-  table: any;
+  /** Parent pgTable (exposes an `id` column). */
+  table: TranslatedParentTable;
   /** Translation pgTable whose rows point back to the parent. */
-  translationsTable: any;
+  translationsTable: TranslatedTranslationsTable;
   /** Column name on the translation table holding the parent id. */
   foreignKey: string;
   /** Parent columns, without `id` and without the translations array. */
   data: TData;
   /** Translation rows, without the parent id column. */
   translations: TTranslation[];
-  /** Called inside the transaction with the final parent id, after translations are written. */
-  onSaved?: (id: string) => void;
 }
 
 export async function translatedUpsert<TData extends object, TTranslation extends object>({
@@ -33,7 +37,6 @@ export async function translatedUpsert<TData extends object, TTranslation extend
   foreignKey,
   data,
   translations,
-  onSaved,
 }: TranslatedUpsertInput<TData, TTranslation>): Promise<{ id: string }> {
   return db.transaction(async (tx) => {
     let entityId: string;
@@ -41,7 +44,8 @@ export async function translatedUpsert<TData extends object, TTranslation extend
     if (id) {
       await tx.update(table).set({ ...data, updatedAt: new Date() }).where(eq(table.id, id));
       entityId = id;
-      await tx.delete(translationsTable).where(eq(translationsTable[foreignKey], id));
+      const foreignKeyColumn = (translationsTable as unknown as Record<string, Column>)[foreignKey];
+      await tx.delete(translationsTable).where(eq(foreignKeyColumn, id));
     } else {
       const [row] = await tx.insert(table).values(data).returning({ id: table.id });
       entityId = row.id;
@@ -53,7 +57,6 @@ export async function translatedUpsert<TData extends object, TTranslation extend
       );
     }
 
-    onSaved?.(entityId);
     return { id: entityId };
   });
 }

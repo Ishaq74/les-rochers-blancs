@@ -1,6 +1,6 @@
-import { contentJsonLd, type JsonLd, type SeoContext } from '@/core/seo';
+import { contentJsonLd, type JsonLd, type SeoContent } from '@/core/seo';
 
-export function homeJsonLd(options: SeoContext & {
+export function homeJsonLd(options: SeoContent & {
   description: string;
   address: string;
   phone: string;

@@ -1,28 +1,27 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
-import { contactActions } from './actions';
-import { contactCapabilities, contactCapabilityProviders } from './capabilities';
+import { contactCapabilityProviders, contactImplementation } from './capabilities';
 
 export const contactPresentations = defineModulePresentations({
   card: [],
   list: [],
   single: [],
-  ui: ['form'],
+  ui: [],
 });
 
-export const contactModule: ModuleDefinition = {
+export const contactModule = defineModule({
   id: 'contact',
   entity: 'contact_message',
-  capabilities: contactCapabilities,
   capabilityProviders: contactCapabilityProviders,
+  implementation: contactImplementation,
   presentations: contactPresentations,
-};
+});
 
 assertModuleCapabilityProviders(contactModule);
 
 export const contactExports = {
-  actions: contactActions,
+  actions: contactImplementation.actions,
 } as const;

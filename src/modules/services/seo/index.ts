@@ -1,4 +1,4 @@
-import { contentJsonLd, sitePageUrl, type JsonLd, type SeoContext } from '@/core/seo';
+import { contentJsonLd, sitePageUrl, type JsonLd, type SeoContent } from '@/core/seo';
 
 interface ServiceForSeo {
   slug: string;
@@ -10,7 +10,7 @@ interface ServiceForSeo {
 
 export function serviceListJsonLd(
   services: Array<Pick<ServiceForSeo, 'slug' | 'name'>>,
-  options: SeoContext,
+  options: SeoContent,
 ): JsonLd {
   return contentJsonLd(options, {
     type: 'ItemList',
@@ -29,7 +29,7 @@ export function serviceListJsonLd(
   });
 }
 
-export function serviceJsonLd(service: ServiceForSeo, options: SeoContext & { slug: string }): JsonLd {
+export function serviceJsonLd(service: ServiceForSeo, options: SeoContent & { slug: string }): JsonLd {
   return contentJsonLd(options, {
     type: 'Service',
     path: `/services/${options.slug}`,

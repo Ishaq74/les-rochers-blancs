@@ -1,21 +1,19 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
+import * as catalogue from '@/core/catalogue';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import { contactActions } from './actions';
 
-export const contactCapabilities = defineModuleCapabilities({
-  content: false,
-  localization: true,
-  media: false,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: false,
-  search: false,
-});
+export const contactImplementation = {
+  actions: contactActions,
+  catalogue,
+} as const satisfies ModuleImplementation;
 
 export const contactCapabilityProviders = defineModuleCapabilityProviders({
   content: undefined,
-  localization: '@/core/catalogue',
+  localization: 'catalogue',
   media: undefined,
   seo: undefined,
   taxonomy: undefined,
@@ -25,3 +23,5 @@ export const contactCapabilityProviders = defineModuleCapabilityProviders({
   cache: undefined,
   search: undefined,
 });
+
+export const contactCapabilities = deriveModuleCapabilities(contactCapabilityProviders, contactImplementation);

@@ -18,19 +18,19 @@ export function createServicesLoaders(database: Database = defaultDb) {
     },
 
     async listPublicServices(locale: string, search?: string) {
-      const rows = await database
-        .select()
-        .from(services)
-        .where(eq(services.isActive, true))
-        .orderBy(asc(services.sortOrder));
       const translations = await database.select().from(serviceTranslations);
       // Pas de pagination côté service : la page affiche la liste complète.
-      const result = readPublic({
-        rows,
+      const result = await readPublic({
+        // Adaptateur de lecture : toutes les lignes actives, recherche en mémoire.
+        loadRows: () => database
+          .select()
+          .from(services)
+          .where(eq(services.isActive, true))
+          .orderBy(asc(services.sortOrder)),
         locale,
         search,
         page: 1,
-        limit: rows.length || 1,
+        limit: Number.MAX_SAFE_INTEGER,
         toLocalized: (row, resolvedLocale) => {
           const translation = pickTranslation(
             translations.filter((item) => item.serviceId === row.id),

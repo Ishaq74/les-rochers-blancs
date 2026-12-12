@@ -151,15 +151,16 @@ export const hotelActions = {
     handler: async (input, ctx) => {
       adminGuard(ctx);
       const { translations, id, ...data } = input;
-      return translatedUpsert({
+      const saved = await translatedUpsert({
         id,
         table: schema.openings,
         translationsTable: schema.openingTranslations,
         foreignKey: 'openingId',
         data,
         translations,
-        onSaved: () => freshness.declareChange('cms'),
       });
+      freshness.declareChange('cms');
+      return saved;
     },
   }),
 

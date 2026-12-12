@@ -5,7 +5,6 @@ import Footer from '@/components/layout/Footer.astro';
 import { ServiceListingPage } from '@/modules/services/components';
 import { servicesLoaders } from '@/modules/services/loaders';
 import { serviceListJsonLd } from '@/modules/services/seo';
-import { getDeploymentConfig } from '@/core/deployment-config';
 import { t, type Locale } from '@/lib/i18n';
 import { cookieSource, resolvePresentation } from '@/core/presentation';
 
@@ -16,8 +15,7 @@ const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const services = await servicesLoaders.listPublicServices(lang, search);
 const view = resolvePresentation('services-list', cookieSource(Astro.cookies));
 const title = t('services.title', lang);
-const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = serviceListJsonLd(services, { title, lang, origin });
+const jsonLd = serviceListJsonLd(services, { title, lang });
 ---
 
 <BaseLayout

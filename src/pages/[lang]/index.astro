@@ -13,7 +13,6 @@ import Footer from '@/components/layout/Footer.astro';
 import type { Locale } from '@/lib/i18n';
 import { contentLoaders } from '@/modules/content/loaders';
 import { homeJsonLd } from '@/modules/content/seo';
-import { getDeploymentConfig } from '@/core/deployment-config';
 
 // Must stay dynamic so admin DB updates are visible immediately on the public site.
 export const prerender = false;
@@ -32,12 +31,9 @@ const [heroTitle, brandName, tagline, address, phone, email] = await Promise.all
 const title = `${heroTitle} — ${brandName}`;
 const description = tagline;
 
-const siteUrl = getDeploymentConfig().publicOrigin;
-
 const jsonLd = homeJsonLd({
   title: brandName,
   description,
-  origin: siteUrl,
   lang,
   address,
   phone,

@@ -1,28 +1,27 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
-import { settingsActions } from './actions';
-import { settingsCapabilities, settingsCapabilityProviders } from './capabilities';
+import { settingsCapabilityProviders, settingsImplementation } from './capabilities';
 
 export const settingsPresentations = defineModulePresentations({
   card: [],
   list: [],
   single: [],
-  ui: ['admin-panel'],
+  ui: [],
 });
 
-export const settingsModule: ModuleDefinition = {
+export const settingsModule = defineModule({
   id: 'settings',
   entity: 'site_setting',
-  capabilities: settingsCapabilities,
   capabilityProviders: settingsCapabilityProviders,
+  implementation: settingsImplementation,
   presentations: settingsPresentations,
-};
+});
 
 assertModuleCapabilityProviders(settingsModule);
 
 export const settingsExports = {
-  actions: settingsActions,
+  actions: settingsImplementation.actions,
 } as const;

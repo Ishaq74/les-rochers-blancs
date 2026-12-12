@@ -3,12 +3,7 @@ import {
   defineModule,
   defineModulePresentations,
 } from '@/core/modules';
-import { galleryActions } from './actions';
-import { galleryAdmin } from './admin';
-import { galleryCapabilityProviders } from './capabilities';
-import { galleryI18n } from './i18n';
-import { galleryLoaders } from './loaders';
-import * as gallerySchema from './schema';
+import { galleryCapabilityProviders, galleryImplementation } from './capabilities';
 
 export const galleryPresentations = defineModulePresentations({
   card: ['default'],
@@ -21,15 +16,16 @@ export const galleryModule = defineModule({
   id: 'gallery',
   entity: 'gallery_image',
   capabilityProviders: galleryCapabilityProviders,
+  implementation: galleryImplementation,
   presentations: galleryPresentations,
 });
 
 assertModuleCapabilityProviders(galleryModule);
 
 export const galleryExports = {
-  actions: galleryActions,
-  loaders: galleryLoaders,
-  schema: gallerySchema,
-  admin: galleryAdmin,
-  i18n: galleryI18n,
+  actions: galleryImplementation.actions,
+  loaders: galleryImplementation.loaders,
+  schema: galleryImplementation.schema,
+  admin: galleryImplementation.admin,
+  i18n: galleryImplementation.i18n,
 } as const;

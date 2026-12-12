@@ -1,22 +1,22 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
+import * as catalogue from '@/core/catalogue';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import * as uploads from '@/lib/uploads';
+import { restaurantActions } from './actions';
 
-export const restaurantCapabilities = defineModuleCapabilities({
-  content: true,
-  localization: true,
-  media: true,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: false,
-  search: false,
-});
+export const restaurantImplementation = {
+  actions: restaurantActions,
+  catalogue,
+  uploads,
+} as const satisfies ModuleImplementation;
 
 export const restaurantCapabilityProviders = defineModuleCapabilityProviders({
-  content: '@/modules/restaurant/actions',
-  localization: '@/core/catalogue',
-  media: '@/lib/uploads',
+  content: 'actions',
+  localization: 'catalogue',
+  media: 'uploads',
   seo: undefined,
   taxonomy: undefined,
   publication: undefined,
@@ -25,3 +25,8 @@ export const restaurantCapabilityProviders = defineModuleCapabilityProviders({
   cache: undefined,
   search: undefined,
 });
+
+export const restaurantCapabilities = deriveModuleCapabilities(
+  restaurantCapabilityProviders,
+  restaurantImplementation,
+);

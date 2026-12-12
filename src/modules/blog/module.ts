@@ -3,12 +3,7 @@ import {
   defineModule,
   defineModulePresentations,
 } from '@/core/modules';
-import { blogActions } from './actions';
-import { blogAdmin } from './admin';
-import { blogCapabilityProviders } from './capabilities';
-import { blogI18n } from './i18n';
-import { blogLoaders } from './loaders';
-import * as blogSchema from './schema';
+import { blogCapabilityProviders, blogImplementation } from './capabilities';
 
 export const blogPresentations = defineModulePresentations({
   card: ['default', 'compact', 'featured', 'horizontal'],
@@ -21,15 +16,16 @@ export const blogModule = defineModule({
   id: 'blog',
   entity: 'blog_post',
   capabilityProviders: blogCapabilityProviders,
+  implementation: blogImplementation,
   presentations: blogPresentations,
 });
 
 assertModuleCapabilityProviders(blogModule);
 
 export const blogExports = {
-  actions: blogActions,
-  loaders: blogLoaders,
-  schema: blogSchema,
-  admin: blogAdmin,
-  i18n: blogI18n,
+  actions: blogImplementation.actions,
+  loaders: blogImplementation.loaders,
+  schema: blogImplementation.schema,
+  admin: blogImplementation.admin,
+  i18n: blogImplementation.i18n,
 } as const;

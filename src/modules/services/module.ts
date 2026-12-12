@@ -1,8 +1,5 @@
 import { assertModuleCapabilityProviders, defineModule, defineModulePresentations } from '@/core/modules';
-import { servicesActions } from './actions';
-import { servicesCapabilityProviders } from './capabilities';
-import { servicesLoaders } from './loaders';
-import * as servicesSchema from './schema';
+import { servicesCapabilityProviders, servicesImplementation } from './capabilities';
 
 export const servicesPresentations = defineModulePresentations({
   card: ['default', 'compact', 'featured', 'horizontal'],
@@ -15,13 +12,14 @@ export const servicesModule = defineModule({
   id: 'services',
   entity: 'service',
   capabilityProviders: servicesCapabilityProviders,
+  implementation: servicesImplementation,
   presentations: servicesPresentations,
 });
 
 assertModuleCapabilityProviders(servicesModule);
 
 export const servicesExports = {
-  actions: servicesActions,
-  loaders: servicesLoaders,
-  schema: servicesSchema,
+  actions: servicesImplementation.actions,
+  loaders: servicesImplementation.loaders,
+  schema: servicesImplementation.schema,
 } as const;

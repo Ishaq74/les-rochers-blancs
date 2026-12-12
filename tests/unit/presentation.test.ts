@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   PRESENTATIONS,
+  bindViewChange,
   cookieSource,
   localStorageSource,
   noStoredValue,
   resolvePresentation,
   resolveView,
+  type PresentationKind,
 } from "@/core/presentation";
 
 describe("presentation preferences", () => {
@@ -85,5 +87,87 @@ describe("presentation preferences", () => {
     expect(resolvePresentation("admin-services", localStorageSource(storage))).toBe("cards");
     expect(resolvePresentation("admin-blog", localStorageSource())).toBe("cards");
     expect(resolvePresentation("blog-list", noStoredValue)).toBe("grid");
+  });
+
+  it("tire les options, icônes, clés i18n et espacements de la config partagée", () => {
+    const expected: Record<PresentationKind, {
+      options: ReadonlyArray<{ value: string; labelKey: string; icon: string }>;
+      spacing: string;
+    }> = {
+      "blog-list": {
+        options: [
+          { value: "grid", labelKey: "common.gridView", icon: "mdi:view-grid" },
+          { value: "horizontal", labelKey: "common.listView", icon: "mdi:view-headline" },
+        ],
+        spacing: "mt-6",
+      },
+      "services-list": {
+        options: [
+          { value: "grid", labelKey: "common.gridView", icon: "mdi:view-grid" },
+          { value: "list", labelKey: "common.listView", icon: "mdi:view-headline" },
+        ],
+        spacing: "mt-6",
+      },
+      "blog-reader": {
+        options: [
+          { value: "standard", labelKey: "common.standardView", icon: "mdi:file-document-outline" },
+          { value: "reader", labelKey: "common.readerView", icon: "mdi:book-open-outline" },
+        ],
+        spacing: "mt-4",
+      },
+      "services-reader": {
+        options: [
+          { value: "standard", labelKey: "common.standardView", icon: "mdi:file-document-outline" },
+          { value: "reader", labelKey: "common.readerView", icon: "mdi:book-open-outline" },
+        ],
+        spacing: "mt-4",
+      },
+      "admin-blog": {
+        options: [
+          { value: "cards", labelKey: "common.cardsView", icon: "mdi:view-grid" },
+          { value: "list", labelKey: "common.listView", icon: "mdi:view-headline" },
+          { value: "table", labelKey: "common.tableView", icon: "mdi:table" },
+        ],
+        spacing: "",
+      },
+      "admin-services": {
+        options: [
+          { value: "cards", labelKey: "common.cardsView", icon: "mdi:view-grid" },
+          { value: "list", labelKey: "common.listView", icon: "mdi:view-headline" },
+          { value: "table", labelKey: "common.tableView", icon: "mdi:table" },
+        ],
+        spacing: "",
+      },
+    };
+
+    for (const [kind, spec] of Object.entries(expected)) {
+      const preference = PRESENTATIONS[kind as PresentationKind];
+      expect(preference.options).toEqual(spec.options);
+      expect(preference.allowed).toEqual(spec.options.map((option) => option.value));
+      expect(preference.spacing).toBe(spec.spacing);
+    }
+  });
+});
+
+describe("bindViewChange", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("possède la vue courante et ne réagit qu'à sa propre clé", () => {
+    const listeners: Array<(event: unknown) => void> = [];
+    vi.stubGlobal("window", {
+      addEventListener(type: string, listener: (event: unknown) => void) {
+        if (type === "view-change") listeners.push(listener);
+      },
+    });
+
+    const rendered: string[] = [];
+    const render = bindViewChange("blog-admin-view", "cards", (view) => rendered.push(view));
+    render();
+    listeners[0]({ detail: { key: "services-admin-view", value: "table" } });
+    listeners[0]({ detail: { key: "blog-admin-view" } });
+    listeners[0]({ detail: { key: "blog-admin-view", value: "table" } });
+    render();
+
+    expect(rendered).toEqual(["cards", "cards", "table", "table"]);
   });
 });

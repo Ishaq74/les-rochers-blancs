@@ -1,8 +1,5 @@
 import { assertModuleCapabilityProviders, defineModule, defineModulePresentations } from '@/core/modules';
-import { bookingActions } from './actions';
-import { bookingCapabilityProviders } from './capabilities';
-import { bookingLoaders } from './loaders';
-import * as bookingSchema from './schema';
+import { bookingCapabilityProviders, bookingImplementation } from './capabilities';
 
 export const bookingPresentations = defineModulePresentations({
   card: ['default'],
@@ -15,13 +12,14 @@ export const bookingModule = defineModule({
   id: 'booking',
   entity: 'booking_link',
   capabilityProviders: bookingCapabilityProviders,
+  implementation: bookingImplementation,
   presentations: bookingPresentations,
 });
 
 assertModuleCapabilityProviders(bookingModule);
 
 export const bookingExports = {
-  actions: bookingActions,
-  loaders: bookingLoaders,
-  schema: bookingSchema,
+  actions: bookingImplementation.actions,
+  loaders: bookingImplementation.loaders,
+  schema: bookingImplementation.schema,
 } as const;

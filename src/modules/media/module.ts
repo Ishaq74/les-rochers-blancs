@@ -1,28 +1,27 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
-import { mediaActions } from './actions';
-import { mediaCapabilities, mediaCapabilityProviders } from './capabilities';
+import { mediaCapabilityProviders, mediaImplementation } from './capabilities';
 
 export const mediaPresentations = defineModulePresentations({
   card: [],
   list: [],
   single: [],
-  ui: ['admin-panel'],
+  ui: [],
 });
 
-export const mediaModule: ModuleDefinition = {
+export const mediaModule = defineModule({
   id: 'media',
   entity: 'media',
-  capabilities: mediaCapabilities,
   capabilityProviders: mediaCapabilityProviders,
+  implementation: mediaImplementation,
   presentations: mediaPresentations,
-};
+});
 
 assertModuleCapabilityProviders(mediaModule);
 
 export const mediaExports = {
-  actions: mediaActions,
+  actions: mediaImplementation.actions,
 } as const;

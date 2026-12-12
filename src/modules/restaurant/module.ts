@@ -1,28 +1,27 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
-import { restaurantActions } from './actions';
-import { restaurantCapabilities, restaurantCapabilityProviders } from './capabilities';
+import { restaurantCapabilityProviders, restaurantImplementation } from './capabilities';
 
 export const restaurantPresentations = defineModulePresentations({
-  card: ['default'],
-  list: ['default'],
-  single: ['default'],
-  ui: ['admin-panel'],
+  card: [],
+  list: [],
+  single: [],
+  ui: [],
 });
 
-export const restaurantModule: ModuleDefinition = {
+export const restaurantModule = defineModule({
   id: 'restaurant',
   entity: 'restaurant_menu',
-  capabilities: restaurantCapabilities,
   capabilityProviders: restaurantCapabilityProviders,
+  implementation: restaurantImplementation,
   presentations: restaurantPresentations,
-};
+});
 
 assertModuleCapabilityProviders(restaurantModule);
 
 export const restaurantExports = {
-  actions: restaurantActions,
+  actions: restaurantImplementation.actions,
 } as const;

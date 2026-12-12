@@ -1,17 +1,15 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import { freshness } from '@/core/freshness';
+import { settingsActions } from './actions';
 
-export const settingsCapabilities = defineModuleCapabilities({
-  content: false,
-  localization: false,
-  media: false,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: true,
-  search: false,
-});
+export const settingsImplementation = {
+  actions: settingsActions,
+  freshness,
+} as const satisfies ModuleImplementation;
 
 export const settingsCapabilityProviders = defineModuleCapabilityProviders({
   content: undefined,
@@ -22,6 +20,8 @@ export const settingsCapabilityProviders = defineModuleCapabilityProviders({
   publication: undefined,
   comments: undefined,
   moderation: undefined,
-  cache: '@/core/freshness',
+  cache: 'freshness',
   search: undefined,
 });
+
+export const settingsCapabilities = deriveModuleCapabilities(settingsCapabilityProviders, settingsImplementation);

@@ -3,12 +3,7 @@ import {
   defineModule,
   defineModulePresentations,
 } from '@/core/modules';
-import { contentActions } from './actions';
-import { contentAdmin } from './admin';
-import { contentCapabilityProviders } from './capabilities';
-import { contentI18n } from './i18n';
-import { contentLoaders } from './loaders';
-import * as contentSchema from './schema';
+import { contentCapabilityProviders, contentImplementation } from './capabilities';
 
 export const contentPresentations = defineModulePresentations({
   card: ['default'],
@@ -21,15 +16,16 @@ export const contentModule = defineModule({
   id: 'content',
   entity: 'cms_content',
   capabilityProviders: contentCapabilityProviders,
+  implementation: contentImplementation,
   presentations: contentPresentations,
 });
 
 assertModuleCapabilityProviders(contentModule);
 
 export const contentExports = {
-  actions: contentActions,
-  loaders: contentLoaders,
-  schema: contentSchema,
-  admin: contentAdmin,
-  i18n: contentI18n,
+  actions: contentImplementation.actions,
+  loaders: contentImplementation.loaders,
+  schema: contentImplementation.schema,
+  admin: contentImplementation.admin,
+  i18n: contentImplementation.i18n,
 } as const;

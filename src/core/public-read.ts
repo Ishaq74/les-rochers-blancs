@@ -8,8 +8,12 @@ export interface PublicReadResult<T> {
 }
 
 export interface PublicReadOptions<TRow, TItem> {
-  /** Déjà filtrées par l'appelant (SQL) ou complètes pour une recherche en mémoire. */
-  rows: ReadonlyArray<TRow>;
+  /**
+   * Charge les lignes pour la requête normalisée (trim + lowercase).
+   * C'est ici que se trouve la recherche : préfiltre SQL (Post) ou lecture
+   * complète suivie d'un filtre en mémoire (Service).
+   */
+  loadRows: (query: string) => Promise<ReadonlyArray<TRow>> | ReadonlyArray<TRow>;
   locale: string;
   /** Traduit une ligne dans la locale résolue ; c'est le seul endroit où le domaine apparaît. */
   toLocalized: (row: TRow, locale: string) => TItem;
@@ -27,19 +31,22 @@ function positiveInteger(value: number | undefined, fallback: number): number {
 }
 
 /**
- * Pipeline de lecture publique : locale, recherche littérale, pagination et totaux.
- * Aucune dépendance n'est créée ici : l'appelant fournit les lignes et les adaptateurs.
+ * Pipeline de lecture publique : chargement (recherche incluse), locale,
+ * filtre en mémoire éventuel, pagination et totaux.
+ * Aucune dépendance n'est créée ici : l'appelant fournit les adaptateurs.
  */
-export function readPublic<TRow, TItem>(
+export async function readPublic<TRow, TItem>(
   options: PublicReadOptions<TRow, TItem>,
-): PublicReadResult<TItem> {
+): Promise<PublicReadResult<TItem>> {
   const page = positiveInteger(options.page, 1);
   const limit = positiveInteger(options.limit, 20);
   const locale = resolveLocale(options.locale);
   const query = options.search?.trim().toLowerCase() ?? '';
-  const items = options.rows.map((row) => options.toLocalized(row, locale));
+  const rows = await options.loadRows(query);
+  const items = rows.map((row) => options.toLocalized(row, locale));
 
-  // Sans adaptateur de recherche, les lignes sont déjà préfiltrées (par SQL).
+  // L'adaptateur SQL a déjà préfiltré les lignes ; le filtre en mémoire
+  // s'applique après localisation quand l'adaptateur le fournit.
   const matched = query && options.matches
     ? items.filter((item) => options.matches!(item, query))
     : items;

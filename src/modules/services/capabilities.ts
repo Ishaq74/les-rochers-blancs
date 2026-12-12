@@ -1,16 +1,37 @@
-import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
+import * as catalogue from '@/core/catalogue';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import { freshness } from '@/core/freshness';
+import * as uploads from '@/lib/uploads';
+import { servicesActions } from './actions';
+import { servicesLoaders } from './loaders';
+import * as schema from './schema';
+import * as seo from './seo';
+
+export const servicesImplementation = {
+  actions: servicesActions,
+  loaders: servicesLoaders,
+  schema,
+  seo,
+  catalogue,
+  uploads,
+  freshness,
+} as const satisfies ModuleImplementation;
 
 export const servicesCapabilityProviders = defineModuleCapabilityProviders({
-  content: '@/modules/services/loaders',
-  localization: '@/core/catalogue',
-  media: '@/lib/uploads',
-  seo: '@/modules/services/seo',
+  content: 'loaders',
+  localization: 'catalogue',
+  media: 'uploads',
+  seo: 'seo',
   taxonomy: undefined,
-  publication: '@/modules/services/loaders',
+  publication: 'loaders',
   comments: undefined,
   moderation: undefined,
-  cache: '@/core/freshness',
+  cache: 'freshness',
   search: undefined,
 });
 
-export const servicesCapabilities = deriveModuleCapabilities(servicesCapabilityProviders);
+export const servicesCapabilities = deriveModuleCapabilities(servicesCapabilityProviders, servicesImplementation);

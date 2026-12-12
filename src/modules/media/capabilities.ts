@@ -1,22 +1,20 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import * as uploads from '@/lib/uploads';
+import { mediaActions } from './actions';
 
-export const mediaCapabilities = defineModuleCapabilities({
-  content: false,
-  localization: false,
-  media: true,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: false,
-  search: false,
-});
+export const mediaImplementation = {
+  actions: mediaActions,
+  uploads,
+} as const satisfies ModuleImplementation;
 
 export const mediaCapabilityProviders = defineModuleCapabilityProviders({
   content: undefined,
   localization: undefined,
-  media: '@/lib/uploads',
+  media: 'uploads',
   seo: undefined,
   taxonomy: undefined,
   publication: undefined,
@@ -25,3 +23,5 @@ export const mediaCapabilityProviders = defineModuleCapabilityProviders({
   cache: undefined,
   search: undefined,
 });
+
+export const mediaCapabilities = deriveModuleCapabilities(mediaCapabilityProviders, mediaImplementation);

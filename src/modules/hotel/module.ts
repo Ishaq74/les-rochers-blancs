@@ -1,28 +1,27 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
-import { hotelActions } from './actions';
-import { hotelCapabilities, hotelCapabilityProviders } from './capabilities';
+import { hotelCapabilityProviders, hotelImplementation } from './capabilities';
 
 export const hotelPresentations = defineModulePresentations({
-  card: ['default'],
-  list: ['default'],
-  single: ['default'],
-  ui: ['admin-panel'],
+  card: [],
+  list: [],
+  single: [],
+  ui: [],
 });
 
-export const hotelModule: ModuleDefinition = {
+export const hotelModule = defineModule({
   id: 'hotel',
   entity: 'room',
-  capabilities: hotelCapabilities,
   capabilityProviders: hotelCapabilityProviders,
+  implementation: hotelImplementation,
   presentations: hotelPresentations,
-};
+});
 
 assertModuleCapabilityProviders(hotelModule);
 
 export const hotelExports = {
-  actions: hotelActions,
+  actions: hotelImplementation.actions,
 } as const;

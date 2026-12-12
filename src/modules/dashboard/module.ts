@@ -1,28 +1,27 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
-import { dashboardActions } from './actions';
-import { dashboardCapabilities, dashboardCapabilityProviders } from './capabilities';
+import { dashboardCapabilityProviders, dashboardImplementation } from './capabilities';
 
 export const dashboardPresentations = defineModulePresentations({
   card: [],
   list: [],
   single: [],
-  ui: ['admin-panel'],
+  ui: [],
 });
 
-export const dashboardModule: ModuleDefinition = {
+export const dashboardModule = defineModule({
   id: 'dashboard',
   entity: 'dashboard_stat',
-  capabilities: dashboardCapabilities,
   capabilityProviders: dashboardCapabilityProviders,
+  implementation: dashboardImplementation,
   presentations: dashboardPresentations,
-};
+});
 
 assertModuleCapabilityProviders(dashboardModule);
 
 export const dashboardExports = {
-  actions: dashboardActions,
+  actions: dashboardImplementation.actions,
 } as const;

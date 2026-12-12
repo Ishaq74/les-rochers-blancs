@@ -2,7 +2,7 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
 import { ServiceAdminList, ServiceAdminViewToggle } from '@/modules/services/components/admin';
-import { PRESENTATIONS } from '@/core/presentation';
+import { PRESENTATIONS, bindViewChangeScript } from '@/core/presentation';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -133,6 +133,7 @@ const i18n = {
     </div>
   </div>
 
+  <script is:inline set:html={bindViewChangeScript} />
   <script is:inline define:vars={{ locales: LOCALES, i18n, viewKey: PRESENTATIONS['admin-services'].storageKey, initialView: PRESENTATIONS['admin-services'].fallback }}>
     const API = (action, body) => fetch(`/_actions/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
@@ -197,18 +198,10 @@ const i18n = {
       render();
     }
 
-    let currentView = initialView;
-    function render() {
-      window.renderServiceAdminItems(filtered, currentView);
-    }
-
-    // The shared toggle resolves the stored preference and publishes it here;
-    // this page never reads storage itself.
-    window.addEventListener('view-change', e => {
-      if (e.detail && e.detail.key === viewKey) {
-        if (e.detail.value) currentView = e.detail.value;
-        render();
-      }
+    // The shared toggle publishes the stored preference; bindViewChange owns
+    // the current view, so this page never reads storage or tracks it.
+    const render = window.bindViewChange(viewKey, initialView, view => {
+      window.renderServiceAdminItems(filtered, view);
     });
 
     AdminKit.initSearch(document.getElementById('search-input'), () => applyFilters(), 250);

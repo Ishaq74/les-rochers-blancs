@@ -8,7 +8,6 @@ import { serviceJsonLd } from '@/modules/services/seo';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
-import { getDeploymentConfig } from '@/core/deployment-config';
 import { t, type Locale } from '@/lib/i18n';
 import { cookieSource, resolvePresentation } from '@/core/presentation';
 
@@ -28,8 +27,7 @@ const related = allServices.filter((item) => item.id !== service.id).slice(0, 3)
 const reader = resolvePresentation('services-reader', cookieSource(Astro.cookies)) === 'reader';
 
 const title = service.name || t('services.title', lang);
-const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = serviceJsonLd(service, { title, slug, lang, origin });
+const jsonLd = serviceJsonLd(service, { title, slug, lang });
 ---
 
 <BaseLayout

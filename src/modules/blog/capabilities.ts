@@ -1,16 +1,44 @@
-import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
+import * as catalogue from '@/core/catalogue';
+import {
+  defineModuleCapabilityProviders,
+  deriveModuleCapabilities,
+  type ModuleImplementation,
+} from '@/core/modules';
+import { freshness } from '@/core/freshness';
+import * as moderation from '@/core/moderation';
+import * as uploads from '@/lib/uploads';
+import { blogActions } from './actions';
+import { blogAdmin } from './admin';
+import { blogI18n } from './i18n';
+import { blogLoaders } from './loaders';
+import * as schema from './schema';
+import * as seo from './seo';
+
+/** Toutes les dépendances concrètes du module blog, clés par nom de fournisseur. */
+export const blogImplementation = {
+  actions: blogActions,
+  loaders: blogLoaders,
+  schema,
+  admin: blogAdmin,
+  i18n: blogI18n,
+  seo,
+  catalogue,
+  uploads,
+  freshness,
+  moderation,
+} as const satisfies ModuleImplementation;
 
 export const blogCapabilityProviders = defineModuleCapabilityProviders({
-  content: '@/modules/blog/actions',
-  localization: '@/core/catalogue',
-  media: '@/lib/uploads',
-  seo: '@/modules/blog/seo',
-  taxonomy: '@/modules/blog/actions',
-  publication: '@/modules/blog/loaders',
-  comments: '@/modules/blog/actions',
-  moderation: '@/core/moderation',
-  cache: '@/core/freshness',
+  content: 'actions',
+  localization: 'catalogue',
+  media: 'uploads',
+  seo: 'seo',
+  taxonomy: 'actions',
+  publication: 'loaders',
+  comments: 'actions',
+  moderation: 'moderation',
+  cache: 'freshness',
   search: undefined,
 });
 
-export const blogCapabilities = deriveModuleCapabilities(blogCapabilityProviders);
+export const blogCapabilities = deriveModuleCapabilities(blogCapabilityProviders, blogImplementation);

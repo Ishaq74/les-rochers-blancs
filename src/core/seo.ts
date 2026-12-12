@@ -6,12 +6,10 @@ import { getDeploymentConfig } from '@/core/deployment-config';
 export interface SeoContext {
   title: string;
   lang: string;
-  /**
-   * Conformer à PublicOrigin quand l'appelant l'a déjà lue. En son absence,
-   * le module lit la source unique (getDeploymentConfig).
-   */
-  origin?: string;
 }
+
+/** Champs de contenu fournis par un module ; l'origine n'en fait pas partie. */
+export type SeoContent = Pick<SeoContext, 'title' | 'lang'>;
 
 export type JsonLd = Record<string, unknown>;
 
@@ -40,9 +38,8 @@ export function jsonLd(type: string, fields: Record<string, unknown>): JsonLd {
   return { '@context': 'https://schema.org', '@type': type, ...fields };
 }
 
-/** PublicOrigin, sans lecteur concurrent de la configuration. */
-export function seoOrigin(context?: Pick<SeoContext, 'origin'>): string {
-  if (context?.origin) return context.origin.replace(/\/+$/, '');
+/** PublicOrigin, toujours lu depuis le propriétaire unique (ADR 0001). */
+export function seoOrigin(): string {
   return getDeploymentConfig().publicOrigin;
 }
 
@@ -57,8 +54,8 @@ export function sitePathWithoutLocale(path: string): string {
 }
 
 /** Construit l'URL localisée d'une page du site, sans jamais la recomposer dans un module. */
-export function sitePageUrl(path: string, context: Pick<SeoContext, 'lang' | 'origin'>): string {
-  const origin = seoOrigin(context);
+export function sitePageUrl(path: string, context: Pick<SeoContext, 'lang'>): string {
+  const origin = seoOrigin();
   const relative = sitePathWithoutLocale(path);
   if (relative === '/' || relative === '') return `${origin}/${normalizeLocale(context.lang)}/`;
   return `${origin}/${normalizeLocale(context.lang)}${relative}`;
@@ -93,7 +90,7 @@ export interface SiteSeo {
 
 /** Toute la mécanique SEO d'une page : canonical, hreflang, og:url et image. */
 export function buildSiteSeo(input: SiteSeoInput): SiteSeo {
-  const origin = seoOrigin(input);
+  const origin = seoOrigin();
   const currentPath = input.canonicalPath ?? '/';
   const canonicalUrl = `${origin}${currentPath}`;
   const pathWithoutLang = sitePathWithoutLocale(currentPath);

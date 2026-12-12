@@ -31,7 +31,7 @@ const related = relatedResult.items.filter((item) => item.id !== post.id).slice(
 
 const title = post.title || t('blog.untitled', lang);
 const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = blogPostJsonLd(post, { title, slug, lang, origin });
+const jsonLd = blogPostJsonLd(post, { title, slug, lang });
 ---
 
 <BaseLayout
