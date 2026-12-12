@@ -25,7 +25,7 @@
     "test:unit": "node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/unit",
     "test:integration": "node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/integration",
     "i18n:check": "tsx scripts/check-i18n.ts",
-    "typecheck": "astro check",
+    "typecheck": "node scripts/typecheck.mjs",
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx scripts/check-migrations.ts",
     "check:contrast": "tsx scripts/check-contrast.ts",

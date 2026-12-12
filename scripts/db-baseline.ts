@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import postgres from 'postgres';
@@ -23,6 +24,20 @@ type JournalEntry = {
   breakpoints: boolean;
 };
 
+async function expectedHashes(entries: JournalEntry[]) {
+  const expected: Array<{ tag: string; hash: string }> = [];
+  for (const entry of entries) {
+    const migrationPath = resolve(process.cwd(), 'drizzle', `${entry.tag}.sql`);
+    if (!existsSync(migrationPath)) {
+      console.warn(`Journal entry "${entry.tag}" points to a missing SQL file.`);
+      continue;
+    }
+    const query = await readFile(migrationPath, 'utf-8');
+    expected.push({ tag: entry.tag, hash: createHash('sha256').update(query).digest('hex') });
+  }
+  return expected;
+}
+
 async function main() {
   const journalRaw = await readFile(journalPath, 'utf-8');
   const journal = JSON.parse(journalRaw) as { entries: JournalEntry[] };
@@ -36,13 +51,23 @@ async function main() {
     )
   `);
 
-  const [existingLog] = await sql<{ count: number }[]>`
-    select count(*)::int as count
+  const [existingLog] = await sql<{ count: number; hashes: string[] }[]>`
+    select count(*)::int as count, array_agg(hash) as hashes
     from drizzle.__drizzle_migrations
   `;
 
   if ((existingLog?.count ?? 0) > 0) {
-    console.log('Drizzle migrations journal already populated. No baseline needed.');
+    const expected = await expectedHashes(journal.entries);
+    const applied = new Set(existingLog.hashes ?? []);
+    const missing = expected.filter((entry) => !applied.has(entry.hash));
+    if (missing.length > 0) {
+      console.warn(
+        `Journal diverged: ${missing.length}/${expected.length} migrations in drizzle.meta are not applied ` +
+        `(${missing.map((entry) => entry.tag).join(', ')}). Run pnpm db:migrate or apply the missing SQL manually.`,
+      );
+    } else {
+      console.log(`Journal already populated and aligned (${expected.length} migrations). No baseline needed.`);
+    }
     return;
   }
 

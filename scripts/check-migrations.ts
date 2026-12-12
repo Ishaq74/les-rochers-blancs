@@ -24,6 +24,17 @@ try {
   client = postgres(testUrl.toString(), { max: 1 });
   const root = path.join(process.cwd(), 'drizzle');
   const files = fs.readdirSync(root).filter((file) => file.endsWith('.sql')).sort();
+  const journal = JSON.parse(fs.readFileSync(path.join(root, 'meta', '_journal.json'), 'utf8')) as {
+    entries: Array<{ tag: string }>;
+  };
+  const missingTags = journal.entries
+    .filter((entry) => !fs.existsSync(path.join(root, `${entry.tag}.sql`)))
+    .map((entry) => entry.tag);
+  if (missingTags.length > 0) {
+    console.error(`Journal entries without a SQL file: ${missingTags.join(', ')}`);
+    process.exitCode = 1;
+  }
+  console.log(`migrations: ${files.length} SQL files, ${journal.entries.length} journal entries`);
 
   for (const file of files) {
     const content = fs.readFileSync(path.join(root, file), 'utf8');
