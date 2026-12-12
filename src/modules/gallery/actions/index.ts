@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { adminGuard, uuidField } from '@/core/action-contract';
 import { galleryLoaders } from '@/modules/gallery/loaders';
-import { galleryImages } from '@/modules/gallery/schema';
+import { galleryImages, galleryImageTranslations } from '@/modules/gallery/schema';
 import { listGalleryInput, saveGalleryImageInput } from '@/modules/gallery/validation';
 
 export const galleryActions = {
@@ -21,15 +21,30 @@ export const galleryActions = {
     input: saveGalleryImageInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { id, ...data } = input;
-      if (id) {
-        await db.update(galleryImages).set({ ...data, updatedAt: new Date() })
-          .where(eq(galleryImages.id, id));
-        return { id };
-      }
-      const [row] = await db.insert(galleryImages).values(data)
-        .returning({ id: galleryImages.id });
-      return row;
+      const { id, translations, ...data } = input;
+      return db.transaction(async (tx) => {
+        let imageId = id;
+        if (imageId) {
+          await tx.update(galleryImages).set({ ...data, updatedAt: new Date() })
+            .where(eq(galleryImages.id, imageId));
+        } else {
+          const [row] = await tx.insert(galleryImages).values(data)
+            .returning({ id: galleryImages.id });
+          imageId = row.id;
+        }
+
+        // Une traduction vide n'a pas de valeur : on ne stocke que les
+        // langues effectivement renseignées dans le formulaire admin.
+        await tx.delete(galleryImageTranslations)
+          .where(eq(galleryImageTranslations.imageId, imageId));
+        const filled = translations.filter((item) => item.altText?.trim() || item.caption?.trim());
+        if (filled.length > 0) {
+          await tx.insert(galleryImageTranslations).values(
+            filled.map((item) => ({ ...item, imageId })),
+          );
+        }
+        return { id: imageId };
+      });
     },
   }),
 

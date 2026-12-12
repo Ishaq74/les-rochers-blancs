@@ -1336,6 +1336,9 @@
     }
   },
   "gallery": {
+    "altText": "替代文本",
+    "caption": "说明文字",
+    "emptyAlt": "无替代文本",
     "intro": "通过图片了解 Les Rochers Blancs：客房、餐厅与安纳西附近的塞姆诺兹风景。",
     "title": "相册",
     "subtitle": "酒店照片",
