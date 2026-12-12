@@ -23,14 +23,17 @@ const { postId, lang } = Astro.props;
     <div>
       <label class="text-sm font-medium" for="comment-author">{t('comments.form.name', lang)}</label>
       <Input id="comment-author" name="authorName" required minlength="2" maxlength="100" class="mt-1" />
+      <p id="comment-author-error" class="mt-1 hidden text-xs text-error"></p>
     </div>
     <div>
       <label class="text-sm font-medium" for="comment-email">{t('comments.form.email', lang)}</label>
       <Input id="comment-email" name="authorEmail" type="email" required maxlength="300" class="mt-1" />
+      <p id="comment-email-error" class="mt-1 hidden text-xs text-error"></p>
     </div>
     <div>
       <label class="text-sm font-medium" for="comment-content">{t('comments.form.content', lang)}</label>
       <Textarea id="comment-content" name="content" required minlength="10" maxlength="2000" rows="5" class="mt-1" />
+      <p id="comment-content-error" class="mt-1 hidden text-xs text-error"></p>
     </div>
     <Button type="submit" size="sm">{t('comments.form.submit', lang)}</Button>
   </form>
@@ -43,15 +46,39 @@ const { postId, lang } = Astro.props;
   const success = document.getElementById('comment-success');
   const error = document.getElementById('comment-error');
 
+  const fieldErrors = ['author', 'email', 'content'].map((name) =>
+    document.getElementById(`comment-${name}-error`),
+  );
+
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     success?.classList.add('hidden');
     error?.classList.add('hidden');
+    fieldErrors.forEach((element) => element?.classList.add('hidden'));
+
     const { error: actionError } = await actions.submitComment(new FormData(form));
-    if (actionError) error?.classList.remove('hidden');
-    else {
+    if (!actionError) {
       success?.classList.remove('hidden');
       form.reset();
+      return;
     }
+
+    const fields = (actionError as { fields?: Record<string, string[]> }).fields ?? {};
+    const values: Record<string, string | undefined> = {
+      author: fields.authorName?.[0],
+      email: fields.authorEmail?.[0],
+      content: fields.content?.[0],
+    };
+    let hasFieldError = false;
+    ['author', 'email', 'content'].forEach((name, index) => {
+      const message = values[name];
+      const element = fieldErrors[index];
+      if (message && element) {
+        element.textContent = message;
+        element.classList.remove('hidden');
+        hasFieldError = true;
+      }
+    });
+    if (!hasFieldError || !fields) error?.classList.remove('hidden');
   });
 </script>

@@ -23,10 +23,14 @@ const { targetType, targetId, lang } = Astro.props;
     <Input type="hidden" name="targetType" value={targetType} />
     <Input type="hidden" name="targetId" value={targetId} />
     <input type="text" name="_honey" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-    <StarRating lang={lang} />
+    <div>
+      <StarRating lang={lang} />
+      <p id="review-rating-error" class="mt-1 hidden text-xs text-error"></p>
+    </div>
     <div>
       <label class="text-sm font-medium" for="review-body">{t('reviews.form.comment', lang)}</label>
       <Textarea id="review-body" name="body" rows="4" maxlength="2000" class="mt-1" />
+      <p id="review-body-error" class="mt-1 hidden text-xs text-error"></p>
     </div>
     <Button type="submit" size="sm">{t('reviews.form.submit', lang)}</Button>
   </form>
@@ -39,15 +43,36 @@ const { targetType, targetId, lang } = Astro.props;
   const success = document.getElementById('review-success');
   const error = document.getElementById('review-error');
 
+  const fieldErrors = ['rating', 'body'].map((name) => document.getElementById(`review-${name}-error`));
+
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     success?.classList.add('hidden');
     error?.classList.add('hidden');
+    fieldErrors.forEach((element) => element?.classList.add('hidden'));
+
     const { error: actionError } = await actions.submitReview(new FormData(form));
-    if (actionError) error?.classList.remove('hidden');
-    else {
+    if (!actionError) {
       success?.classList.remove('hidden');
       form.reset();
+      return;
     }
+
+    const fields = (actionError as { fields?: Record<string, string[]> }).fields ?? {};
+    const values: Record<string, string | undefined> = {
+      rating: fields.rating?.[0],
+      body: fields.body?.[0],
+    };
+    let hasFieldError = false;
+    ['rating', 'body'].forEach((name, index) => {
+      const message = values[name];
+      const element = fieldErrors[index];
+      if (message && element) {
+        element.textContent = message;
+        element.classList.remove('hidden');
+        hasFieldError = true;
+      }
+    });
+    if (!hasFieldError || !fields) error?.classList.remove('hidden');
   });
 </script>
