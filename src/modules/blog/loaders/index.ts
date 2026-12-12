@@ -13,6 +13,7 @@ import {
   blogPostTranslations,
   blogPosts,
   comments,
+  postReactions,
 } from '@/modules/blog/schema';
 
 type Database = typeof defaultDb;
@@ -177,6 +178,28 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .from(comments)
         .where(eq(comments.moderationState, 'pending'));
       return row.value;
+    },
+
+    async getViewerReaction(postId: string, userId: string | undefined) {
+      if (!userId) return null;
+      const [row] = await database
+        .select({ reactionType: postReactions.reactionType })
+        .from(postReactions)
+        .where(and(
+          eq(postReactions.postId, postId),
+          eq(postReactions.userId, userId),
+        ))
+        .limit(1);
+      return row?.reactionType ?? null;
+    },
+
+    async listReactionCounts(postId: string) {
+      const rows = await database
+        .select({ reactionType: postReactions.reactionType, value: count() })
+        .from(postReactions)
+        .where(eq(postReactions.postId, postId))
+        .groupBy(postReactions.reactionType);
+      return Object.fromEntries(rows.map((row) => [row.reactionType, Number(row.value)])) as Record<string, number>;
     },
   };
 }

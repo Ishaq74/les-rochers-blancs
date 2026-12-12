@@ -1,0 +1,58 @@
+// Articles du cocon sémantique « hôtel restaurant au Semnoz ».
+// Le contenu localisé vit dans 13b, les liaisons de catégories dans 14.
+const authorId = 'a1000000-0000-4000-8000-000000000001';
+
+export default [
+  {
+    id: 'c1000000-0000-4000-8000-000000000001',
+    slug: 'hotel-semnoz-les-rochers-blancs',
+    authorId,
+    imageUrl: '/images/fallback/room-suite.jpg',
+    isPublished: true,
+    publishedAt: new Date('2026-01-15T09:00:00Z'),
+    viewsCount: 128,
+    ratingAverage100: 450,
+    ratingCount: 2,
+    createdAt: new Date('2026-01-10T09:00:00Z'),
+    updatedAt: new Date('2026-01-15T09:00:00Z'),
+  },
+  {
+    id: 'c1000000-0000-4000-8000-000000000002',
+    slug: 'restaurant-semnoz-cuisine-savoyarde',
+    authorId,
+    imageUrl: '/images/fallback/restaurant.jpg',
+    isPublished: true,
+    publishedAt: new Date('2026-02-03T09:00:00Z'),
+    viewsCount: 96,
+    ratingAverage100: 500,
+    ratingCount: 1,
+    createdAt: new Date('2026-01-28T09:00:00Z'),
+    updatedAt: new Date('2026-02-03T09:00:00Z'),
+  },
+  {
+    id: 'c1000000-0000-4000-8000-000000000003',
+    slug: 'chambres-vue-montagne-semnoz',
+    authorId,
+    imageUrl: '/images/fallback/season-summer.jpg',
+    isPublished: true,
+    publishedAt: new Date('2026-02-20T09:00:00Z'),
+    viewsCount: 74,
+    ratingAverage100: 400,
+    ratingCount: 1,
+    createdAt: new Date('2026-02-12T09:00:00Z'),
+    updatedAt: new Date('2026-02-20T09:00:00Z'),
+  },
+  {
+    id: 'c1000000-0000-4000-8000-000000000004',
+    slug: 'randonnees-semnoz-depart-hotel',
+    authorId,
+    imageUrl: '/images/fallback/hero-mountain.jpg',
+    isPublished: true,
+    publishedAt: new Date('2026-03-10T09:00:00Z'),
+    viewsCount: 63,
+    ratingAverage100: 500,
+    ratingCount: 1,
+    createdAt: new Date('2026-03-01T09:00:00Z'),
+    updatedAt: new Date('2026-03-10T09:00:00Z'),
+  },
+];

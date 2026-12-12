@@ -671,6 +671,19 @@
     }
   },
   "blog": {
+    "share": {
+      "label": "Share this article",
+      "x": "Share on X",
+      "facebook": "Share on Facebook",
+      "linkedin": "Share on LinkedIn",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "error": "Could not copy link"
+    },
+    "reaction": {
+      "label": "Your reaction",
+      "signIn": "Sign in to react"
+    },
     "title": "Blog",
     "subtitle": "Manage blog posts",
     "new": "New post",

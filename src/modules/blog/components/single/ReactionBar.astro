@@ -1,0 +1,103 @@
+---
+import { Icon } from 'astro-icon/components';
+import { t, type Locale } from '@/lib/i18n';
+import { BLOG_REACTION_TYPES } from '../../domain';
+
+interface Props {
+  postId: string;
+  activeReaction: string | null;
+  counts: Record<string, number>;
+  lang: Locale;
+}
+
+const { postId, activeReaction, counts, lang } = Astro.props;
+const ICONS: Record<string, string> = {
+  LIKE: 'mdi:thumb-up',
+  LOVE: 'mdi:heart',
+  FIRE: 'mdi:fire',
+  CLAP: 'mdi:hand-clap',
+};
+---
+
+<div
+  class="flex flex-wrap items-center gap-2"
+  data-blog-engagement-bar
+  data-post-id={postId}
+>
+  <span class="me-2 text-sm font-medium text-muted-foreground">{t('blog.reaction.label', lang)}</span>
+  {BLOG_REACTION_TYPES.map((type) => {
+    const isActive = activeReaction === type;
+    const count = counts[type] ?? 0;
+    return (
+      <button
+        type="button"
+        class:list={[
+          'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition',
+          'hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground',
+        ]}
+        data-engagement-reaction={type}
+        data-count={count}
+        aria-pressed={isActive ? 'true' : 'false'}
+        aria-label={`${t('blog.reaction.label', lang)} : ${type} (${count})`}
+      >
+        <Icon name={ICONS[type]} class="size-4" />
+        <bdi>{count}</bdi>
+      </button>
+    );
+  })}
+</div>
+
+<script>
+  import { actions } from 'astro:actions';
+
+  // Une barre = un article. Le ciblage par conteneur évite les doubles requêtes
+  // quand la page porte plusieurs barres (article + recommandations).
+  function initReactionBars() {
+    for (const bar of document.querySelectorAll<HTMLElement>('[data-blog-engagement-bar]')) {
+      if (bar.dataset.bound === 'true') continue;
+      bar.dataset.bound = 'true';
+
+      const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-engagement-reaction]'));
+      let active = buttons.find((button) => button.getAttribute('aria-pressed') === 'true')
+        ?.dataset.engagementReaction ?? null;
+
+      const paint = () => {
+        for (const button of buttons) {
+          const selected = button.dataset.engagementReaction === active;
+          button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+          const value = Number(button.dataset.count ?? '0');
+          const label = button.querySelector('bdi');
+          if (label) label.textContent = String(value);
+        }
+      };
+
+      for (const button of buttons) {
+        button.addEventListener('click', async () => {
+          const postId = bar.dataset.postId;
+          const type = button.dataset.engagementReaction;
+          if (!postId || !type) return;
+
+          const previous = active;
+          try {
+            const { data, error } = await actions.toggleBlogReaction({ postId, reactionType: type as never });
+            if (error || !data) return;
+            active = data.active ? type : null;
+            for (const candidate of buttons) {
+              const key = candidate.dataset.engagementReaction;
+              if (key === type) candidate.dataset.count = String(data.count);
+              else if (key === previous && data.active && previous) {
+                candidate.dataset.count = String(Math.max(0, Number(candidate.dataset.count ?? 0) - 1));
+              }
+            }
+            paint();
+          } catch {
+            // L'état reste inchangé : l'ActionError est déjà remontée à la console.
+          }
+        });
+      }
+    }
+  }
+
+  initReactionBars();
+  document.addEventListener('astro:after-swap', initReactionBars);
+</script>

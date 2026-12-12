@@ -1,0 +1,83 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Button } from '@/components/starwind/button';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  /** URL absolue de l'article (origin + chemin localisé). */
+  url: string;
+  title: string;
+  lang: Locale;
+}
+
+const { url, title, lang } = Astro.props;
+const encodedUrl = encodeURIComponent(url);
+const encodedTitle = encodeURIComponent(title);
+---
+
+<div
+  class="flex flex-wrap items-center gap-2 border-y border-border py-4"
+  data-blog-share-bar
+  data-t-copied={t('blog.share.copied', lang)}
+  data-t-error={t('blog.share.error', lang)}
+>
+  <span class="me-2 text-sm font-medium text-muted-foreground">{t('blog.share.label', lang)}</span>
+  <Button
+    variant="outline"
+    size="icon-sm"
+    href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={t('blog.share.x', lang)}
+  >
+    <Icon name="mdi:twitter" class="size-4" />
+  </Button>
+  <Button
+    variant="outline"
+    size="icon-sm"
+    href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={t('blog.share.facebook', lang)}
+  >
+    <Icon name="mdi:facebook" class="size-4" />
+  </Button>
+  <Button
+    variant="outline"
+    size="icon-sm"
+    href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={t('blog.share.linkedin', lang)}
+  >
+    <Icon name="mdi:linkedin" class="size-4" />
+  </Button>
+  <Button variant="outline" size="icon-sm" type="button" data-share-copy aria-label={t('blog.share.copy', lang)}>
+    <Icon name="mdi:link" class="size-4" />
+  </Button>
+  <span class="sr-only" aria-live="polite" data-share-status></span>
+</div>
+
+<script>
+  // Portée au conteneur : plusieurs barres peuvent coexister sur une page.
+  function initShareBars() {
+    for (const bar of document.querySelectorAll<HTMLElement>('[data-blog-share-bar]')) {
+      const button = bar.querySelector<HTMLButtonElement>('[data-share-copy]');
+      const status = bar.querySelector<HTMLElement>('[data-share-status]');
+      if (!button || !status || button.dataset.bound === 'true') continue;
+      button.dataset.bound = 'true';
+
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          status.textContent = bar.dataset.tCopied ?? '';
+        } catch {
+          status.textContent = bar.dataset.tError ?? '';
+        }
+      });
+    }
+  }
+
+  initShareBars();
+  document.addEventListener('astro:after-swap', initShareBars);
+</script>

@@ -34,6 +34,11 @@ export const submitCommentInput = z.object({
   _honey: z.string().max(0).nullish().transform((value) => value ?? ''),
 });
 
+export const toggleBlogReactionInput = z.object({
+  postId: uuidField,
+  reactionType: z.enum(['LIKE', 'LOVE', 'FIRE', 'CLAP']),
+});
+
 export const saveCategoryInput = z.object({
   id: uuidField.optional(),
   slug: z.string().min(1),

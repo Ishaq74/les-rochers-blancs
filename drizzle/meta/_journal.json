@@ -78,6 +78,13 @@
       "when": 1797058571155,
       "tag": "0010_moderation_transitions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797072247158,
+      "tag": "0011_blog_reactions",
+      "breakpoints": true
     }
   ]
 }

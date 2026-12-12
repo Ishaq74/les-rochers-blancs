@@ -5,5 +5,6 @@ export {
   blogCategoryTranslations,
   blogPostCategories,
   comments,
+  postReactions,
   user,
 } from '@/db/schema';

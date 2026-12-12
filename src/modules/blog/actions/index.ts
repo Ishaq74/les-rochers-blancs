@@ -6,7 +6,7 @@ import * as schema from '@/db/schema';
 import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
 import { assertModerationTransition, MODERATION_STATES } from '@/core/moderation';
 import { blogLoaders } from '@/modules/blog/loaders';
-import { saveCategoryInput, savePostInput, submitCommentInput } from '@/modules/blog/validation';
+import { saveCategoryInput, savePostInput, submitCommentInput, toggleBlogReactionInput } from '@/modules/blog/validation';
 import { intake } from '@/core/intake-policy';
 
 type PostConditions = ReturnType<typeof and>;
@@ -329,6 +329,62 @@ export const blogActions = {
       }).returning({ id: schema.comments.id });
 
       return { id: comment.id, status: 'pending' as const };
+    },
+  }),
+
+  toggleBlogReaction: defineAction({
+    accept: 'json',
+    input: toggleBlogReactionInput,
+    handler: async (input, ctx) => {
+      const user = ctx.locals.user;
+      if (!user) throw new ActionError({ code: 'UNAUTHORIZED', message: 'An account is required' });
+
+      return db.transaction(async (tx) => {
+        const [post] = await tx.select({ id: schema.blogPosts.id })
+          .from(schema.blogPosts)
+          .where(and(
+            eq(schema.blogPosts.id, input.postId),
+            eq(schema.blogPosts.isPublished, true),
+          ))
+          .limit(1);
+        if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
+
+        const [existing] = await tx.select({ reactionType: schema.postReactions.reactionType })
+          .from(schema.postReactions)
+          .where(and(
+            eq(schema.postReactions.postId, input.postId),
+            eq(schema.postReactions.userId, user.id),
+          ))
+          .limit(1);
+
+        const key = and(
+          eq(schema.postReactions.postId, input.postId),
+          eq(schema.postReactions.userId, user.id),
+        );
+        // Un seul type par visiteur : mêmes type => retrait, sinon remplacement.
+        if (existing?.reactionType === input.reactionType) {
+          await tx.delete(schema.postReactions).where(key);
+        } else {
+          if (existing) await tx.delete(schema.postReactions).where(key);
+          await tx.insert(schema.postReactions).values({
+            postId: input.postId,
+            userId: user.id,
+            reactionType: input.reactionType,
+          });
+        }
+
+        const [{ value }] = await tx.select({ value: count() })
+          .from(schema.postReactions)
+          .where(and(
+            eq(schema.postReactions.postId, input.postId),
+            eq(schema.postReactions.reactionType, input.reactionType),
+          ));
+
+        return {
+          active: existing?.reactionType !== input.reactionType,
+          count: value,
+        };
+      });
     },
   }),
 
