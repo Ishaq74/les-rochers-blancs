@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import * as schema from '../src/db/schema';
+import { LOCALES } from '../src/core/catalogue';
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -14,8 +15,6 @@ const db = drizzle(client, { schema });
 // =====================================================
 // LOCALES
 // =====================================================
-const LOCALES = ['fr', 'en', 'ar', 'zh'] as const;
-
 async function seed() {
   console.log('🌱 Seeding database...\n');
 

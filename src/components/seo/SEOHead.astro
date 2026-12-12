@@ -1,6 +1,9 @@
 ---
 import { LOCALES, type Locale } from '@/lib/i18n';
 
+const localePathPattern = new RegExp(`^/(${LOCALES.join('|')})(/|$)`);
+import { getDeploymentConfig } from '@/core/deployment-config';
+
 interface Props {
   title: string;
   description: string;
@@ -27,13 +30,13 @@ const {
   author,
 } = Astro.props;
 
-const siteUrl = (import.meta.env.SITE_URL || 'https://lesrochersblancs.fr').replace(/\/$/, '');
+const siteUrl = getDeploymentConfig().publicOrigin;
 const currentPath = canonicalPath ?? Astro.url.pathname;
 const canonicalUrl = `${siteUrl}${currentPath}`;
 const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
 
 // Build alternate paths for hreflang
-const pathWithoutLang = currentPath.replace(/^\/(fr|en|ar|zh)(\/|$)/, '/');
+const pathWithoutLang = currentPath.replace(localePathPattern, '/');
 const hreflangs = LOCALES.map((locale) => ({
   locale,
   href: `${siteUrl}/${locale}${pathWithoutLang === '/' ? '/' : pathWithoutLang}`,

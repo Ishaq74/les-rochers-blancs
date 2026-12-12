@@ -92,12 +92,30 @@
     "closingNote": "Closing dates of Hotel Les Rochers Blancs differ from those of the Restaurant.",
     "pricingTitle": "Rates",
     "rooms": {
-      "single": { "name": "Single room", "price": "88" },
-      "double1": { "name": "Double room (1 bed)", "price": "98" },
-      "double2": { "name": "Double room (2 beds)", "price": "108" },
-      "triple": { "name": "Triple room", "price": "125" },
-      "quad": { "name": "Quadruple room", "price": "140" },
-      "five": { "name": "Five-person room", "price": "155" }
+      "single": {
+        "name": "Single room",
+        "price": "88"
+      },
+      "double1": {
+        "name": "Double room (1 bed)",
+        "price": "98"
+      },
+      "double2": {
+        "name": "Double room (2 beds)",
+        "price": "108"
+      },
+      "triple": {
+        "name": "Triple room",
+        "price": "125"
+      },
+      "quad": {
+        "name": "Quadruple room",
+        "price": "140"
+      },
+      "five": {
+        "name": "Five-person room",
+        "price": "155"
+      }
     },
     "extras": {
       "title": "Extras",
@@ -280,6 +298,7 @@
       "services": "Services",
       "formations": "Trainings",
       "blog": "Blog",
+      "blogCategories": "Blog categories",
       "comments": "Comments",
       "clients": "CRM Clients",
       "reservations": "Reservations",
@@ -405,13 +424,35 @@
     "title": "Dashboard",
     "welcome": "Welcome to the Les Rochers Blancs administration panel",
     "stats": {
-      "clients": { "title": "Clients", "description": "Total registered clients" },
-      "reservations": { "title": "Reservations", "description": "pending", "pendingDescription": "pending" },
-      "revenue": { "title": "Revenue", "description": "Total paid invoices" },
-      "unpaidInvoices": { "title": "Unpaid Invoices", "description": "To follow up" },
-      "pendingQuotes": { "title": "Pending Quotes", "totalDescription": "quotes total" },
-      "blogPosts": { "title": "Blog Posts", "description": "Published articles" },
-      "comments": { "title": "Comments", "description": "Pending moderation" }
+      "clients": {
+        "title": "Clients",
+        "description": "Total registered clients"
+      },
+      "reservations": {
+        "title": "Reservations",
+        "description": "pending",
+        "pendingDescription": "pending"
+      },
+      "revenue": {
+        "title": "Revenue",
+        "description": "Total paid invoices"
+      },
+      "unpaidInvoices": {
+        "title": "Unpaid Invoices",
+        "description": "To follow up"
+      },
+      "pendingQuotes": {
+        "title": "Pending Quotes",
+        "totalDescription": "quotes total"
+      },
+      "blogPosts": {
+        "title": "Blog Posts",
+        "description": "Published articles"
+      },
+      "comments": {
+        "title": "Comments",
+        "description": "Pending moderation"
+      }
     },
     "quickActions": {
       "title": "Quick Actions",
@@ -662,7 +703,9 @@
       "excerpt": "Excerpt",
       "content": "Content",
       "metaTitle": "Meta Title (SEO)",
-      "metaDescription": "Meta Description (SEO)"
+      "metaDescription": "Meta Description (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "SEO preview",
@@ -676,7 +719,9 @@
       "date": "Date",
       "views": "Views",
       "status": "Status",
-      "actions": "Actions"
+      "actions": "Actions",
+      "author": "Auteur",
+      "categories": "Catégories"
     },
     "toast": {
       "created": "Post created",
@@ -692,6 +737,15 @@
   "comments": {
     "title": "Comments",
     "subtitle": "Moderate blog comments",
+    "form": {
+      "title": "Leave a comment",
+      "name": "Name",
+      "email": "Email (not published)",
+      "content": "Your comment",
+      "submit": "Submit comment",
+      "pending": "Your comment is awaiting moderation.",
+      "noComments": "No comments yet."
+    },
     "pendingTitle": "Pending moderation",
     "noProcessed": "No processed comments",
     "articleLabel": "Post",
@@ -816,7 +870,42 @@
       "deleted": "File deleted",
       "errorUpload": "Upload error",
       "errorDelete": "Error deleting"
-    }
+    },
+    "mediaLibrary": "Médiathèque",
+    "mediaLibraryDescription": "Gérez vos fichiers multimédias et images",
+    "uploadMedia": "Uploader un média",
+    "searchMedia": "Rechercher des médias...",
+    "allFolders": "Tous les dossiers",
+    "general": "Général",
+    "rooms": "Chambres",
+    "restaurant": "Restaurant",
+    "blog": "Blog",
+    "partners": "Partenaires",
+    "newestFirst": "Plus récent d'abord",
+    "oldestFirst": "Plus ancien d'abord",
+    "nameAZ": "Nom A-Z",
+    "nameZA": "Nom Z-A",
+    "largestFirst": "Plus gros d'abord",
+    "smallestFirst": "Plus petit d'abord",
+    "noMediaFound": "Aucun média trouvé",
+    "noMediaDescription": "Commencez par uploader vos premiers fichiers multimédias.",
+    "uploadFirstMedia": "Uploader votre premier média",
+    "staticAssets": "Assets statiques",
+    "staticAsset": "Asset statique",
+    "selectFiles": "Sélectionner des fichiers",
+    "folder": "Dossier",
+    "filename": "Nom du fichier",
+    "altText": "Texte alternatif",
+    "altTextPlaceholder": "Description de l'image pour l'accessibilité",
+    "mediaDetails": "Détails du média",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "urlCopied": "URL copiée",
+    "errorUpload": "Erreur lors de l'upload",
+    "errorDelete": "Erreur lors de la suppression"
   },
   "theme": {
     "title": "Theme",
@@ -1211,5 +1300,28 @@
         ]
       }
     ]
+  },
+  "reviews": {
+    "title": "Reviews",
+    "stars": "stars",
+    "average": "Average rating",
+    "helpful": "Helpful",
+    "noReviews": "No reviews yet.",
+    "form": {
+      "title": "Leave a review",
+      "rating": "Rating",
+      "comment": "Your review (optional)",
+      "submit": "Publish my review",
+      "pending": "Your review is awaiting moderation.",
+      "signIn": "Sign in to leave a review"
+    }
+  },
+  "gallery": {
+    "title": "Gallery",
+    "subtitle": "Photos of the property",
+    "empty": "No photos available.",
+    "hotel": "The hotel",
+    "restaurant": "The restaurant",
+    "rooms": "The rooms"
   }
 }

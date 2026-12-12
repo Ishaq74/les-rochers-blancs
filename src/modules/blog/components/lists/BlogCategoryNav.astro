@@ -1,0 +1,20 @@
+---
+import { Button } from '@/components/starwind/button';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  categories: Array<{ slug: string; name: string }>;
+  lang: Locale;
+}
+
+const { categories, lang } = Astro.props;
+---
+
+<nav class="mt-6 flex flex-wrap gap-2" aria-label={t('blog.title', lang)}>
+  <Button href={`/${lang}/blog`} variant="outline" size="sm">{t('blog.filterAll', lang)}</Button>
+  {categories.map((category) => (
+    <Button href={`/${lang}/blog/category/${category.slug}`} variant="outline" size="sm">
+      {category.name}
+    </Button>
+  ))}
+</nav>

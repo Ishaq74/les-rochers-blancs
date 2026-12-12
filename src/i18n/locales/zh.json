@@ -53,10 +53,34 @@
     "confirmDelete": "删除此时间段？",
     "noItems": "暂无时间段",
     "countSuffix": "个时间段",
-    "form": { "season": "季节 *", "year": "年份 *", "restaurantStart": "餐厅开始", "restaurantEnd": "餐厅结束", "hotelStart": "酒店开始", "hotelEnd": "酒店结束", "sortOrder": "排序" },
-    "seasonOptions": { "summer": "夏季", "winter": "冬季" },
-    "table": { "season": "季节", "year": "年份", "restaurant": "餐厅", "hotel": "酒店", "status": "状态", "actions": "操作" },
-    "toast": { "created": "时间段已创建", "updated": "时间段已更新", "deleted": "时间段已删除", "errorSave": "保存失败", "errorDelete": "删除失败" }
+    "form": {
+      "season": "季节 *",
+      "year": "年份 *",
+      "restaurantStart": "餐厅开始",
+      "restaurantEnd": "餐厅结束",
+      "hotelStart": "酒店开始",
+      "hotelEnd": "酒店结束",
+      "sortOrder": "排序"
+    },
+    "seasonOptions": {
+      "summer": "夏季",
+      "winter": "冬季"
+    },
+    "table": {
+      "season": "季节",
+      "year": "年份",
+      "restaurant": "餐厅",
+      "hotel": "酒店",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "toast": {
+      "created": "时间段已创建",
+      "updated": "时间段已更新",
+      "deleted": "时间段已删除",
+      "errorSave": "保存失败",
+      "errorDelete": "删除失败"
+    }
   },
   "hotel": {
     "sectionLabel": "住宿",
@@ -68,12 +92,30 @@
     "closingNote": "Les Rochers Blancs酒店的关闭日期与餐厅不同。",
     "pricingTitle": "价格",
     "rooms": {
-      "single": { "name": "单人房", "price": "88" },
-      "double1": { "name": "双人房（一张床）", "price": "98" },
-      "double2": { "name": "双人房（两张床）", "price": "108" },
-      "triple": { "name": "三人房", "price": "125" },
-      "quad": { "name": "四人房", "price": "140" },
-      "five": { "name": "五人房", "price": "155" }
+      "single": {
+        "name": "单人房",
+        "price": "88"
+      },
+      "double1": {
+        "name": "双人房（一张床）",
+        "price": "98"
+      },
+      "double2": {
+        "name": "双人房（两张床）",
+        "price": "108"
+      },
+      "triple": {
+        "name": "三人房",
+        "price": "125"
+      },
+      "quad": {
+        "name": "四人房",
+        "price": "140"
+      },
+      "five": {
+        "name": "五人房",
+        "price": "155"
+      }
     },
     "extras": {
       "title": "附加项目",
@@ -179,9 +221,26 @@
     "countSuffix": "条消息",
     "markRead": "已读",
     "markUnread": "未读",
-    "table": { "sender": "发送者", "message": "消息", "language": "语言", "date": "日期", "actions": "操作" },
-    "form": { "name": "姓名", "email": "邮箱", "language": "语言", "date": "日期", "message": "消息" },
-    "toast": { "deleted": "消息已删除", "markedRead": "已标记为已读", "markedUnread": "已标记为未读", "error": "错误" }
+    "table": {
+      "sender": "发送者",
+      "message": "消息",
+      "language": "语言",
+      "date": "日期",
+      "actions": "操作"
+    },
+    "form": {
+      "name": "姓名",
+      "email": "邮箱",
+      "language": "语言",
+      "date": "日期",
+      "message": "消息"
+    },
+    "toast": {
+      "deleted": "消息已删除",
+      "markedRead": "已标记为已读",
+      "markedUnread": "已标记为未读",
+      "error": "错误"
+    }
   },
   "footer": {
     "brandName": "Les Rochers Blancs",
@@ -239,6 +298,7 @@
       "services": "服务",
       "formations": "培训",
       "blog": "博客",
+      "blogCategories": "博客分类",
       "comments": "评论",
       "clients": "CRM 客户",
       "reservations": "预订",
@@ -285,6 +345,7 @@
     "next": "下一页",
     "close": "关闭",
     "search": "搜索",
+    "searchPlaceholder": "搜索…",
     "confirm": "确认",
     "sortOrder": "排序",
     "translations": "翻译",
@@ -298,7 +359,16 @@
     "label": "标签",
     "year": "年份",
     "published": "已发布",
-    "draft": "草稿"
+    "draft": "草稿",
+    "sortBy": "Trier par",
+    "sortNewest": "Plus récent",
+    "sortOldest": "Plus ancien",
+    "sortNameAsc": "Nom A-Z",
+    "sortNameDesc": "Nom Z-A",
+    "sortAmountAsc": "Montant ↑",
+    "sortAmountDesc": "Montant ↓",
+    "nItems": "éléments",
+    "exportCsv": "Exporter CSV"
   },
   "rooms": {
     "title": "客房",
@@ -316,21 +386,73 @@
       "newTitle": "新附加项",
       "confirmDelete": "删除此附加项？"
     },
-    "form": { "slug": "标识 *", "type": "类型 *", "capacity": "容量 *", "pricePerNight": "每晚价格 (€) *", "imageUrl": "图片链接", "sortOrder": "排序" },
-    "table": { "name": "名称", "slug": "标识", "type": "类型", "capacity": "容量", "pricePerNight": "每晚价格", "status": "状态", "actions": "操作" },
-    "toast": { "created": "客房已创建", "updated": "客房已更新", "deleted": "客房已删除", "errorSave": "保存失败", "errorDelete": "删除失败" }
+    "form": {
+      "slug": "标识 *",
+      "type": "类型 *",
+      "capacity": "容量 *",
+      "pricePerNight": "每晚价格 (€) *",
+      "imageUrl": "图片链接",
+      "sortOrder": "排序"
+    },
+    "table": {
+      "name": "名称",
+      "slug": "标识",
+      "type": "类型",
+      "capacity": "容量",
+      "pricePerNight": "每晚价格",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "toast": {
+      "created": "客房已创建",
+      "updated": "客房已更新",
+      "deleted": "客房已删除",
+      "errorSave": "保存失败",
+      "errorDelete": "删除失败"
+    },
+    "types": {
+      "single": "Simple",
+      "double": "Double",
+      "twin": "Twin",
+      "triple": "Triple",
+      "quad": "Quadruple",
+      "five": "Quintuple",
+      "suite": "Suite"
+    }
   },
   "dashboard": {
     "title": "控制面板",
     "welcome": "欢迎来到 Les Rochers Blancs 管理面板",
     "stats": {
-      "clients": { "title": "客户", "description": "注册客户总数" },
-      "reservations": { "title": "预订", "description": "待处理", "pendingDescription": "待处理" },
-      "revenue": { "title": "营业额", "description": "已付款发票总额" },
-      "unpaidInvoices": { "title": "未付发票", "description": "需跟进" },
-      "pendingQuotes": { "title": "待处理报价", "totalDescription": "共计报价" },
-      "blogPosts": { "title": "博客文章", "description": "已发布文章" },
-      "comments": { "title": "评论", "description": "待审核" }
+      "clients": {
+        "title": "客户",
+        "description": "注册客户总数"
+      },
+      "reservations": {
+        "title": "预订",
+        "description": "待处理",
+        "pendingDescription": "待处理"
+      },
+      "revenue": {
+        "title": "营业额",
+        "description": "已付款发票总额"
+      },
+      "unpaidInvoices": {
+        "title": "未付发票",
+        "description": "需跟进"
+      },
+      "pendingQuotes": {
+        "title": "待处理报价",
+        "totalDescription": "共计报价"
+      },
+      "blogPosts": {
+        "title": "博客文章",
+        "description": "已发布文章"
+      },
+      "comments": {
+        "title": "评论",
+        "description": "待审核"
+      }
     },
     "quickActions": {
       "title": "快速操作",
@@ -443,7 +565,8 @@
       "deleted": "发票已删除",
       "errorSave": "保存失败",
       "errorDelete": "删除失败"
-    }
+    },
+    "countSuffix": "facture(s)"
   },
   "quotes": {
     "title": "报价管理",
@@ -497,6 +620,14 @@
       "errorSave": "保存失败",
       "errorDelete": "删除失败",
       "errorConvert": "转换失败"
+    },
+    "countSuffix": "devis",
+    "convert": {
+      "title": "Convertir en facture",
+      "invoiceNumber": "N° Facture",
+      "dueDate": "Date échéance",
+      "submit": "Convertir",
+      "toInvoice": "→ Facture"
     }
   },
   "clients": {
@@ -556,7 +687,12 @@
     "untitled": "（无标题）",
     "publishedLabel": "已发布",
     "selectImage": "选择图片",
-    "markdown": { "bold": "粗体", "italic": "斜体", "link": "链接", "image": "图片" },
+    "markdown": {
+      "bold": "粗体",
+      "italic": "斜体",
+      "link": "链接",
+      "image": "图片"
+    },
     "form": {
       "slug": "标识 (URL)",
       "imageUrl": "封面图片 (URL)",
@@ -564,7 +700,9 @@
       "excerpt": "摘要",
       "content": "内容",
       "metaTitle": "Meta 标题 (SEO)",
-      "metaDescription": "Meta 描述 (SEO)"
+      "metaDescription": "Meta 描述 (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "SEO 预览",
@@ -578,7 +716,9 @@
       "date": "日期",
       "views": "浏览量",
       "status": "状态",
-      "actions": "操作"
+      "actions": "操作",
+      "author": "Auteur",
+      "categories": "Catégories"
     },
     "toast": {
       "created": "文章已创建",
@@ -589,7 +729,10 @@
       "errorSave": "保存失败",
       "errorDelete": "删除失败",
       "error": "错误"
-    }
+    },
+    "preview": "Aperçu",
+    "editMode": "Éditer",
+    "noMediaItems": "Aucune image en médiathèque."
   },
   "comments": {
     "title": "评论管理",
@@ -620,6 +763,15 @@
       "deleted": "评论已删除",
       "confirmDelete": "删除此评论？",
       "error": "错误"
+    },
+    "form": {
+      "title": "Laisser un commentaire",
+      "name": "Nom",
+      "email": "E-mail (non publié)",
+      "content": "Votre commentaire",
+      "submit": "Envoyer le commentaire",
+      "pending": "Votre commentaire est en attente de modération.",
+      "noComments": "Aucun commentaire pour le moment."
     }
   },
   "services": {
@@ -697,15 +849,63 @@
     "countSuffix": "个文件",
     "uploading": "上传中…",
     "siteAssets": "网站资源（只读）",
-    "form": { "file": "文件", "alt": "替代文本", "folder": "文件夹" },
-    "filter": { "all": "所有文件夹", "general": "通用", "rooms": "客房", "restaurant": "餐厅", "blog": "博客", "partners": "合作伙伴" },
+    "form": {
+      "file": "文件",
+      "alt": "替代文本",
+      "folder": "文件夹"
+    },
+    "filter": {
+      "all": "所有文件夹",
+      "general": "通用",
+      "rooms": "客房",
+      "restaurant": "餐厅",
+      "blog": "博客",
+      "partners": "合作伙伴"
+    },
     "toast": {
       "uploaded": "已上传 {{count}} 个文件",
       "urlCopied": "链接已复制",
       "deleted": "文件已删除",
       "errorUpload": "上传失败",
       "errorDelete": "删除失败"
-    }
+    },
+    "uploadHint": "Max 10 Mo. JPEG, PNG, WebP, GIF, SVG, PDF.",
+    "staticCount": "image(s)",
+    "mediaLibrary": "Médiathèque",
+    "mediaLibraryDescription": "Gérez vos fichiers multimédias et images",
+    "uploadMedia": "Uploader un média",
+    "searchMedia": "Rechercher des médias...",
+    "allFolders": "Tous les dossiers",
+    "general": "Général",
+    "rooms": "Chambres",
+    "restaurant": "Restaurant",
+    "blog": "Blog",
+    "partners": "Partenaires",
+    "newestFirst": "Plus récent d'abord",
+    "oldestFirst": "Plus ancien d'abord",
+    "nameAZ": "Nom A-Z",
+    "nameZA": "Nom Z-A",
+    "largestFirst": "Plus gros d'abord",
+    "smallestFirst": "Plus petit d'abord",
+    "noMediaFound": "Aucun média trouvé",
+    "noMediaDescription": "Commencez par uploader vos premiers fichiers multimédias.",
+    "uploadFirstMedia": "Uploader votre premier média",
+    "staticAssets": "Assets statiques",
+    "staticAsset": "Asset statique",
+    "selectFiles": "Sélectionner des fichiers",
+    "folder": "Dossier",
+    "filename": "Nom du fichier",
+    "altText": "Texte alternatif",
+    "altTextPlaceholder": "Description de l'image pour l'accessibilité",
+    "mediaDetails": "Détails du média",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "urlCopied": "URL copiée",
+    "errorUpload": "Erreur lors de l'upload",
+    "errorDelete": "Erreur lors de la suppression"
   },
   "theme": {
     "title": "主题",
@@ -738,6 +938,12 @@
     "toast": {
       "saved": "主题已保存",
       "errorSave": "保存失败"
+    },
+    "types": {
+      "color": "Couleur",
+      "text": "Texte",
+      "number": "Nombre",
+      "font": "Police"
     }
   },
   "settings": {
@@ -747,8 +953,20 @@
     "backup": "备份",
     "addSetting": "添加设置",
     "noSettings": "暂无设置，请在下方添加。",
-    "form": { "key": "键", "keyPlaceholder": "键 (如: site_name)", "value": "值", "category": "分类" },
-    "types": { "text": "文本", "email": "邮箱", "url": "链接", "textarea": "长文本", "boolean": "布尔值", "number": "数字" },
+    "form": {
+      "key": "键",
+      "keyPlaceholder": "键 (如: site_name)",
+      "value": "值",
+      "category": "分类"
+    },
+    "types": {
+      "text": "文本",
+      "email": "邮箱",
+      "url": "链接",
+      "textarea": "长文本",
+      "boolean": "布尔值",
+      "number": "数字"
+    },
     "fields": {
       "site_name": "网站名称",
       "site_description": "描述",
@@ -820,8 +1038,20 @@
     "custom": "自定义",
     "sectionsContent": "区块和内容",
     "confirmDeletePage": "删除此页面及其所有区块？",
-    "pageForm": { "title": "标题", "slug": "标识 (URL)", "slugHint": "仅限小写字母、数字和连字符。" },
-    "pageToast": { "created": "页面已创建", "deleted": "页面已删除", "deleteError": "删除页面失败", "loadError": "加载页面失败", "titleRequired": "标题和标识为必填项", "slugInvalid": "标识只能包含小写字母、数字和连字符", "slugExists": "此标识已存在" }
+    "pageForm": {
+      "title": "标题",
+      "slug": "标识 (URL)",
+      "slugHint": "仅限小写字母、数字和连字符。"
+    },
+    "pageToast": {
+      "created": "页面已创建",
+      "deleted": "页面已删除",
+      "deleteError": "删除页面失败",
+      "loadError": "加载页面失败",
+      "titleRequired": "标题和标识为必填项",
+      "slugInvalid": "标识只能包含小写字母、数字和连字符",
+      "slugExists": "此标识已存在"
+    }
   },
   "menuManager": {
     "title": "菜单管理",
@@ -896,9 +1126,26 @@
     "confirmDelete": "删除此合作伙伴？",
     "noItems": "暂无合作伙伴",
     "countSuffix": "个合作伙伴",
-    "form": { "name": "名称 *", "url": "网站链接", "logoUrl": "Logo链接", "sortOrder": "排序" },
-    "table": { "logo": "Logo", "name": "名称", "url": "链接", "status": "状态", "actions": "操作" },
-    "toast": { "created": "合作伙伴已创建", "updated": "合作伙伴已更新", "deleted": "合作伙伴已删除", "errorSave": "保存失败", "errorDelete": "删除失败" }
+    "form": {
+      "name": "名称 *",
+      "url": "网站链接",
+      "logoUrl": "Logo链接",
+      "sortOrder": "排序"
+    },
+    "table": {
+      "logo": "Logo",
+      "name": "名称",
+      "url": "链接",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "toast": {
+      "created": "合作伙伴已创建",
+      "updated": "合作伙伴已更新",
+      "deleted": "合作伙伴已删除",
+      "errorSave": "保存失败",
+      "errorDelete": "删除失败"
+    }
   },
   "legal": {
     "eyebrow": "法律信息",
@@ -1053,5 +1300,28 @@
         ]
       }
     ]
+  },
+  "reviews": {
+    "title": "评价",
+    "stars": "星",
+    "average": "平均分",
+    "helpful": "有用",
+    "noReviews": "暂无评价。",
+    "form": {
+      "title": "发表评价",
+      "rating": "评分",
+      "comment": "您的评价（可选）",
+      "submit": "发布评价",
+      "pending": "您的评价正在审核中。",
+      "signIn": "登录后发表评价"
+    }
+  },
+  "gallery": {
+    "title": "相册",
+    "subtitle": "酒店照片",
+    "empty": "暂无照片。",
+    "hotel": "酒店",
+    "restaurant": "餐厅",
+    "rooms": "客房"
   }
 }

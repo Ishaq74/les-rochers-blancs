@@ -5,10 +5,8 @@ import { Icon } from 'astro-icon/components';
 import { Image } from 'astro:assets';
 import summerImage from '@/assets/season-summer.jpg';
 import winterImage from '@/assets/season-winter.jpg';
-import { db } from '@/db';
-import { openings as openingsTable, openingTranslations } from '@/db/schema';
-import { eq, asc, desc } from 'drizzle-orm';
-import { cms } from '@/lib/settings';
+import { contentLoaders } from '@/modules/content/loaders';
+
 
 interface Props {
   lang: Locale;
@@ -45,16 +43,9 @@ let seasons: SeasonData[] = [];
 let useFallback = false;
 
 try {
-  const [dbOpenings, dbTrans] = await Promise.all([
-    db.select().from(openingsTable)
-      .where(eq(openingsTable.isActive, true))
-      .orderBy(desc(openingsTable.year), asc(openingsTable.sortOrder)),
-    db.select().from(openingTranslations)
-      .where(eq(openingTranslations.locale, lang)),
-  ]);
+  const dbOpenings = await contentLoaders.listOpenings(lang);
 
   if (dbOpenings.length > 0) {
-    const transMap = new Map(dbTrans.map(tr => [tr.openingId, tr]));
     const imageMap = { summer: summerImage, winter: winterImage };
     const variantMap = { summer: 'primary' as const, winter: 'light' as const };
     const iconMap = { summer: 'mdi:weather-sunny', winter: 'mdi:snowflake' };
@@ -65,7 +56,7 @@ try {
       if (seen.has(opening.season)) continue;
       seen.add(opening.season);
 
-      const tr = transMap.get(opening.id);
+      const tr = opening.translation;
       const restaurantOpen = isDateInRange(opening.restaurantStartDate, opening.restaurantEndDate);
       const hotelOpen = isDateInRange(opening.hotelStartDate, opening.hotelEndDate);
 
@@ -142,10 +133,10 @@ if (useFallback) {
 }
 
 const [sectionTitle, openLabel, closedLabel, openingLabel] = await Promise.all([
-  cms('openings', 'title', lang, 'openings.title'),
-  cms('openings', 'statusOpen', lang, 'openings.statusOpen'),
-  cms('openings', 'statusClosed', lang, 'openings.statusClosed'),
-  cms('openings', 'openingLabel', lang, 'openings.openingLabel'),
+  contentLoaders.text('openings', 'title', lang, 'openings.title'),
+  contentLoaders.text('openings', 'statusOpen', lang, 'openings.statusOpen'),
+  contentLoaders.text('openings', 'statusClosed', lang, 'openings.statusClosed'),
+  contentLoaders.text('openings', 'openingLabel', lang, 'openings.openingLabel'),
 ]);
 ---
 

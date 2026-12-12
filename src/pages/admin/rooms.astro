@@ -1,6 +1,14 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
+import { AdminGalleryPanel } from '@/modules/gallery/components';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+import { contentLoaders } from '@/modules/content/loaders';
+
+const [roomGallery, rooms] = await Promise.all([
+  galleryLoaders.listAdminGallery('rooms'),
+  contentLoaders.listRooms(),
+]);
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -203,6 +211,8 @@ const i18n = {
         </div>
       </form>
     </div>
+
+    <AdminGalleryPanel sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
   </div>
 
   <script is:inline define:vars={{ locales: LOCALES, i18n }}>

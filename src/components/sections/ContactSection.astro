@@ -2,7 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import { t } from '@/lib/i18n';
 import type { Locale } from '@/lib/i18n';
-import { getSetting } from '@/lib/settings';
+import { contentLoaders } from '@/modules/content/loaders';
 
 interface Props {
   lang: Locale;
@@ -12,10 +12,10 @@ const { lang } = Astro.props;
 
 // Fetch from DB site_settings with i18n fallback
 const [phone, email, address, hours] = await Promise.all([
-  getSetting('contact_phone', 'contact.phoneValue', lang),
-  getSetting('contact_email', 'contact.emailValue', lang),
-  getSetting('contact_address', 'contact.addressValue', lang),
-  getSetting('contact_hours', 'contact.hoursValue', lang),
+  contentLoaders.setting('contact_phone', 'contact.phoneValue', lang),
+  contentLoaders.setting('contact_email', 'contact.emailValue', lang),
+  contentLoaders.setting('contact_address', 'contact.addressValue', lang),
+  contentLoaders.setting('contact_hours', 'contact.hoursValue', lang),
 ]);
 ---
 

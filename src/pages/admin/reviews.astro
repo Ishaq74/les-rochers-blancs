@@ -1,0 +1,99 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { Button } from '@/components/starwind/button';
+import { t } from '@/lib/i18n';
+import { reviewsLoaders } from '@/modules/reviews/loaders';
+
+export const prerender = false;
+const lang = 'fr';
+const [pending, helpfulVotes] = await Promise.all([
+  reviewsLoaders.listPendingReviews(),
+  reviewsLoaders.listHelpfulVotes(),
+]);
+const i18n = {
+  title: t('reviews.title', lang),
+  pending: t('comments.pendingTitle', lang),
+  approve: t('comments.approve', lang),
+  reject: t('comments.reject', lang),
+  noItems: t('reviews.noReviews', lang),
+  delete: t('common.delete', lang),
+};
+---
+
+<AdminLayout title={i18n.title} activeNav="reviews" lang={lang}>
+  <div class="space-y-6">
+    <h1 class="text-2xl font-bold tracking-tight">{i18n.pending}</h1>
+    <div class="rounded-xl border border-border bg-card shadow-sm">
+      <div id="review-list" class="divide-y divide-border"></div>
+      <p id="review-empty" class="hidden p-8 text-center text-muted-foreground">{i18n.noItems}</p>
+    </div>
+
+    <div class="rounded-xl border border-border bg-card shadow-sm">
+      <h2 class="p-4 text-lg font-semibold">{t('reviews.helpful', lang)}</h2>
+      <div id="helpful-list" class="divide-y divide-border"></div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ pending, helpfulVotes, i18n }}>
+    const rows = pending;
+    const list = document.getElementById('review-list');
+    const empty = document.getElementById('review-empty');
+
+    function render() {
+      if (!rows.length) { list.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      list.innerHTML = rows.map((row) => `<div class="flex items-center justify-between gap-4 p-4">
+        <div><p class="text-sm font-medium">${'★'.repeat(row.rating)}</p><p class="text-xs text-muted-foreground">${row.kind} · ${new Date(row.createdAt).toLocaleDateString('fr-FR')}</p><p class="mt-1 text-sm">${escapeHtml(row.body || '')}</p></div>
+        <div class="flex gap-2">
+          <button data-review-action="approveReview" data-id="${row.id}" data-target="${row.kind}" data-target-id="${row.targetType}" class="text-xs text-emerald-600 hover:underline">${i18n.approve}</button>
+          <button data-review-action="rejectReview" data-id="${row.id}" data-target="${row.kind}" data-target-id="${row.targetType}" class="text-xs text-amber-600 hover:underline">${i18n.reject}</button>
+        </div>
+      </div>`).join('');
+      bind();
+    }
+
+    function bind() {
+      list.querySelectorAll('[data-review-action]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const action = button.getAttribute('data-review-action');
+          const body = {
+            id: button.getAttribute('data-id'),
+            targetType: button.getAttribute('data-target'),
+            targetId: button.getAttribute('data-target-id'),
+          };
+          await fetch(`/_actions/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          button.closest('div.flex.items-center')?.remove();
+        });
+      });
+    }
+
+    function renderVotes() {
+      const votes = document.getElementById('helpful-list');
+      votes.innerHTML = helpfulVotes.map((vote) => `<div class="flex items-center justify-between gap-4 p-4 text-sm">
+        <span>${escapeHtml(vote.userName)} · ${vote.kind}</span>
+        <button data-vote-kind="${vote.kind}" data-review-id="${vote.reviewId}" data-user-id="${vote.userId}" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
+      </div>`).join('');
+      votes.querySelectorAll('[data-vote-kind]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          await fetch('/_actions/deleteHelpfulVote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              targetType: button.getAttribute('data-vote-kind'),
+              reviewId: button.getAttribute('data-review-id'),
+              userId: button.getAttribute('data-user-id'),
+            }),
+          });
+          button.closest('div')?.remove();
+        });
+      });
+    }
+
+    render();
+    renderVotes();
+  </script>
+</AdminLayout>

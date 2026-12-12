@@ -53,10 +53,34 @@
     "confirmDelete": "حذف هذه الفترة؟",
     "noItems": "لا توجد فترات",
     "countSuffix": "فترة/فترات",
-    "form": { "season": "الموسم *", "year": "السنة *", "restaurantStart": "بداية المطعم", "restaurantEnd": "نهاية المطعم", "hotelStart": "بداية الفندق", "hotelEnd": "نهاية الفندق", "sortOrder": "الترتيب" },
-    "seasonOptions": { "summer": "صيف", "winter": "شتاء" },
-    "table": { "season": "الموسم", "year": "السنة", "restaurant": "المطعم", "hotel": "الفندق", "status": "الحالة", "actions": "إجراءات" },
-    "toast": { "created": "تم إنشاء الفترة", "updated": "تم تحديث الفترة", "deleted": "تم حذف الفترة", "errorSave": "خطأ في الحفظ", "errorDelete": "خطأ في الحذف" }
+    "form": {
+      "season": "الموسم *",
+      "year": "السنة *",
+      "restaurantStart": "بداية المطعم",
+      "restaurantEnd": "نهاية المطعم",
+      "hotelStart": "بداية الفندق",
+      "hotelEnd": "نهاية الفندق",
+      "sortOrder": "الترتيب"
+    },
+    "seasonOptions": {
+      "summer": "صيف",
+      "winter": "شتاء"
+    },
+    "table": {
+      "season": "الموسم",
+      "year": "السنة",
+      "restaurant": "المطعم",
+      "hotel": "الفندق",
+      "status": "الحالة",
+      "actions": "إجراءات"
+    },
+    "toast": {
+      "created": "تم إنشاء الفترة",
+      "updated": "تم تحديث الفترة",
+      "deleted": "تم حذف الفترة",
+      "errorSave": "خطأ في الحفظ",
+      "errorDelete": "خطأ في الحذف"
+    }
   },
   "hotel": {
     "sectionLabel": "إقامة",
@@ -68,12 +92,30 @@
     "closingNote": "تواريخ إغلاق فندق روشيه بلان تختلف عن تواريخ المطعم.",
     "pricingTitle": "الأسعار",
     "rooms": {
-      "single": { "name": "غرفة فردية", "price": "88" },
-      "double1": { "name": "غرفة مزدوجة (سرير واحد)", "price": "98" },
-      "double2": { "name": "غرفة مزدوجة (سريرين)", "price": "108" },
-      "triple": { "name": "غرفة ثلاثية", "price": "125" },
-      "quad": { "name": "غرفة رباعية", "price": "140" },
-      "five": { "name": "غرفة لخمسة أشخاص", "price": "155" }
+      "single": {
+        "name": "غرفة فردية",
+        "price": "88"
+      },
+      "double1": {
+        "name": "غرفة مزدوجة (سرير واحد)",
+        "price": "98"
+      },
+      "double2": {
+        "name": "غرفة مزدوجة (سريرين)",
+        "price": "108"
+      },
+      "triple": {
+        "name": "غرفة ثلاثية",
+        "price": "125"
+      },
+      "quad": {
+        "name": "غرفة رباعية",
+        "price": "140"
+      },
+      "five": {
+        "name": "غرفة لخمسة أشخاص",
+        "price": "155"
+      }
     },
     "extras": {
       "title": "الإضافات",
@@ -179,9 +221,26 @@
     "countSuffix": "رسالة/رسائل",
     "markRead": "مقروءة",
     "markUnread": "غير مقروءة",
-    "table": { "sender": "المرسل", "message": "الرسالة", "language": "اللغة", "date": "التاريخ", "actions": "إجراءات" },
-    "form": { "name": "الاسم", "email": "البريد الإلكتروني", "language": "اللغة", "date": "التاريخ", "message": "الرسالة" },
-    "toast": { "deleted": "تم حذف الرسالة", "markedRead": "تم التعيين كمقروءة", "markedUnread": "تم التعيين كغير مقروءة", "error": "خطأ" }
+    "table": {
+      "sender": "المرسل",
+      "message": "الرسالة",
+      "language": "اللغة",
+      "date": "التاريخ",
+      "actions": "إجراءات"
+    },
+    "form": {
+      "name": "الاسم",
+      "email": "البريد الإلكتروني",
+      "language": "اللغة",
+      "date": "التاريخ",
+      "message": "الرسالة"
+    },
+    "toast": {
+      "deleted": "تم حذف الرسالة",
+      "markedRead": "تم التعيين كمقروءة",
+      "markedUnread": "تم التعيين كغير مقروءة",
+      "error": "خطأ"
+    }
   },
   "footer": {
     "brandName": "Les Rochers Blancs",
@@ -239,6 +298,7 @@
       "services": "الخدمات",
       "formations": "الدورات",
       "blog": "المدونة",
+      "blogCategories": "فئات المدونة",
       "comments": "التعليقات",
       "clients": "عملاء CRM",
       "reservations": "الحجوزات",
@@ -364,13 +424,35 @@
     "title": "لوحة التحكم",
     "welcome": "مرحباً بك في لوحة إدارة Les Rochers Blancs",
     "stats": {
-      "clients": { "title": "العملاء", "description": "إجمالي العملاء المسجلين" },
-      "reservations": { "title": "الحجوزات", "description": "قيد الانتظار", "pendingDescription": "قيد الانتظار" },
-      "revenue": { "title": "الإيراد", "description": "إجمالي الفواتير المدفوعة" },
-      "unpaidInvoices": { "title": "فواتير غير مدفوعة", "description": "للمتابعة" },
-      "pendingQuotes": { "title": "عروض الأسعار المعلّقة", "totalDescription": "عرض سعر إجمالاً" },
-      "blogPosts": { "title": "مقالات المدوّنة", "description": "المقالات المنشورة" },
-      "comments": { "title": "التعليقات", "description": "في انتظار المراجعة" }
+      "clients": {
+        "title": "العملاء",
+        "description": "إجمالي العملاء المسجلين"
+      },
+      "reservations": {
+        "title": "الحجوزات",
+        "description": "قيد الانتظار",
+        "pendingDescription": "قيد الانتظار"
+      },
+      "revenue": {
+        "title": "الإيراد",
+        "description": "إجمالي الفواتير المدفوعة"
+      },
+      "unpaidInvoices": {
+        "title": "فواتير غير مدفوعة",
+        "description": "للمتابعة"
+      },
+      "pendingQuotes": {
+        "title": "عروض الأسعار المعلّقة",
+        "totalDescription": "عرض سعر إجمالاً"
+      },
+      "blogPosts": {
+        "title": "مقالات المدوّنة",
+        "description": "المقالات المنشورة"
+      },
+      "comments": {
+        "title": "التعليقات",
+        "description": "في انتظار المراجعة"
+      }
     },
     "quickActions": {
       "title": "إجراءات سريعة",
@@ -538,6 +620,14 @@
       "errorSave": "خطأ في الحفظ",
       "errorDelete": "خطأ في الحذف",
       "errorConvert": "خطأ في التحويل"
+    },
+    "countSuffix": "devis",
+    "convert": {
+      "title": "Convertir en facture",
+      "invoiceNumber": "N° Facture",
+      "dueDate": "Date échéance",
+      "submit": "Convertir",
+      "toInvoice": "→ Facture"
     }
   },
   "clients": {
@@ -600,7 +690,12 @@
     "preview": "معاينة",
     "editMode": "تعديل",
     "noMediaItems": "لا توجد صور في المكتبة.",
-    "markdown": { "bold": "عريض", "italic": "مائل", "link": "رابط", "image": "صورة" },
+    "markdown": {
+      "bold": "عريض",
+      "italic": "مائل",
+      "link": "رابط",
+      "image": "صورة"
+    },
     "form": {
       "slug": "المعرّف (URL)",
       "imageUrl": "صورة الغلاف (URL)",
@@ -608,7 +703,9 @@
       "excerpt": "مقتطف",
       "content": "المحتوى",
       "metaTitle": "عنوان Meta (SEO)",
-      "metaDescription": "وصف Meta (SEO)"
+      "metaDescription": "وصف Meta (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "معاينة SEO",
@@ -622,7 +719,9 @@
       "date": "التاريخ",
       "views": "المشاهدات",
       "status": "الحالة",
-      "actions": "إجراءات"
+      "actions": "إجراءات",
+      "author": "Auteur",
+      "categories": "Catégories"
     },
     "toast": {
       "created": "تم إنشاء المقال",
@@ -664,6 +763,15 @@
       "deleted": "تم حذف التعليق",
       "confirmDelete": "حذف هذا التعليق؟",
       "error": "خطأ"
+    },
+    "form": {
+      "title": "Laisser un commentaire",
+      "name": "Nom",
+      "email": "E-mail (non publié)",
+      "content": "Votre commentaire",
+      "submit": "Envoyer le commentaire",
+      "pending": "Votre commentaire est en attente de modération.",
+      "noComments": "Aucun commentaire pour le moment."
     }
   },
   "services": {
@@ -743,15 +851,61 @@
     "siteAssets": "أصول الموقع (للقراءة فقط)",
     "uploadHint": "الحد الأقصى 10 ميغابايت. JPEG, PNG, WebP, GIF, SVG, PDF.",
     "staticCount": "صورة/صور",
-    "form": { "file": "ملف", "alt": "نص بديل", "folder": "مجلد" },
-    "filter": { "all": "جميع المجلدات", "general": "عام", "rooms": "الغرف", "restaurant": "المطعم", "blog": "المدوّنة", "partners": "الشركاء" },
+    "form": {
+      "file": "ملف",
+      "alt": "نص بديل",
+      "folder": "مجلد"
+    },
+    "filter": {
+      "all": "جميع المجلدات",
+      "general": "عام",
+      "rooms": "الغرف",
+      "restaurant": "المطعم",
+      "blog": "المدوّنة",
+      "partners": "الشركاء"
+    },
     "toast": {
       "uploaded": "تم رفع {{count}} ملف/ملفات",
       "urlCopied": "تم نسخ الرابط",
       "deleted": "تم حذف الملف",
       "errorUpload": "خطأ في الرفع",
       "errorDelete": "خطأ في الحذف"
-    }
+    },
+    "mediaLibrary": "Médiathèque",
+    "mediaLibraryDescription": "Gérez vos fichiers multimédias et images",
+    "uploadMedia": "Uploader un média",
+    "searchMedia": "Rechercher des médias...",
+    "allFolders": "Tous les dossiers",
+    "general": "Général",
+    "rooms": "Chambres",
+    "restaurant": "Restaurant",
+    "blog": "Blog",
+    "partners": "Partenaires",
+    "newestFirst": "Plus récent d'abord",
+    "oldestFirst": "Plus ancien d'abord",
+    "nameAZ": "Nom A-Z",
+    "nameZA": "Nom Z-A",
+    "largestFirst": "Plus gros d'abord",
+    "smallestFirst": "Plus petit d'abord",
+    "noMediaFound": "Aucun média trouvé",
+    "noMediaDescription": "Commencez par uploader vos premiers fichiers multimédias.",
+    "uploadFirstMedia": "Uploader votre premier média",
+    "staticAssets": "Assets statiques",
+    "staticAsset": "Asset statique",
+    "selectFiles": "Sélectionner des fichiers",
+    "folder": "Dossier",
+    "filename": "Nom du fichier",
+    "altText": "Texte alternatif",
+    "altTextPlaceholder": "Description de l'image pour l'accessibilité",
+    "mediaDetails": "Détails du média",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "urlCopied": "URL copiée",
+    "errorUpload": "Erreur lors de l'upload",
+    "errorDelete": "Erreur lors de la suppression"
   },
   "theme": {
     "title": "المظهر",
@@ -799,8 +953,20 @@
     "backup": "نسخ احتياطي",
     "addSetting": "إضافة إعداد",
     "noSettings": "لا توجد إعدادات. أضف واحدة أدناه.",
-    "form": { "key": "المفتاح", "keyPlaceholder": "المفتاح (مثل: site_name)", "value": "القيمة", "category": "الفئة" },
-    "types": { "text": "نص", "email": "بريد إلكتروني", "url": "رابط", "textarea": "نص طويل", "boolean": "منطقي", "number": "رقم" },
+    "form": {
+      "key": "المفتاح",
+      "keyPlaceholder": "المفتاح (مثل: site_name)",
+      "value": "القيمة",
+      "category": "الفئة"
+    },
+    "types": {
+      "text": "نص",
+      "email": "بريد إلكتروني",
+      "url": "رابط",
+      "textarea": "نص طويل",
+      "boolean": "منطقي",
+      "number": "رقم"
+    },
     "fields": {
       "site_name": "اسم الموقع",
       "site_description": "الوصف",
@@ -872,8 +1038,20 @@
     "custom": "مخصص",
     "sectionsContent": "الأقسام والمحتوى",
     "confirmDeletePage": "حذف هذه الصفحة وجميع أقسامها؟",
-    "pageForm": { "title": "العنوان", "slug": "المعرّف (URL)", "slugHint": "أحرف صغيرة وأرقام وشرطات فقط." },
-    "pageToast": { "created": "تم إنشاء الصفحة", "deleted": "تم حذف الصفحة", "deleteError": "خطأ في حذف الصفحة", "loadError": "خطأ في تحميل الصفحات", "titleRequired": "العنوان والمعرّف مطلوبان", "slugInvalid": "المعرّف يمكن أن يحتوي فقط على أحرف صغيرة وأرقام وشرطات", "slugExists": "هذا المعرّف موجود بالفعل" }
+    "pageForm": {
+      "title": "العنوان",
+      "slug": "المعرّف (URL)",
+      "slugHint": "أحرف صغيرة وأرقام وشرطات فقط."
+    },
+    "pageToast": {
+      "created": "تم إنشاء الصفحة",
+      "deleted": "تم حذف الصفحة",
+      "deleteError": "خطأ في حذف الصفحة",
+      "loadError": "خطأ في تحميل الصفحات",
+      "titleRequired": "العنوان والمعرّف مطلوبان",
+      "slugInvalid": "المعرّف يمكن أن يحتوي فقط على أحرف صغيرة وأرقام وشرطات",
+      "slugExists": "هذا المعرّف موجود بالفعل"
+    }
   },
   "menuManager": {
     "title": "إدارة القوائم",
@@ -935,7 +1113,8 @@
       "errorDelete": "تعذّر الحذف",
       "errorLoad": "تعذّر تحميل القوائم",
       "errorDuplicate": "تعذّر النسخ"
-    }  },
+    }
+  },
   "partners": {
     "sectionLabel": "شركاء",
     "title": "شركاؤنا",
@@ -947,9 +1126,26 @@
     "confirmDelete": "حذف هذا الشريك؟",
     "noItems": "لا يوجد شركاء",
     "countSuffix": "شريك/شركاء",
-    "form": { "name": "الاسم *", "url": "رابط الموقع", "logoUrl": "رابط الشعار", "sortOrder": "الترتيب" },
-    "table": { "logo": "الشعار", "name": "الاسم", "url": "الرابط", "status": "الحالة", "actions": "إجراءات" },
-    "toast": { "created": "تم إنشاء الشريك", "updated": "تم تحديث الشريك", "deleted": "تم حذف الشريك", "errorSave": "خطأ في الحفظ", "errorDelete": "خطأ في الحذف" }
+    "form": {
+      "name": "الاسم *",
+      "url": "رابط الموقع",
+      "logoUrl": "رابط الشعار",
+      "sortOrder": "الترتيب"
+    },
+    "table": {
+      "logo": "الشعار",
+      "name": "الاسم",
+      "url": "الرابط",
+      "status": "الحالة",
+      "actions": "إجراءات"
+    },
+    "toast": {
+      "created": "تم إنشاء الشريك",
+      "updated": "تم تحديث الشريك",
+      "deleted": "تم حذف الشريك",
+      "errorSave": "خطأ في الحفظ",
+      "errorDelete": "خطأ في الحذف"
+    }
   },
   "legal": {
     "eyebrow": "معلومات قانونية",
@@ -1104,5 +1300,28 @@
         ]
       }
     ]
+  },
+  "reviews": {
+    "title": "التقييمات",
+    "stars": "نجوم",
+    "average": "متوسط التقييم",
+    "helpful": "مفيد",
+    "noReviews": "لا توجد تقييمات بعد.",
+    "form": {
+      "title": "اترك تقييمًا",
+      "rating": "التقييم",
+      "comment": "تقييمك (اختياري)",
+      "submit": "نشر التقييم",
+      "pending": "تقييمك في انتظار المراجعة.",
+      "signIn": "سجل الدخول لترك تقييم"
+    }
+  },
+  "gallery": {
+    "title": "المعرض",
+    "subtitle": "صور المؤسسة",
+    "empty": "لا توجد صور متاحة.",
+    "hotel": "الفندق",
+    "restaurant": "المطعم",
+    "rooms": "الغرف"
   }
 }

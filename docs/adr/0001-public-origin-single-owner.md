@@ -1,0 +1,3 @@
+# Un seul propriétaire pour l'origine publique
+
+L'origine publique est aujourd'hui éparpillée entre Astro, l'authentification, Caddy, compose et la documentation, avec trois healthchecks contradictoires. Nous décidons qu'un seul module possède **PublicOrigin**, l'origine, le SSL et le healthcheck ; les fichiers applicatifs et les fichiers conteneur deviennent des adapters. Une configuration absente ou invalide fait échouer le démarrage plutôt que de retomber sur une origine codée en dur. Alternatives écartées : une variable par outil (politique dupliquée) et une valeur par défaut codée en dur (canonical et origines de confiance erronés).

@@ -1,0 +1,17 @@
+---
+import { Badge } from '@/components/starwind/badge';
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  publishedAt?: Date | string | null;
+  viewsCount?: number;
+  lang: Locale;
+}
+
+const { publishedAt, viewsCount, lang } = Astro.props;
+---
+
+<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+  {publishedAt && <Badge variant="secondary" size="sm">{new Date(publishedAt).toLocaleDateString(lang)}</Badge>}
+  {viewsCount !== undefined && <span>{viewsCount} vues</span>}
+</div>

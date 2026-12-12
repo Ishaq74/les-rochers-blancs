@@ -4,10 +4,11 @@ import type { Locale } from '@/lib/i18n';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/starwind/carousel';
 import { Icon } from 'astro-icon/components';
 import { db } from '@/db';
-import { rooms as roomsTable, roomTranslations, roomExtras as roomExtrasTable, roomExtraTranslations, galleryImages } from '@/db/schema';
-import { eq, asc, and } from 'drizzle-orm';
-import { cms } from '@/lib/settings';
-import { DEFAULT_HOTEL_GALLERY } from '@/lib/default-media';
+import { rooms as roomsTable, roomTranslations, roomExtras as roomExtrasTable, roomExtraTranslations } from '@/db/schema';
+import { eq, asc } from 'drizzle-orm';
+import { contentLoaders } from '@/modules/content/loaders';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+import { defaultGalleryImages } from '@/modules/gallery/domain';
 
 interface Props {
   lang: Locale;
@@ -25,14 +26,12 @@ let carouselImages: Array<{ src: string; alt: string }> = [];
 let useFallback = false;
 
 try {
-  const [dbRooms, dbRoomTrans, dbExtras, dbExtraTrans, dbGallery] = await Promise.all([
+  const [dbRooms, dbRoomTrans, dbExtras, dbExtraTrans, gallery] = await Promise.all([
     db.select().from(roomsTable).where(eq(roomsTable.isActive, true)).orderBy(asc(roomsTable.sortOrder)),
     db.select().from(roomTranslations).where(eq(roomTranslations.locale, lang)),
     db.select().from(roomExtrasTable).where(eq(roomExtrasTable.isActive, true)).orderBy(asc(roomExtrasTable.sortOrder)),
     db.select().from(roomExtraTranslations).where(eq(roomExtraTranslations.locale, lang)),
-    db.select().from(galleryImages)
-      .where(and(eq(galleryImages.sectionKey, 'hotel'), eq(galleryImages.isActive, true)))
-      .orderBy(asc(galleryImages.sortOrder)),
+    galleryLoaders.listPublicGallery('hotel'),
   ]);
 
   if (dbRooms.length > 0) {
@@ -50,12 +49,10 @@ try {
     useFallback = true;
   }
 
-  if (dbGallery.length > 0) {
-    carouselImages = dbGallery.map((img) => ({
-      src: img.imageUrl,
-      alt: img.altText || img.caption || '',
-    }));
-  }
+  carouselImages = gallery.map((image) => ({
+    src: image.imageUrl,
+    alt: image.altText || image.caption || '',
+  }));
 } catch {
   useFallback = true;
 }
@@ -74,18 +71,18 @@ if (useFallback) {
 }
 
 const [hotelTitle, hotelSubtitle, hotelDescription, hotelDescription2, hotelGroupNote, hotelClosingNote, hotelPricingTitle, hotelExtrasTitle] = await Promise.all([
-  cms('hotel', 'title', lang, 'hotel.title'),
-  cms('hotel', 'subtitle', lang, 'hotel.subtitle'),
-  cms('hotel', 'description', lang, 'hotel.description'),
-  cms('hotel', 'description2', lang, 'hotel.description2'),
-  cms('hotel', 'groupNote', lang, 'hotel.groupNote'),
-  cms('hotel', 'closingNote', lang, 'hotel.closingNote'),
-  cms('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
-  cms('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
+  contentLoaders.text('hotel', 'title', lang, 'hotel.title'),
+  contentLoaders.text('hotel', 'subtitle', lang, 'hotel.subtitle'),
+  contentLoaders.text('hotel', 'description', lang, 'hotel.description'),
+  contentLoaders.text('hotel', 'description2', lang, 'hotel.description2'),
+  contentLoaders.text('hotel', 'groupNote', lang, 'hotel.groupNote'),
+  contentLoaders.text('hotel', 'closingNote', lang, 'hotel.closingNote'),
+  contentLoaders.text('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
+  contentLoaders.text('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
 ]);
 
 if (carouselImages.length === 0) {
-  carouselImages = DEFAULT_HOTEL_GALLERY.map((src) => ({ src, alt: hotelTitle }));
+  carouselImages = defaultGalleryImages('hotel').map((image) => ({ src: image.imageUrl, alt: hotelTitle }));
 }
 ---
 

@@ -92,12 +92,30 @@
     "closingNote": "Dates de fermeture de l'Hôtel Les Rochers Blancs différentes de celles du Restaurant.",
     "pricingTitle": "Les Tarifs",
     "rooms": {
-      "single": { "name": "Chambre 1 personne", "price": "88" },
-      "double1": { "name": "Chambre 2 personnes (1 lit)", "price": "98" },
-      "double2": { "name": "Chambre 2 personnes (2 lits)", "price": "108" },
-      "triple": { "name": "Chambre 3 personnes", "price": "125" },
-      "quad": { "name": "Chambre 4 personnes", "price": "140" },
-      "five": { "name": "Chambre 5 personnes", "price": "155" }
+      "single": {
+        "name": "Chambre 1 personne",
+        "price": "88"
+      },
+      "double1": {
+        "name": "Chambre 2 personnes (1 lit)",
+        "price": "98"
+      },
+      "double2": {
+        "name": "Chambre 2 personnes (2 lits)",
+        "price": "108"
+      },
+      "triple": {
+        "name": "Chambre 3 personnes",
+        "price": "125"
+      },
+      "quad": {
+        "name": "Chambre 4 personnes",
+        "price": "140"
+      },
+      "five": {
+        "name": "Chambre 5 personnes",
+        "price": "155"
+      }
     },
     "extras": {
       "title": "Suppléments",
@@ -280,6 +298,7 @@
       "services": "Services",
       "formations": "Formations",
       "blog": "Blog",
+      "blogCategories": "Catégories blog",
       "comments": "Commentaires",
       "clients": "Clients CRM",
       "reservations": "Réservations",
@@ -405,13 +424,35 @@
     "title": "Dashboard",
     "welcome": "Bienvenue dans le panneau d'administration des Rochers Blancs",
     "stats": {
-      "clients": { "title": "Clients", "description": "Total clients enregistrés" },
-      "reservations": { "title": "Réservations", "description": "en attente", "pendingDescription": "en attente" },
-      "revenue": { "title": "Chiffre d'affaires", "description": "Total factures payées" },
-      "unpaidInvoices": { "title": "Factures impayées", "description": "À relancer" },
-      "pendingQuotes": { "title": "Devis en attente", "totalDescription": "devis au total" },
-      "blogPosts": { "title": "Articles de blog", "description": "Articles publiés" },
-      "comments": { "title": "Commentaires", "description": "En attente de modération" }
+      "clients": {
+        "title": "Clients",
+        "description": "Total clients enregistrés"
+      },
+      "reservations": {
+        "title": "Réservations",
+        "description": "en attente",
+        "pendingDescription": "en attente"
+      },
+      "revenue": {
+        "title": "Chiffre d'affaires",
+        "description": "Total factures payées"
+      },
+      "unpaidInvoices": {
+        "title": "Factures impayées",
+        "description": "À relancer"
+      },
+      "pendingQuotes": {
+        "title": "Devis en attente",
+        "totalDescription": "devis au total"
+      },
+      "blogPosts": {
+        "title": "Articles de blog",
+        "description": "Articles publiés"
+      },
+      "comments": {
+        "title": "Commentaires",
+        "description": "En attente de modération"
+      }
     },
     "quickActions": {
       "title": "Actions rapides",
@@ -662,7 +703,9 @@
       "excerpt": "Extrait",
       "content": "Contenu",
       "metaTitle": "Meta Title (SEO)",
-      "metaDescription": "Meta Description (SEO)"
+      "metaDescription": "Meta Description (SEO)",
+      "publishedAt": "Date de publication",
+      "categories": "Catégories"
     },
     "seo": {
       "previewTitle": "Aperçu SEO",
@@ -673,7 +716,9 @@
     },
     "table": {
       "title": "Titre",
-      "date": "Date",
+      "date": "Publié le",
+      "author": "Auteur",
+      "categories": "Catégories",
       "views": "Vues",
       "status": "Statut",
       "actions": "Actions"
@@ -692,6 +737,15 @@
   "comments": {
     "title": "Commentaires",
     "subtitle": "Modérez les commentaires du blog",
+    "form": {
+      "title": "Laisser un commentaire",
+      "name": "Nom",
+      "email": "E-mail (non publié)",
+      "content": "Votre commentaire",
+      "submit": "Envoyer le commentaire",
+      "pending": "Votre commentaire est en attente de modération.",
+      "noComments": "Aucun commentaire pour le moment."
+    },
     "pendingTitle": "En attente de modération",
     "noProcessed": "Aucun commentaire traité",
     "articleLabel": "Article",
@@ -789,11 +843,11 @@
     "upload": "Uploader",
     "noItems": "Aucun fichier uploadé",
     "uploadFirst": "Uploader votre premier fichier",
-    "confirmDelete": "Supprimer ce fichier ?",
+    "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce média ?",
     "uploadTitle": "Uploader un fichier",
     "copyUrl": "Copier URL",
     "countSuffix": "fichier(s)",
-    "uploading": "Upload en cours…",
+    "uploading": "Upload en cours...",
     "siteAssets": "Assets du site (lecture seule)",
     "uploadHint": "Max 10 Mo. JPEG, PNG, WebP, GIF, SVG, PDF.",
     "staticCount": "image(s)",
@@ -830,10 +884,8 @@
     "previous": "Précédent",
     "next": "Suivant",
     "urlCopied": "URL copiée",
-    "uploading": "Upload en cours...",
     "errorUpload": "Erreur lors de l'upload",
     "errorDelete": "Erreur lors de la suppression",
-    "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce média ?",
     "form": {
       "file": "Fichier",
       "alt": "Texte alternatif",
@@ -1248,5 +1300,28 @@
         ]
       }
     ]
+  },
+  "reviews": {
+    "title": "Avis",
+    "stars": "étoiles",
+    "average": "Note moyenne",
+    "helpful": "Utile",
+    "noReviews": "Aucun avis pour le moment.",
+    "form": {
+      "title": "Laisser un avis",
+      "rating": "Note",
+      "comment": "Votre avis (optionnel)",
+      "submit": "Publier mon avis",
+      "pending": "Votre avis est en attente de modération.",
+      "signIn": "Connectez-vous pour laisser un avis"
+    }
+  },
+  "gallery": {
+    "title": "Galerie",
+    "subtitle": "Photos de l’établissement",
+    "empty": "Aucune photo disponible.",
+    "hotel": "L’hôtel",
+    "restaurant": "Le restaurant",
+    "rooms": "Les chambres"
   }
 }

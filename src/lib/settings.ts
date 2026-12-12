@@ -2,6 +2,7 @@ import { db } from '@/db';
 import { themeSettings, siteSettings, cmsContent, pageSections } from '@/db/schema';
 import { asc, eq } from 'drizzle-orm';
 import { t, type Locale } from '@/lib/i18n';
+import { freshness } from '@/core/freshness';
 
 // =====================================================
 // THEME SETTINGS — CSS custom properties from DB
@@ -14,18 +15,8 @@ export interface ThemeSetting {
   category: string;
 }
 
-let themeCache: { data: ThemeSetting[]; ts: number } | null = null;
-const CACHE_TTL = 60_000; // 1 minute
-
 export async function getThemeSettings(): Promise<ThemeSetting[]> {
-  if (themeCache && Date.now() - themeCache.ts < CACHE_TTL) return themeCache.data;
-  try {
-    const rows = await db.select().from(themeSettings);
-    themeCache = { data: rows, ts: Date.now() };
-    return rows;
-  } catch {
-    return [];
-  }
+  return freshness.read('theme', 'all', async () => db.select().from(themeSettings));
 }
 
 /**
@@ -52,18 +43,11 @@ export interface SiteSetting {
   category: string;
 }
 
-let siteCache: { data: Map<string, string>; ts: number } | null = null;
-
 export async function getSiteSettings(): Promise<Map<string, string>> {
-  if (siteCache && Date.now() - siteCache.ts < CACHE_TTL) return siteCache.data;
-  try {
+  return freshness.read('site', 'all', async () => {
     const rows = await db.select().from(siteSettings);
-    const map = new Map(rows.map((r) => [r.settingKey, r.settingValue]));
-    siteCache = { data: map, ts: Date.now() };
-    return map;
-  } catch {
-    return new Map();
-  }
+    return new Map(rows.map((r) => [r.settingKey, r.settingValue]));
+  });
 }
 
 /**
@@ -75,6 +59,7 @@ export async function getSetting(siteKey: string, i18nKey: string, locale: Local
   const settings = await getSiteSettings();
   const val = settings.get(siteKey);
   if (val && val.trim()) return val;
+  if (!i18nKey) return '';
   return t(i18nKey, locale);
 }
 
@@ -82,25 +67,11 @@ export async function getSetting(siteKey: string, i18nKey: string, locale: Local
 // CMS CONTENT — Section-based content from DB with i18n fallback
 // =====================================================
 
-let cmsCache: { data: Map<string, string>; ts: number } | null = null;
-
-export function invalidateSettingsCache() {
-  themeCache = null;
-  siteCache = null;
-  cmsCache = null;
-  sectionCache = null;
-}
-
 export async function getCmsContent(): Promise<Map<string, string>> {
-  if (cmsCache && Date.now() - cmsCache.ts < CACHE_TTL) return cmsCache.data;
-  try {
+  return freshness.read('cms', 'all', async () => {
     const rows = await db.select().from(cmsContent);
-    const map = new Map(rows.map((r) => [`${r.sectionKey}.${r.locale}.${r.fieldKey}`, r.content]));
-    cmsCache = { data: map, ts: Date.now() };
-    return map;
-  } catch {
-    return new Map();
-  }
+    return new Map(rows.map((r) => [`${r.sectionKey}.${r.locale}.${r.fieldKey}`, r.content]));
+  });
 }
 
 /**
@@ -115,6 +86,7 @@ export async function cms(sectionKey: string, fieldKey: string, locale: Locale, 
   if (val && val.trim()) return val;
   // Fallback to i18n
   const fallbackKey = i18nKey ?? `${sectionKey}.${fieldKey}`;
+  if (!fallbackKey) return '';
   return t(fallbackKey, locale);
 }
 
@@ -131,27 +103,14 @@ export interface SectionLayout {
   isVisible: boolean;
 }
 
-let sectionCache: { data: Map<string, SectionLayout[]>; ts: number } | null = null;
-
 export async function getPageSections(pageSlug = 'accueil'): Promise<SectionLayout[]> {
-  if (!sectionCache || Date.now() - sectionCache.ts >= CACHE_TTL) {
-    sectionCache = { data: new Map(), ts: Date.now() };
-  }
-  const cached = sectionCache.data.get(pageSlug);
-  if (cached) return cached;
-  try {
+  return freshness.read('sections', pageSlug, async () => {
     const rows = await db.select().from(pageSections)
       .where(eq(pageSections.pageSlug, pageSlug))
       .orderBy(asc(pageSections.sortOrder));
     if (rows.length > 0) {
-      const result = rows.map(r => ({ sectionKey: r.sectionKey, isVisible: r.isVisible }));
-      sectionCache.data.set(pageSlug, result);
-      return result;
+      return rows.map((r) => ({ sectionKey: r.sectionKey, isVisible: r.isVisible }));
     }
-  } catch {
-    // fall through to default
-  }
-  const fallback = DEFAULT_SECTION_ORDER.map(key => ({ sectionKey: key, isVisible: true }));
-  sectionCache.data.set(pageSlug, fallback);
-  return fallback;
+    return DEFAULT_SECTION_ORDER.map((key) => ({ sectionKey: key, isVisible: true }));
+  });
 }

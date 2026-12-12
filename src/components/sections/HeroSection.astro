@@ -2,7 +2,7 @@
 import { Icon } from 'astro-icon/components';
 import type { Locale } from '@/lib/i18n';
 import heroImage from '@/assets/hero-mountain.jpg';
-import { cms } from '@/lib/settings';
+import { contentLoaders } from '@/modules/content/loaders';
 
 interface Props {
   lang: Locale;
@@ -12,11 +12,11 @@ const { lang } = Astro.props;
 
 // CMS-driven with i18n fallback
 const [location, heroTitle, subtitle, tagline, cta] = await Promise.all([
-  cms('hero', 'location', lang),
-  cms('hero', 'title', lang),
-  cms('hero', 'subtitle', lang),
-  cms('hero', 'tagline', lang),
-  cms('hero', 'cta', lang),
+  contentLoaders.text('hero', 'location', lang),
+  contentLoaders.text('hero', 'title', lang),
+  contentLoaders.text('hero', 'subtitle', lang),
+  contentLoaders.text('hero', 'tagline', lang),
+  contentLoaders.text('hero', 'cta', lang),
 ]);
 ---
 

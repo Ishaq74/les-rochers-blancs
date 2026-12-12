@@ -1,0 +1,53 @@
+# Les Rochers Blancs
+
+Le domaine du site de l'hôtel-restaurant : ce qui est publié aux visiteurs, ce qu'ils nous renvoient, et les règles qui decident de sa visibilité publique.
+
+## Language
+
+**Post**:
+Un article du blog, publié dans une ou plusieurs langues.
+_Avoid_: article, entrée de blog
+
+**Service**:
+Une prestation de l'hôtel-restaurant, décrite dans une ou plusieurs langues.
+_Avoid_: prestation, offre, module service
+
+**Review**:
+Une note de 1 à 5, avec un texte optionnel, laissée par un **Guest** sur un **Post** ou un **Service**.
+_Avoid_: avis, témoignage, feedback, Note
+
+**Guest**:
+Une personne qui consulte le site et peut laisser un **Comment** ou une **Review**.
+_Avoid_: visiteur, utilisateur, client
+
+**Comment**:
+Un message laissé par un **Guest** sur un **Post**, soumis à un **ModerationState**.
+_Avoid_: message, remarque, feedback
+
+**PostReview**:
+Une **Review** attachée à un **Post**.
+_Avoid_: avis de blog
+
+**ServiceReview**:
+Une **Review** attachée à un **Service**.
+_Avoid_: avis de prestation
+
+**HelpfulVote**:
+Le vote d'un compte authentifié qui marque une **Review** comme utile, compté une seule fois par **Review**.
+_Avoid_: like, pouce, utile
+
+**ModerationState**:
+L'état unique d'un **Comment** ou d'une **Review** : en attente, approuvé ou rejeté. Seul l'état approuvé est visible publiquement.
+_Avoid_: isApproved, isRejected, statut, modération
+
+**Gallery**:
+Un ensemble ordonné de médias rattaché à une entité de l'hôtel-restaurant (hôtel, restaurant ou chambre).
+_Avoid_: carrousel, album, médias
+
+**OpeningHours**:
+Les plages horaires d'ouverture de l'hôtel-restaurant, publiées dans le site.
+_Avoid_: horaires, schedule
+
+**PublicOrigin**:
+L'origine publique canonique du site, dont dérivent les origines de confiance, la CSP et le sitemap.
+_Avoid_: SITE_URL, APP_DOMAIN, site, configuration du site

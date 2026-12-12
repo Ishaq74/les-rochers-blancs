@@ -1,7 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import type { Locale } from '@/lib/i18n';
-import { cms } from '@/lib/settings';
+import { contentLoaders } from '@/modules/content/loaders';
 
 interface Props {
   lang: Locale;
@@ -10,10 +10,10 @@ interface Props {
 const { lang } = Astro.props;
 
 const [sectionLabel, aboutTitle, aboutSubtitle, aboutDescription] = await Promise.all([
-  cms('about', 'sectionLabel', lang),
-  cms('about', 'title', lang),
-  cms('about', 'subtitle', lang),
-  cms('about', 'description', lang),
+  contentLoaders.text('about', 'sectionLabel', lang),
+  contentLoaders.text('about', 'title', lang),
+  contentLoaders.text('about', 'subtitle', lang),
+  contentLoaders.text('about', 'description', lang),
 ]);
 
 const values = [
@@ -26,8 +26,8 @@ const values = [
 const valueCards = await Promise.all(
   values.map(async (v) => ({
     icon: v.icon,
-    title: await cms('about', `values.${v.key}.title`, lang, `about.values.${v.key}.title`),
-    description: await cms('about', `values.${v.key}.description`, lang, `about.values.${v.key}.description`),
+    title: await contentLoaders.text('about', `values.${v.key}.title`, lang, `about.values.${v.key}.title`),
+    description: await contentLoaders.text('about', `values.${v.key}.description`, lang, `about.values.${v.key}.description`),
   }))
 );
 ---

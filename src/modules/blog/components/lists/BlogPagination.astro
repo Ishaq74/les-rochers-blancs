@@ -1,0 +1,39 @@
+---
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/starwind/pagination';
+
+interface Props {
+  page: number;
+  totalPages: number;
+  basePath: string;
+}
+
+const { page, totalPages, basePath } = Astro.props;
+const urlFor = (target: number) => `${basePath}?page=${target}`;
+---
+
+{totalPages > 1 && (
+  <Pagination class="mt-10">
+    <PaginationContent>
+      {page > 1 && (
+        <PaginationItem>
+          <PaginationPrevious href={urlFor(page - 1)} />
+        </PaginationItem>
+      )}
+      <PaginationItem>
+        <PaginationLink href={urlFor(page)} isActive>{page} / {totalPages}</PaginationLink>
+      </PaginationItem>
+      {page < totalPages && (
+        <PaginationItem>
+          <PaginationNext href={urlFor(page + 1)} />
+        </PaginationItem>
+      )}
+    </PaginationContent>
+  </Pagination>
+)}

@@ -5,10 +5,11 @@ import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext
 import { Button } from '@/components/starwind/button';
 import { Icon } from 'astro-icon/components';
 import { db } from '@/db';
-import { galleryImages, restaurantPricingItems, restaurantPricingTranslations } from '@/db/schema';
-import { and, asc, eq } from 'drizzle-orm';
-import { cms, getSetting } from '@/lib/settings';
-import { DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
+import { restaurantPricingItems, restaurantPricingTranslations } from '@/db/schema';
+import { asc, eq } from 'drizzle-orm';
+import { contentLoaders } from '@/modules/content/loaders';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+import { defaultGalleryImages } from '@/modules/gallery/domain';
 
 interface Props {
   lang: Locale;
@@ -18,27 +19,25 @@ const { lang } = Astro.props;
 
 // CMS-driven content with i18n fallback
 const [restTitle, restSubtitle, restDescription, groupTitle, groupDescription, contactUs, pricingTitle] = await Promise.all([
-  cms('restaurant', 'title', lang),
-  cms('restaurant', 'subtitle', lang),
-  cms('restaurant', 'description', lang),
-  cms('restaurant', 'groupTitle', lang),
-  cms('restaurant', 'groupDescription', lang),
-  cms('restaurant', 'contactUs', lang),
-  cms('restaurant', 'pricingTitle', lang),
+  contentLoaders.text('restaurant', 'title', lang),
+  contentLoaders.text('restaurant', 'subtitle', lang),
+  contentLoaders.text('restaurant', 'description', lang),
+  contentLoaders.text('restaurant', 'groupTitle', lang),
+  contentLoaders.text('restaurant', 'groupDescription', lang),
+  contentLoaders.text('restaurant', 'contactUs', lang),
+  contentLoaders.text('restaurant', 'pricingTitle', lang),
 ]);
 
-const contactEmail = await getSetting('contact_email', 'contact.emailValue', lang);
+const contactEmail = await contentLoaders.setting('contact_email', 'contact.emailValue', lang);
 
 let pricingItems: Array<{ label: string; price?: string | null; description?: string | null }> = [];
 let carouselImages: Array<{ src: string; alt: string }> = [];
 
 try {
-  const [pricingRows, pricingTransRows, galleryRows] = await Promise.all([
+  const [pricingRows, pricingTransRows, gallery] = await Promise.all([
     db.select().from(restaurantPricingItems).where(eq(restaurantPricingItems.isActive, true)).orderBy(asc(restaurantPricingItems.sortOrder)),
     db.select().from(restaurantPricingTranslations).where(eq(restaurantPricingTranslations.locale, lang)),
-    db.select().from(galleryImages)
-      .where(and(eq(galleryImages.sectionKey, 'restaurant'), eq(galleryImages.isActive, true)))
-      .orderBy(asc(galleryImages.sortOrder)),
+    galleryLoaders.listPublicGallery('restaurant'),
   ]);
 
   if (pricingRows.length > 0) {
@@ -53,12 +52,10 @@ try {
     });
   }
 
-  if (galleryRows.length > 0) {
-    carouselImages = galleryRows.map((img) => ({
-      src: img.imageUrl,
-      alt: img.altText || img.caption || restTitle,
-    }));
-  }
+  carouselImages = gallery.map((image) => ({
+    src: image.imageUrl,
+    alt: image.altText || image.caption || restTitle,
+  }));
 } catch {
   // Keep fallback content below when DB is unavailable.
 }
@@ -67,7 +64,7 @@ if (pricingItems.length === 0) {
   const pricingKeys = ['dailySpecial', 'specialty', 'menu', 'childMenu'] as const;
   pricingItems = await Promise.all(
     pricingKeys.map(async (key) => ({
-      label: await cms('restaurant', `pricing.${key}`, lang, `restaurant.pricing.${key}`),
+      label: await contentLoaders.text('restaurant', `pricing.${key}`, lang, `restaurant.pricing.${key}`),
       price: null,
       description: null,
     }))
@@ -75,7 +72,7 @@ if (pricingItems.length === 0) {
 }
 
 if (carouselImages.length === 0) {
-  carouselImages = DEFAULT_RESTAURANT_GALLERY.map((src) => ({ src, alt: restTitle }));
+  carouselImages = defaultGalleryImages('restaurant').map((image) => ({ src: image.imageUrl, alt: restTitle }));
 }
 ---
 

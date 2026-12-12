@@ -1,0 +1,33 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Card, CardContent, CardHeader } from '@/components/starwind/card';
+import { t, type Locale } from '@/lib/i18n';
+
+interface Props {
+  post: {
+    slug: string;
+    title: string;
+    excerpt?: string | null;
+    content?: string | null;
+    publishedAt?: Date | string | null;
+  };
+  lang: Locale;
+}
+
+const { post, lang } = Astro.props;
+const title = post.title || t('blog.untitled', lang);
+---
+
+<Button href={`/${lang}/blog`} variant="ghost" class="h-auto p-0">← {t('blog.title', lang)}</Button>
+<Card class="mt-6">
+  <CardHeader>
+    {post.publishedAt && (
+      <p class="text-xs text-muted-foreground">{new Date(post.publishedAt).toLocaleDateString(lang)}</p>
+    )}
+    <h1 class="font-heading text-4xl font-semibold">{title}</h1>
+    {post.excerpt && <p class="text-lg text-muted-foreground">{post.excerpt}</p>}
+  </CardHeader>
+  <CardContent>
+    {post.content && <div class="whitespace-pre-wrap leading-relaxed">{post.content}</div>}
+  </CardContent>
+</Card>

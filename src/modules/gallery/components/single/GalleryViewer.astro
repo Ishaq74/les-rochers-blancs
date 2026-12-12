@@ -1,0 +1,15 @@
+---
+import { GalleryGrid } from '../lists';
+import type { GalleryImage } from '@/modules/gallery/domain';
+
+interface Props {
+  images: GalleryImage[];
+  label: string;
+}
+
+const { images, label } = Astro.props;
+---
+
+<section class="mt-12" aria-label={label}>
+  <GalleryGrid images={images} />
+</section>

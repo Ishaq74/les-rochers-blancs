@@ -1,0 +1,209 @@
+---
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { Textarea } from '@/components/starwind/textarea';
+import { t, LOCALES, type Locale } from '@/lib/i18n';
+
+interface Props {
+  categories: Array<{
+    id: string;
+    slug: string;
+    imageUrl: string | null;
+    isActive: boolean;
+    sortOrder: number;
+    translations: Array<{ locale: string; name: string; description: string | null }>;
+  }>;
+  lang: Locale;
+}
+
+const { categories, lang } = Astro.props;
+const title = t('adminLayout.nav.blogCategories', lang);
+const i18n = {
+  name: t('common.name', lang),
+  slug: t('common.slug', lang),
+  status: t('common.status', lang),
+  actions: t('common.actions', lang),
+  active: t('common.active', lang),
+  inactive: t('common.inactive', lang),
+  sortOrder: t('common.sortOrder', lang),
+  translations: t('common.translations', lang),
+  description: t('common.description', lang),
+  save: t('common.save', lang),
+  cancel: t('common.cancel', lang),
+  delete: t('common.delete', lang),
+  edit: t('common.edit', lang),
+  noItems: t('blog.noItems', lang),
+  confirmDelete: t('blog.confirmDelete', lang),
+};
+---
+
+<section class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold tracking-tight">{title}</h1>
+    <Button id="btn-add" type="button" size="sm">+ {t('blog.new', lang)}</Button>
+  </div>
+
+  <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="border-b border-border bg-muted/50">
+        <tr>
+          <th class="px-4 py-3 text-left font-medium">{i18n.name}</th>
+          <th class="px-4 py-3 text-left font-medium">{i18n.slug}</th>
+          <th class="px-4 py-3 text-left font-medium">{i18n.sortOrder}</th>
+          <th class="px-4 py-3 text-left font-medium">{i18n.status}</th>
+          <th class="px-4 py-3 text-left font-medium">{i18n.actions}</th>
+        </tr>
+      </thead>
+      <tbody id="data-tbody"></tbody>
+    </table>
+    <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{i18n.noItems}</p>
+  </div>
+</section>
+
+<div id="edit-dialog" class="fixed inset-0 z-50 hidden">
+  <div class="fixed inset-0 bg-black/50" data-close></div>
+  <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto border-l border-border bg-card p-6 shadow-xl">
+    <h2 class="text-lg font-semibold">{title}</h2>
+    <form id="edit-form" class="mt-4 space-y-4">
+      <Input type="hidden" name="id" />
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1">
+          <label class="text-sm font-medium" for="cat-slug">{i18n.slug} *</label>
+          <Input id="cat-slug" name="slug" required />
+        </div>
+        <div class="space-y-1">
+          <label class="text-sm font-medium" for="cat-order">{i18n.sortOrder}</label>
+          <Input id="cat-order" name="sortOrder" type="number" value="0" />
+        </div>
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <Input type="checkbox" name="isActive" checked /> {i18n.active}
+      </label>
+      <div>
+        <p class="mb-2 text-sm font-medium">{i18n.translations}</p>
+        <div class="flex gap-1 border-b border-border">
+          {LOCALES.map((loc, index) => (
+            <Button type="button" variant={index === 0 ? 'default' : 'ghost'} size="sm" data-locale={loc}>{loc.toUpperCase()}</Button>
+          ))}
+        </div>
+        {LOCALES.map((loc, index) => (
+          <div data-locale-panel={loc} class:list={['space-y-3 pt-3', index !== 0 && 'hidden']}>
+            <div class="space-y-1">
+              <label class="text-sm font-medium">{i18n.name} ({loc.toUpperCase()})</label>
+              <Input name={`trans_${loc}_name`} required={loc === 'fr'} />
+            </div>
+            <div class="space-y-1">
+              <label class="text-sm font-medium">{i18n.description} ({loc.toUpperCase()})</label>
+              <Textarea name={`trans_${loc}_description`} rows="3" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="flex gap-2 pt-2">
+        <Button type="submit" size="sm">{i18n.save}</Button>
+        <Button type="button" variant="outline" size="sm" data-close>{i18n.cancel}</Button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script is:inline define:vars={{ locales: LOCALES, i18n, categories }}>
+  const API = (action, body) => fetch(`/_actions/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then((r) => r.json());
+
+  let items = categories;
+
+  function nameOf(category) {
+    const fr = category.translations?.find((row) => row.locale === 'fr');
+    return fr?.name || category.slug;
+  }
+
+  function badge(active) {
+    return active
+      ? `<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">${i18n.active}</span>`
+      : `<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700">${i18n.inactive}</span>`;
+  }
+
+  function render() {
+    const tbody = document.getElementById('data-tbody');
+    const empty = document.getElementById('data-empty');
+    if (!items.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+    empty.classList.add('hidden');
+    tbody.innerHTML = items.map((category) => `<tr class="border-b border-border hover:bg-muted/50">
+      <td class="px-4 py-3 font-medium">${escapeHtml(nameOf(category))}</td>
+      <td class="px-4 py-3 text-xs text-muted-foreground">${escapeHtml(category.slug)}</td>
+      <td class="px-4 py-3">${escapeHtml(String(category.sortOrder))}</td>
+      <td class="px-4 py-3">${badge(category.isActive)}</td>
+      <td class="px-4 py-3 space-x-1">
+        <button onclick="editCategory('${escapeHtml(category.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
+        <button onclick="deleteCategory('${escapeHtml(category.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
+      </td>
+    </tr>`).join('');
+  }
+
+  async function load() {
+    const response = await API('listBlogCategories', {});
+    items = response.data ?? response;
+    render();
+  }
+
+  function openDialog() { document.getElementById('edit-dialog').classList.remove('hidden'); }
+  function closeDialog() { document.getElementById('edit-dialog').classList.add('hidden'); }
+
+  window.editCategory = (id) => {
+    const category = items.find((item) => item.id === id);
+    if (!category) return;
+    const form = document.getElementById('edit-form');
+    form.querySelector('[name=id]').value = category.id;
+    form.slug.value = category.slug;
+    form.sortOrder.value = category.sortOrder;
+    form.isActive.checked = category.isActive;
+    for (const locale of locales) {
+      const translation = category.translations?.find((row) => row.locale === locale);
+      form[`trans_${locale}_name`].value = translation?.name ?? '';
+      form[`trans_${locale}_description`].value = translation?.description ?? '';
+    }
+    openDialog();
+  };
+
+  window.deleteCategory = async (id) => {
+    if (!confirm(i18n.confirmDelete)) return;
+    await API('deleteBlogCategory', { id });
+    await load();
+  };
+
+  document.getElementById('btn-add').addEventListener('click', () => {
+    const form = document.getElementById('edit-form');
+    form.reset();
+    form.querySelector('[name=id]').value = '';
+    openDialog();
+  });
+  document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeDialog));
+  document.querySelectorAll('[data-locale]').forEach((tab) => tab.addEventListener('click', () => {
+    document.querySelectorAll('[data-locale-panel]').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.dataset.localePanel !== tab.dataset.locale);
+    });
+  }));
+  document.getElementById('edit-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const translations = locales.map((locale) => ({
+      locale,
+      name: form[`trans_${locale}_name`].value.trim(),
+      description: form[`trans_${locale}_description`].value.trim() || undefined,
+    })).filter((translation) => translation.name);
+    const id = form.querySelector('[name=id]').value || undefined;
+    await API('saveBlogCategory', {
+      id,
+      slug: form.slug.value.trim(),
+      sortOrder: Number(form.sortOrder.value) || 0,
+      isActive: form.isActive.checked,
+      translations,
+    });
+    closeDialog();
+    await load();
+  });
+
+  render();
+</script>

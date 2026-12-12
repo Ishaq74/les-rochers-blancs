@@ -5,14 +5,14 @@ import Footer from '@/components/layout/Footer.astro';
 import { Badge } from '@/components/starwind/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/starwind/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/starwind/accordion';
-import { t, getSection, type Locale } from '@/lib/i18n';
-import { getSiteSettings } from '@/lib/settings';
+import { t, type Locale } from '@/lib/i18n';
+import { contentLoaders } from '@/modules/content/loaders';
 
 export const prerender = false;
 
 const { lang } = Astro.params as { lang: Locale };
 
-const legal = getSection('legal', lang) as {
+const legal = contentLoaders.section('legal', lang) as {
   eyebrow: string;
   heading: string;
   sections: Array<{
@@ -26,7 +26,7 @@ const legal = getSection('legal', lang) as {
 const sections = legal.sections ?? [];
 const firstTab = sections.length > 0 ? `section-0` : '';
 
-const settings = await getSiteSettings();
+const settings = await contentLoaders.site();
 const companyName = settings.get('brand_name') || t('footer.brandName', lang);
 const legalIdentity = {
   companyForm: settings.get('legal_company_form') || 'A definir',

@@ -1,0 +1,10 @@
+export { reviewsModule, reviewPresentations, reviewsExports } from './module';
+export { reviewCapabilities, reviewCapabilityProviders } from './capabilities';
+export { reviewsActions } from './actions';
+export { reviewsLoaders, createReviewsLoaders } from './loaders';
+export { reviewAdmin, reviewAdminResource } from './admin';
+export { reviewI18n } from './i18n';
+export * from './domain';
+export * from './schema';
+export * from './validation';
+export * from './components';

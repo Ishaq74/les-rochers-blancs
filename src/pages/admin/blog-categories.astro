@@ -1,0 +1,14 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { BlogCategoryAdminPanel } from '@/modules/blog/components';
+import { blogLoaders } from '@/modules/blog/loaders';
+import { t } from '@/lib/i18n';
+
+export const prerender = false;
+const lang = 'fr';
+const categories = await blogLoaders.listAdminCategories();
+---
+
+<AdminLayout title={t('adminLayout.nav.blogCategories', lang)} activeNav="blog-categories" lang={lang}>
+  <BlogCategoryAdminPanel categories={categories} lang={lang} />
+</AdminLayout>

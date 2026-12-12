@@ -11,7 +11,8 @@ import AccessSection from '@/components/sections/AccessSection.astro';
 import ContactSection from '@/components/sections/ContactSection.astro';
 import Footer from '@/components/layout/Footer.astro';
 import type { Locale } from '@/lib/i18n';
-import { cms, getSetting, getPageSections } from '@/lib/settings';
+import { contentLoaders } from '@/modules/content/loaders';
+import { getDeploymentConfig } from '@/core/deployment-config';
 
 // Must stay dynamic so admin DB updates are visible immediately on the public site.
 export const prerender = false;
@@ -19,18 +20,18 @@ export const prerender = false;
 const { lang } = Astro.params as { lang: Locale };
 
 const [heroTitle, brandName, tagline, address, phone, email] = await Promise.all([
-  cms('hero', 'title', lang, 'hero.title'),
-  getSetting('brand_name', 'footer.brandName', lang),
-  cms('hero', 'tagline', lang, 'hero.tagline'),
-  getSetting('address', 'contact.addressValue', lang),
-  getSetting('phone', 'contact.phoneValue', lang),
-  getSetting('email', 'contact.emailValue', lang),
+  contentLoaders.text('hero', 'title', lang, 'hero.title'),
+  contentLoaders.setting('brand_name', 'footer.brandName', lang),
+  contentLoaders.text('hero', 'tagline', lang, 'hero.tagline'),
+  contentLoaders.setting('address', 'contact.addressValue', lang),
+  contentLoaders.setting('phone', 'contact.phoneValue', lang),
+  contentLoaders.setting('email', 'contact.emailValue', lang),
 ]);
 
 const title = `${heroTitle} — ${brandName}`;
 const description = tagline;
 
-const siteUrl = (import.meta.env.SITE_URL || 'https://lesrochersblancs.fr').replace(/\/$/, '');
+const siteUrl = getDeploymentConfig().publicOrigin;
 
 const jsonLd = [
   {
@@ -60,7 +61,7 @@ const jsonLd = [
   },
 ];
 
-const sectionLayout = await getPageSections();
+const sectionLayout = await contentLoaders.sections();
 const visibleSet = new Set(sectionLayout.filter(s => s.isVisible).map(s => s.sectionKey));
 
 const sectionComponents: Record<string, any> = {
