@@ -1,11 +1,8 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
-import {
-  escapeLikePattern,
-  paginate,
-  pickTranslation,
-} from '@/core/localized-read';
+import { escapeLikePattern, pickTranslation } from '@/core/localized-read';
+import { readPublic } from '@/core/public-read';
 import {
   blogCategories,
   blogCategoryTranslations,
@@ -29,7 +26,6 @@ export function createBlogLoaders(database: Database = defaultDb) {
     }) {
       const page = options.page ?? 1;
       const limit = options.limit ?? 20;
-      const { offset } = paginate(page, limit);
       const escaped = options.search ? escapeLikePattern(options.search.trim()) : undefined;
       const published = eq(blogPosts.isPublished, true);
       let condition = published;
@@ -71,11 +67,8 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .select()
         .from(blogPosts)
         .where(condition)
-        .orderBy(desc(blogPosts.publishedAt))
-        .limit(limit)
-        .offset(offset);
+        .orderBy(desc(blogPosts.publishedAt));
       const translations = await database.select().from(blogPostTranslations);
-      const [total] = await database.select({ value: count() }).from(blogPosts).where(condition);
       const links = await database
         .select({ postId: blogPostCategories.postId, categoryId: blogPostCategories.categoryId })
         .from(blogPostCategories);
@@ -87,11 +80,18 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .where(eq(comments.moderationState, 'approved'))
         .groupBy(comments.postId);
 
-      return {
-        items: rows.map((row) => {
+      // Les lignes sont déjà préfiltrées en SQL (recherche littérale échappée) :
+      // aucun adaptateur de recherche en mémoire n'est nécessaire.
+      return readPublic({
+        rows,
+        locale: options.locale,
+        page,
+        limit,
+        search: options.search,
+        toLocalized: (row, locale) => {
           const translation = pickTranslation(
             translations.filter((item) => item.postId === row.id),
-            options.locale,
+            locale,
           );
           const categories = links
             .filter((link) => link.postId === row.id)
@@ -100,7 +100,7 @@ export function createBlogLoaders(database: Database = defaultDb) {
               if (!category) return null;
               const categoryTranslation = pickTranslation(
                 categoryTranslations.filter((item) => item.categoryId === category.id),
-                options.locale,
+                locale,
               );
               return { slug: category.slug, name: categoryTranslation?.name ?? category.slug };
             })
@@ -113,11 +113,8 @@ export function createBlogLoaders(database: Database = defaultDb) {
             categories,
             commentsCount: commentCounts.find((item) => item.postId === row.id)?.value ?? 0,
           };
-        }),
-        total: total.value,
-        page,
-        totalPages: Math.ceil(total.value / limit),
-      };
+        },
+      });
     },
 
     async getPublishedPostBySlug(slug: string, locale: string) {

@@ -1,14 +1,17 @@
-export type ModuleCapability =
-  | 'content'
-  | 'localization'
-  | 'media'
-  | 'seo'
-  | 'taxonomy'
-  | 'publication'
-  | 'comments'
-  | 'moderation'
-  | 'cache'
-  | 'search';
+export const MODULE_CAPABILITIES = [
+  'content',
+  'localization',
+  'media',
+  'seo',
+  'taxonomy',
+  'publication',
+  'comments',
+  'moderation',
+  'cache',
+  'search',
+] as const;
+
+export type ModuleCapability = (typeof MODULE_CAPABILITIES)[number];
 
 export type ModuleCapabilities = Record<ModuleCapability, boolean>;
 export type ModuleCapabilityProviders = Record<ModuleCapability, string | undefined>;
@@ -27,6 +30,27 @@ export interface ModuleDefinition {
   readonly presentations: Readonly<ModulePresentations>;
 }
 
+export interface ModuleDefinitionBase {
+  readonly id: string;
+  readonly entity: string;
+  readonly capabilityProviders: ModuleCapabilityProviders;
+  readonly presentations: ModulePresentations;
+}
+
+/**
+ * Une capacité est active exactement quand le module fournit une implémentation
+ * concrète. Les drapeaux ne sont plus une seconde source de vérité à maintenir.
+ */
+export function deriveModuleCapabilities(
+  providers: Readonly<ModuleCapabilityProviders>,
+): Readonly<ModuleCapabilities> {
+  const capabilities = {} as ModuleCapabilities;
+  for (const capability of MODULE_CAPABILITIES) {
+    capabilities[capability] = Boolean(providers[capability]);
+  }
+  return capabilities;
+}
+
 export function defineModuleCapabilities<T extends ModuleCapabilities>(capabilities: T): Readonly<T> {
   return capabilities;
 }
@@ -39,6 +63,14 @@ export function defineModuleCapabilityProviders<T extends ModuleCapabilityProvid
 
 export function defineModulePresentations<T extends ModulePresentations>(presentations: T): Readonly<T> {
   return presentations;
+}
+
+/** Le contrat d'un module dérive ses capacités de ses fournisseurs réels. */
+export function defineModule<T extends ModuleDefinitionBase>(definition: T): ModuleDefinition & T {
+  return {
+    ...definition,
+    capabilities: deriveModuleCapabilities(definition.capabilityProviders),
+  };
 }
 
 export function assertModuleCapabilityProviders(module: ModuleDefinition): void {

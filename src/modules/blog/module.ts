@@ -1,11 +1,11 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
 import { blogActions } from './actions';
 import { blogAdmin } from './admin';
-import { blogCapabilities, blogCapabilityProviders } from './capabilities';
+import { blogCapabilityProviders } from './capabilities';
 import { blogI18n } from './i18n';
 import { blogLoaders } from './loaders';
 import * as blogSchema from './schema';
@@ -17,13 +17,12 @@ export const blogPresentations = defineModulePresentations({
   ui: ['meta', 'comment-form', 'comment-thread', 'category-admin', 'view-toggle', 'reader-toggle', 'search-form'],
 });
 
-export const blogModule: ModuleDefinition = {
+export const blogModule = defineModule({
   id: 'blog',
   entity: 'blog_post',
-  capabilities: blogCapabilities,
   capabilityProviders: blogCapabilityProviders,
   presentations: blogPresentations,
-};
+});
 
 assertModuleCapabilityProviders(blogModule);
 

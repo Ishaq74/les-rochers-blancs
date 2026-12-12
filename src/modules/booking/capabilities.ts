@@ -1,17 +1,4 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
-
-export const bookingCapabilities = defineModuleCapabilities({
-  content: true,
-  localization: true,
-  media: false,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: true,
-  search: false,
-});
+import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
 
 export const bookingCapabilityProviders = defineModuleCapabilityProviders({
   content: '@/modules/booking/actions',
@@ -25,3 +12,5 @@ export const bookingCapabilityProviders = defineModuleCapabilityProviders({
   cache: '@/core/freshness',
   search: undefined,
 });
+
+export const bookingCapabilities = deriveModuleCapabilities(bookingCapabilityProviders);

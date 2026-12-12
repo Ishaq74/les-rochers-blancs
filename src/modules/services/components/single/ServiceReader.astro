@@ -1,6 +1,6 @@
 ---
-import { Badge } from '@/components/starwind/badge';
-import { t, type Locale } from '@/lib/i18n';
+import { ReadingShell } from '@/components/engagement';
+import type { Locale } from '@/lib/i18n';
 import { renderSafeMarkdown } from '@/lib/markdown';
 import { readingTimeMinutes } from '@/core/reading';
 import type { ServiceListItem } from '../../domain';
@@ -16,25 +16,12 @@ const blocks = renderSafeMarkdown(content);
 const minutes = readingTimeMinutes(content);
 ---
 
-<div class="fixed inset-x-0 top-0 z-50 h-1" aria-hidden="true">
-  <div data-reader-progress class="h-full w-0 bg-primary transition-[width] duration-100"></div>
-</div>
-
-<article class="mx-auto max-w-2xl px-4" data-reader-article>
-  <a href={`/${lang}/services`} class="text-sm text-primary hover:underline">
-    ← {t('common.previous', lang)}
-  </a>
-  <h1 class="mt-8 font-heading text-4xl leading-tight tracking-tight">{service.name}</h1>
-  <div class="mt-4 flex flex-wrap items-center gap-2">
-    <Badge variant="outline" size="sm">
-      {minutes} {t('common.readingTime', lang)}
-    </Badge>
-  </div>
-  {service.description && <p class="mt-4 text-lg text-muted-foreground">{service.description}</p>}
-  <div class="prose mt-10 max-w-none" set:html={blocks}></div>
-</article>
-
-<script>
-  import { initReadingProgress } from '@/core/engagement/reading-progress';
-  initReadingProgress();
-</script>
+<ReadingShell
+  title={service.name}
+  lang={lang}
+  backHref={`/${lang}/services`}
+  minutes={minutes}
+>
+  {service.description && <p slot="lead" class="mt-4 text-lg text-muted-foreground">{service.description}</p>}
+  <div set:html={blocks}></div>
+</ReadingShell>

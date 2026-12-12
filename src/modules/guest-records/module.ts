@@ -1,10 +1,10 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
 import { guestRecordAdmin } from './admin';
-import { guestRecordCapabilities, guestRecordCapabilityProviders } from './capabilities';
+import { guestRecordCapabilityProviders } from './capabilities';
 import { guestRecordI18n } from './i18n';
 import * as guestRecordSchema from './schema';
 import { guestRecordsActions } from './actions';
@@ -16,13 +16,12 @@ export const guestRecordPresentations = defineModulePresentations({
   ui: [],
 });
 
-export const guestRecordsModule: ModuleDefinition = {
+export const guestRecordsModule = defineModule({
   id: 'guest-records',
   entity: 'client',
-  capabilities: guestRecordCapabilities,
   capabilityProviders: guestRecordCapabilityProviders,
   presentations: guestRecordPresentations,
-};
+});
 
 assertModuleCapabilityProviders(guestRecordsModule);
 

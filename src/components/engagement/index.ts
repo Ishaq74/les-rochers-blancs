@@ -4,3 +4,4 @@ export { default as ViewToggle } from './ViewToggle.astro';
 export { default as SlugAutofill } from './SlugAutofill.astro';
 export { default as SearchForm } from './SearchForm.astro';
 export { default as PresentationToggle } from './PresentationToggle.astro';
+export { default as ReadingShell } from './ReadingShell.astro';

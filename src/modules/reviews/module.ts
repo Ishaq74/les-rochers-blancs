@@ -1,11 +1,11 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
 import { reviewsActions } from './actions';
 import { reviewAdmin } from './admin';
-import { reviewCapabilities, reviewCapabilityProviders } from './capabilities';
+import { reviewCapabilityProviders } from './capabilities';
 import { reviewI18n } from './i18n';
 import { reviewsLoaders } from './loaders';
 import * as reviewSchema from './schema';
@@ -17,13 +17,12 @@ export const reviewPresentations = defineModulePresentations({
   ui: ['star-rating', 'review-form', 'review-stats', 'review-sign-in'],
 });
 
-export const reviewsModule: ModuleDefinition = {
+export const reviewsModule = defineModule({
   id: 'reviews',
   entity: 'review',
-  capabilities: reviewCapabilities,
   capabilityProviders: reviewCapabilityProviders,
   presentations: reviewPresentations,
-};
+});
 
 assertModuleCapabilityProviders(reviewsModule);
 

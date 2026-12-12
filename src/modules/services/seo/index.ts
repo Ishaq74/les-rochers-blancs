@@ -1,4 +1,4 @@
-import { jsonLd, type JsonLd, type SeoContext } from '@/core/seo';
+import { contentJsonLd, sitePageUrl, type JsonLd, type SeoContext } from '@/core/seo';
 
 interface ServiceForSeo {
   slug: string;
@@ -8,29 +8,36 @@ interface ServiceForSeo {
   metaDescription?: string | null;
 }
 
-const PROVIDER = { '@type': 'Organization', name: 'Les Rochers Blancs' };
-
 export function serviceListJsonLd(
   services: Array<Pick<ServiceForSeo, 'slug' | 'name'>>,
   options: SeoContext,
 ): JsonLd {
-  return jsonLd('ItemList', {
-    name: options.title,
-    itemListElement: services.map((service, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: service.name,
-      url: `${options.origin}/${options.lang}/services/${service.slug}`,
-    })),
+  return contentJsonLd(options, {
+    type: 'ItemList',
+    path: '/services',
+    urlKey: null,
+    identityKeys: [],
+    fields: {
+      name: options.title,
+      itemListElement: services.map((service, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: service.name,
+        url: sitePageUrl(`/services/${service.slug}`, options),
+      })),
+    },
   });
 }
 
 export function serviceJsonLd(service: ServiceForSeo, options: SeoContext & { slug: string }): JsonLd {
-  return jsonLd('Service', {
-    name: service.metaTitle || options.title,
-    description: service.metaDescription || service.description || '',
-    serviceType: options.title,
-    provider: PROVIDER,
-    url: `${options.origin}/${options.lang}/services/${options.slug}`,
+  return contentJsonLd(options, {
+    type: 'Service',
+    path: `/services/${options.slug}`,
+    identityKeys: ['provider'],
+    fields: {
+      name: service.metaTitle || options.title,
+      description: service.metaDescription || service.description || '',
+      serviceType: options.title,
+    },
   });
 }

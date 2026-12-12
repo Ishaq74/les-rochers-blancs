@@ -1,6 +1,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { filterLocalized, pickTranslation } from '@/core/localized-read';
+import { pickTranslation } from '@/core/localized-read';
+import { readPublic } from '@/core/public-read';
 import { services, serviceTranslations } from '@/modules/services/schema';
 
 type Database = typeof defaultDb;
@@ -23,21 +24,31 @@ export function createServicesLoaders(database: Database = defaultDb) {
         .where(eq(services.isActive, true))
         .orderBy(asc(services.sortOrder));
       const translations = await database.select().from(serviceTranslations);
-      const items = rows.map((row) => {
-        const translation = pickTranslation(
-          translations.filter((item) => item.serviceId === row.id),
-          locale,
-        );
-        return {
-          ...row,
-          name: translation?.name ?? '',
-          description: translation?.description ?? '',
-          content: translation?.content ?? '',
-          metaTitle: translation?.metaTitle ?? translation?.name ?? '',
-          metaDescription: translation?.metaDescription ?? translation?.description ?? '',
-        };
+      // Pas de pagination côté service : la page affiche la liste complète.
+      const result = readPublic({
+        rows,
+        locale,
+        search,
+        page: 1,
+        limit: rows.length || 1,
+        toLocalized: (row, resolvedLocale) => {
+          const translation = pickTranslation(
+            translations.filter((item) => item.serviceId === row.id),
+            resolvedLocale,
+          );
+          return {
+            ...row,
+            name: translation?.name ?? '',
+            description: translation?.description ?? '',
+            content: translation?.content ?? '',
+            metaTitle: translation?.metaTitle ?? translation?.name ?? '',
+            metaDescription: translation?.metaDescription ?? translation?.description ?? '',
+          };
+        },
+        matches: (item, query) => [item.name, item.description, item.slug]
+          .some((value) => value.toLowerCase().includes(query)),
       });
-      return filterLocalized(items, search, ['name', 'description', 'slug']);
+      return result.items;
     },
 
     async getPublicServiceBySlug(slug: string, locale: string) {

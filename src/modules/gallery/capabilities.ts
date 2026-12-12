@@ -1,23 +1,10 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
-
-export const galleryCapabilities = defineModuleCapabilities({
-  content: false,
-  localization: false,
-  media: true,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: true,
-  search: false,
-});
+import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
 
 export const galleryCapabilityProviders = defineModuleCapabilityProviders({
   content: undefined,
   localization: undefined,
   media: '@/modules/gallery/loaders',
-  seo: undefined,
+  seo: '@/modules/gallery/seo',
   taxonomy: undefined,
   publication: undefined,
   comments: undefined,
@@ -25,3 +12,5 @@ export const galleryCapabilityProviders = defineModuleCapabilityProviders({
   cache: '@/core/freshness',
   search: undefined,
 });
+
+export const galleryCapabilities = deriveModuleCapabilities(galleryCapabilityProviders);

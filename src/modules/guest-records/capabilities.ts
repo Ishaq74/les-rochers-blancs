@@ -1,17 +1,4 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
-
-export const guestRecordCapabilities = defineModuleCapabilities({
-  content: true,
-  localization: false,
-  media: false,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: true,
-  search: false,
-});
+import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
 
 export const guestRecordCapabilityProviders = defineModuleCapabilityProviders({
   content: '@/modules/guest-records/actions',
@@ -25,3 +12,5 @@ export const guestRecordCapabilityProviders = defineModuleCapabilityProviders({
   cache: '@/core/freshness',
   search: undefined,
 });
+
+export const guestRecordCapabilities = deriveModuleCapabilities(guestRecordCapabilityProviders);

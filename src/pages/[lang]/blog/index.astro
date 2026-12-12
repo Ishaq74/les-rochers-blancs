@@ -5,6 +5,7 @@ import Footer from '@/components/layout/Footer.astro';
 import { BlogListingPage } from '@/modules/blog/components';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { t, type Locale } from '@/lib/i18n';
+import { cookieSource, resolvePresentation } from '@/core/presentation';
 
 export const prerender = false;
 
@@ -13,7 +14,7 @@ const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const result = await blogLoaders.listPublishedPosts({ locale: lang, page, limit: 20, search });
 const categories = await blogLoaders.listCategories(lang);
-const view: 'grid' | 'horizontal' = Astro.cookies.get('blog-view')?.value === 'horizontal' ? 'horizontal' : 'grid';
+const view = resolvePresentation('blog-list', cookieSource(Astro.cookies));
 const title = t('blog.title', lang);
 ---
 

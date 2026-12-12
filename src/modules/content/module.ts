@@ -1,11 +1,11 @@
 import {
   assertModuleCapabilityProviders,
+  defineModule,
   defineModulePresentations,
-  type ModuleDefinition,
 } from '@/core/modules';
 import { contentActions } from './actions';
 import { contentAdmin } from './admin';
-import { contentCapabilities, contentCapabilityProviders } from './capabilities';
+import { contentCapabilityProviders } from './capabilities';
 import { contentI18n } from './i18n';
 import { contentLoaders } from './loaders';
 import * as contentSchema from './schema';
@@ -17,13 +17,12 @@ export const contentPresentations = defineModulePresentations({
   ui: ['opening-hours', 'theme-css'],
 });
 
-export const contentModule: ModuleDefinition = {
+export const contentModule = defineModule({
   id: 'content',
   entity: 'cms_content',
-  capabilities: contentCapabilities,
   capabilityProviders: contentCapabilityProviders,
   presentations: contentPresentations,
-};
+});
 
 assertModuleCapabilityProviders(contentModule);
 

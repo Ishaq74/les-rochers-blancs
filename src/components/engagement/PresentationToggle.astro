@@ -1,10 +1,17 @@
 ---
 import { t, type Locale } from '@/lib/i18n';
-import { viewFromCookie } from '@/core/engagement/view-mode';
+import {
+  PRESENTATIONS,
+  cookieSource,
+  noStoredValue,
+  resolvePresentation,
+  type PresentationKind,
+} from '@/core/presentation';
+import type { ViewOption } from '@/core/engagement/view-mode';
 import ViewToggle from './ViewToggle.astro';
 
 interface Props {
-  kind: string;
+  kind: PresentationKind;
   lang: Locale;
   class?: string;
 }
@@ -19,45 +26,39 @@ const reader = { value: 'reader', label: t('common.readerView', lang), icon: 'md
 const cards = { value: 'cards', label: t('common.cardsView', lang), icon: 'mdi:view-grid' };
 const table = { value: 'table', label: t('common.tableView', lang), icon: 'mdi:table' };
 
-const configs = {
-  'blog-list': {
-    options: [grid, horizontal], cookie: 'blog-view', allowed: ['grid', 'horizontal'],
-    fallback: 'grid', storage: 'cookie', className: 'mt-6',
-  },
-  'services-list': {
-    options: [grid, list], cookie: 'services-view', allowed: ['grid', 'list'],
-    fallback: 'grid', storage: 'cookie', className: 'mt-6',
-  },
-  'blog-reader': {
-    options: [standard, reader], cookie: 'blog-reader', allowed: ['standard', 'reader'],
-    fallback: 'standard', storage: 'cookie', className: 'mt-4',
-  },
-  'services-reader': {
-    options: [standard, reader], cookie: 'services-reader', allowed: ['standard', 'reader'],
-    fallback: 'standard', storage: 'cookie', className: 'mt-4',
-  },
-  'admin-blog': {
-    options: [cards, list, table], cookie: 'blog-admin-view', allowed: ['cards', 'list', 'table'],
-    fallback: 'cards', storage: 'local', className: '',
-  },
-  'admin-services': {
-    options: [cards, list, table], cookie: 'services-admin-view', allowed: ['cards', 'list', 'table'],
-    fallback: 'cards', storage: 'local', className: '',
-  },
-} as const;
+// Only the labels and icons are local: storage keys, allow-lists and fallbacks
+// live in the presentation module and are shared with the pages.
+const options: Record<PresentationKind, readonly ViewOption[]> = {
+  'blog-list': [grid, horizontal],
+  'services-list': [grid, list],
+  'blog-reader': [standard, reader],
+  'services-reader': [standard, reader],
+  'admin-blog': [cards, list, table],
+  'admin-services': [cards, list, table],
+};
+const spacing: Record<PresentationKind, string> = {
+  'blog-list': 'mt-6',
+  'services-list': 'mt-6',
+  'blog-reader': 'mt-4',
+  'services-reader': 'mt-4',
+  'admin-blog': '',
+  'admin-services': '',
+};
 
-const config = configs[kind as keyof typeof configs] ?? configs['blog-list'];
-const current = config.storage === 'cookie'
-  ? viewFromCookie(Astro.cookies.get(config.cookie)?.value, config.allowed, config.fallback)
-  : config.fallback;
+const preference = PRESENTATIONS[kind];
+const current = resolvePresentation(
+  kind,
+  preference.storage === 'cookie' ? cookieSource(Astro.cookies) : noStoredValue,
+);
 ---
 
 <ViewToggle
-  options={config.options}
+  options={options[kind]}
   current={current}
   label={t('common.displayMode', lang)}
-  storage={config.storage}
-  storageKey={config.cookie}
-  reload={config.storage === 'cookie'}
-  class={className || config.className}
+  storage={preference.storage}
+  storageKey={preference.storageKey}
+  presentation={kind}
+  reload={preference.storage === 'cookie'}
+  class={className || spacing[kind]}
 />

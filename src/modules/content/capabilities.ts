@@ -1,23 +1,10 @@
-import { defineModuleCapabilities, defineModuleCapabilityProviders } from '@/core/modules';
-
-export const contentCapabilities = defineModuleCapabilities({
-  content: true,
-  localization: true,
-  media: false,
-  seo: false,
-  taxonomy: false,
-  publication: false,
-  comments: false,
-  moderation: false,
-  cache: true,
-  search: false,
-});
+import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
 
 export const contentCapabilityProviders = defineModuleCapabilityProviders({
   content: '@/modules/content/loaders',
   localization: '@/core/catalogue',
   media: undefined,
-  seo: undefined,
+  seo: '@/modules/content/seo',
   taxonomy: undefined,
   publication: undefined,
   comments: undefined,
@@ -25,3 +12,5 @@ export const contentCapabilityProviders = defineModuleCapabilityProviders({
   cache: '@/core/freshness',
   search: undefined,
 });
+
+export const contentCapabilities = deriveModuleCapabilities(contentCapabilityProviders);

@@ -1,4 +1,4 @@
-import { jsonLd, type JsonLd, type SeoContext } from '@/core/seo';
+import { contentJsonLd, type JsonLd, type SeoContext } from '@/core/seo';
 
 interface PostForSeo {
   title?: string | null;
@@ -9,12 +9,15 @@ interface PostForSeo {
 }
 
 export function blogPostJsonLd(post: PostForSeo, options: SeoContext & { slug: string }): JsonLd {
-  return jsonLd('BlogPosting', {
-    headline: post.metaTitle || options.title,
-    description: post.metaDescription || post.excerpt || '',
-    datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
-    author: { '@type': 'Organization', name: 'Les Rochers Blancs' },
-    publisher: { '@type': 'Organization', name: 'Les Rochers Blancs' },
-    mainEntityOfPage: `${options.origin}/${options.lang}/blog/${options.slug}`,
+  return contentJsonLd(options, {
+    type: 'BlogPosting',
+    path: `/blog/${options.slug}`,
+    urlKey: 'mainEntityOfPage',
+    identityKeys: ['author', 'publisher'],
+    fields: {
+      headline: post.metaTitle || options.title,
+      description: post.metaDescription || post.excerpt || '',
+      datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+    },
   });
 }

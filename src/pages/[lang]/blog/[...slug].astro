@@ -9,6 +9,7 @@ import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/rev
 import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t, type Locale } from '@/lib/i18n';
 import { getDeploymentConfig } from '@/core/deployment-config';
+import { cookieSource, resolvePresentation } from '@/core/presentation';
 
 export const prerender = false;
 
@@ -24,7 +25,7 @@ const [activeReaction, reactionCounts] = await Promise.all([
   blogLoaders.getViewerReaction(post.id, userId),
   blogLoaders.listReactionCounts(post.id),
 ]);
-const reader = Astro.cookies.get('blog-reader')?.value === 'reader';
+const reader = resolvePresentation('blog-reader', cookieSource(Astro.cookies)) === 'reader';
 const relatedResult = await blogLoaders.listPublishedPosts({ locale: lang, page: 1, limit: 4 });
 const related = relatedResult.items.filter((item) => item.id !== post.id).slice(0, 3);
 

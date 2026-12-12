@@ -1,23 +1,10 @@
-import { defineModuleCapabilityProviders, defineModuleCapabilities } from '@/core/modules';
-
-export const blogCapabilities = defineModuleCapabilities({
-  content: true,
-  localization: true,
-  media: true,
-  seo: true,
-  taxonomy: true,
-  publication: true,
-  comments: true,
-  moderation: true,
-  cache: true,
-  search: false,
-});
+import { defineModuleCapabilityProviders, deriveModuleCapabilities } from '@/core/modules';
 
 export const blogCapabilityProviders = defineModuleCapabilityProviders({
   content: '@/modules/blog/actions',
   localization: '@/core/catalogue',
   media: '@/lib/uploads',
-  seo: '@/components/seo/SEOHead.astro',
+  seo: '@/modules/blog/seo',
   taxonomy: '@/modules/blog/actions',
   publication: '@/modules/blog/loaders',
   comments: '@/modules/blog/actions',
@@ -25,3 +12,5 @@ export const blogCapabilityProviders = defineModuleCapabilityProviders({
   cache: '@/core/freshness',
   search: undefined,
 });
+
+export const blogCapabilities = deriveModuleCapabilities(blogCapabilityProviders);

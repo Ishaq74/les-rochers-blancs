@@ -1,6 +1,6 @@
-import { assertModuleCapabilityProviders, defineModulePresentations, type ModuleDefinition } from '@/core/modules';
+import { assertModuleCapabilityProviders, defineModule, defineModulePresentations } from '@/core/modules';
 import { servicesActions } from './actions';
-import { servicesCapabilities, servicesCapabilityProviders } from './capabilities';
+import { servicesCapabilityProviders } from './capabilities';
 import { servicesLoaders } from './loaders';
 import * as servicesSchema from './schema';
 
@@ -11,13 +11,12 @@ export const servicesPresentations = defineModulePresentations({
   ui: ['meta', 'view-toggle', 'reader-toggle', 'search-form'],
 });
 
-export const servicesModule: ModuleDefinition = {
+export const servicesModule = defineModule({
   id: 'services',
   entity: 'service',
-  capabilities: servicesCapabilities,
   capabilityProviders: servicesCapabilityProviders,
   presentations: servicesPresentations,
-};
+});
 
 assertModuleCapabilityProviders(servicesModule);
 

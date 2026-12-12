@@ -1,7 +1,8 @@
-import { defineAction } from 'astro:actions';
+import { defineAction, ActionError } from 'astro:actions';
 import { z } from 'astro/zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
+import { pages } from '@/db/schema';
 import { adminGuard, localeField, uuidField } from '@/core/action-contract';
 import { freshness } from '@/core/freshness';
 import {
@@ -170,6 +171,59 @@ export const contentActions = {
         });
       }
       freshness.declareChange('sections');
+      return { success: true };
+    },
+  }),
+
+  // -------------------------------------------------
+  // PAGES (CMS page management)
+  // -------------------------------------------------
+  listPages: defineAction({
+    handler: async (_input, ctx) => {
+      adminGuard(ctx);
+      return db.select().from(pages).orderBy(asc(pages.sortOrder));
+    },
+  }),
+
+  savePage: defineAction({
+    input: z.object({
+      slug: z.string().min(1).max(100).regex(/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u),
+      title: z.string().min(1).max(200),
+      isSystem: z.boolean().default(false),
+      sortOrder: z.number().int().min(0).default(0),
+    }),
+    handler: async (input, ctx) => {
+      adminGuard(ctx);
+      const [row] = await db.insert(pages).values({
+        slug: input.slug,
+        title: input.title,
+        isSystem: input.isSystem,
+        sortOrder: input.sortOrder,
+        updatedAt: new Date(),
+      }).onConflictDoUpdate({
+        target: pages.slug,
+        set: {
+          title: input.title,
+          sortOrder: input.sortOrder,
+          updatedAt: new Date(),
+        },
+      }).returning();
+      return row;
+    },
+  }),
+
+  deletePage: defineAction({
+    input: z.object({ slug: z.string().min(1) }),
+    handler: async (input, ctx) => {
+      adminGuard(ctx);
+      // Prevent deleting system pages
+      const [page] = await db.select().from(pages).where(eq(pages.slug, input.slug));
+      if (page?.isSystem) {
+        throw new ActionError({ code: 'BAD_REQUEST', message: 'Cannot delete system page' });
+      }
+      // Delete associated sections
+      await db.delete(pageSections).where(eq(pageSections.pageSlug, input.slug));
+      await db.delete(pages).where(eq(pages.slug, input.slug));
       return { success: true };
     },
   }),
