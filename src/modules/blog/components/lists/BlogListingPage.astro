@@ -1,6 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import { t, type Locale } from '@/lib/i18n';
+import type { BlogPostListItem } from '../../domain';
 import BlogCategoryNav from './BlogCategoryNav.astro';
 import BlogPagination from './BlogPagination.astro';
 import BlogPostGrid from './BlogPostGrid.astro';
@@ -9,23 +10,11 @@ import BlogSidebar from './BlogSidebar.astro';
 import PostViewToggle from './PostViewToggle.astro';
 import BlogPostCard from '../cards/BlogPostCard.astro';
 
-type Post = {
-  slug: string;
-  title: string;
-  excerpt?: string | null;
-  content?: string | null;
-  publishedAt?: Date | string | null;
-  imageUrl?: string | null;
-  viewsCount?: number | null;
-  categories?: Array<{ slug: string; name: string }>;
-  commentsCount?: number;
-};
-
 interface Props {
   lang: Locale;
   title: string;
   description: string;
-  posts: Post[];
+  posts: BlogPostListItem[];
   categories: Array<{ slug: string; name: string; postCount: number }>;
   total: number;
   page: number;
@@ -101,6 +90,6 @@ const items = featured ? posts.slice(1) : posts;
       }
       <BlogPagination page={page} totalPages={totalPages} basePath={basePath} search={search} />
     </div>
-    <BlogSidebar lang={lang} categories={categories} basePath={basePath} />
+    <BlogSidebar lang={lang} categories={categories} basePath={basePath} recent={items.slice(0, 3)} />
   </div>
 </section>

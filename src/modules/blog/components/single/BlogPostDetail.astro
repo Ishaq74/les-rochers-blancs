@@ -5,17 +5,10 @@ import { Card, CardContent, CardHeader } from '@/components/starwind/card';
 import PostContent from './PostContent.astro';
 import { BlogMeta } from '../ui';
 import { t, type Locale } from '@/lib/i18n';
+import type { BlogPostListItem } from '../../domain';
 
 interface Props {
-  post: {
-    slug: string;
-    title: string;
-    excerpt?: string | null;
-    content?: string | null;
-    publishedAt?: Date | string | null;
-    viewsCount?: number | null;
-    imageUrl?: string | null;
-  };
+  post: BlogPostListItem;
   lang: Locale;
 }
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { slugify } from '@/lib/slug';
+import { slugify } from '@/core/slug';
 
 const root = process.cwd();
 

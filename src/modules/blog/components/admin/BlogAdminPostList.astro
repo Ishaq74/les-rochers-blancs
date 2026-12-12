@@ -1,0 +1,111 @@
+---
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+  i18n: Record<string, string>;
+}
+
+const { lang, i18n } = Astro.props;
+---
+
+<div id="table-container" class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-b border-border bg-muted/50">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium">{i18n.titleFr}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.slug}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.status}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.views}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.date}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.actions}</th>
+      </tr>
+    </thead>
+    <tbody id="data-tbody"></tbody>
+  </table>
+  <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{i18n.noItems}</p>
+</div>
+<div id="cards-container" class="hidden grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+<div id="list-container" class="hidden flex flex-col gap-2"></div>
+<div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+
+<script is:inline define:vars={{ i18n, lang }}>
+  window.postStatusBadge = function (post) {
+    const color = post.isPublished ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+    const label = post.isPublished ? i18n.published : i18n.draft;
+    return '<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ' + color + '">' + label + '</span>';
+  };
+
+  window.postAdminActions = function (post) {
+    const id = escapeHtml(post.id);
+    return '<button onclick="edit(\'' + id + '\')" class="text-xs text-primary hover:underline">' + i18n.edit + '</button> '
+      + '<button onclick="del(\'' + id + '\')" class="text-xs text-destructive hover:underline">' + i18n.delete + '</button>';
+  };
+
+  window.renderBlogAdminItems = function (items, view) {
+    const table = document.getElementById('table-container');
+    const cards = document.getElementById('cards-container');
+    const list = document.getElementById('list-container');
+    const tbody = document.getElementById('data-tbody');
+    const empty = document.getElementById('data-empty');
+    table.classList.toggle('hidden', view !== 'table');
+    cards.classList.toggle('hidden', view !== 'cards');
+    list.classList.toggle('hidden', view !== 'list');
+
+    if (!items.length) {
+      tbody.innerHTML = '';
+      cards.innerHTML = '<p class="p-8 text-center text-muted-foreground">' + i18n.noItems + '</p>';
+      list.innerHTML = '<p class="p-8 text-center text-muted-foreground">' + i18n.noItems + '</p>';
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+
+    const titleOf = function (post) {
+      return (post.translations || []).find(function (item) { return item.locale === 'fr'; })?.title || i18n.untitled;
+    };
+    const dateOf = function (post) {
+      return post.publishedAt ? new Date(post.publishedAt).toLocaleDateString('fr-FR') : (post.isPublished ? '?' : '-');
+    };
+
+    if (view === 'table') {
+      tbody.innerHTML = items.map(function (post) {
+        return '<tr class="border-b border-border hover:bg-muted/50">'
+          + '<td class="px-4 py-3 font-medium">' + escapeHtml(titleOf(post)) + '</td>'
+          + '<td class="px-4 py-3 text-xs text-muted-foreground">' + escapeHtml(post.slug) + '</td>'
+          + '<td class="px-4 py-3">' + window.postStatusBadge(post) + '</td>'
+          + '<td class="px-4 py-3 text-sm">' + (post.viewsCount || 0) + '</td>'
+          + '<td class="px-4 py-3 text-xs">' + escapeHtml(dateOf(post)) + '</td>'
+          + '<td class="px-4 py-3 space-x-2">' + window.postAdminActions(post) + '</td>'
+          + '</tr>';
+      }).join('');
+    } else if (view === 'list') {
+      list.innerHTML = items.map(function (post) {
+        return '<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">'
+          + '<div class="min-w-0"><p class="truncate font-medium">' + escapeHtml(titleOf(post)) + '</p>'
+          + '<p class="text-xs text-muted-foreground">' + escapeHtml(post.slug) + ' · ' + escapeHtml(dateOf(post)) + '</p></div>'
+          + '<div class="flex items-center gap-3">' + window.postStatusBadge(post)
+          + '<div class="space-x-2">' + window.postAdminActions(post) + '</div></div></div>';
+      }).join('');
+    } else {
+      cards.innerHTML = items.map(function (post) {
+        return '<article class="rounded-xl border bg-card p-4 shadow-sm">'
+          + '<div class="flex items-center justify-between gap-2">' + window.postStatusBadge(post)
+          + '<span class="text-xs text-muted-foreground">' + escapeHtml(dateOf(post)) + '</span></div>'
+          + '<h3 class="mt-3 font-heading text-lg">' + escapeHtml(titleOf(post)) + '</h3>'
+          + '<p class="text-xs text-muted-foreground">' + escapeHtml(post.slug) + ' · ' + (post.viewsCount || 0) + ' ' + i18n.views.toLowerCase() + '</p>'
+          + '<div class="mt-4 space-x-2">' + window.postAdminActions(post) + '</div></article>';
+      }).join('');
+    }
+  };
+
+  window.renderBlogAdminPagination = function (result, page) {
+    const previous = page > 1
+      ? '<button onclick="goPage(' + (page - 1) + ')" class="text-xs text-primary hover:underline">← ' + i18n.previous + '</button>'
+      : '';
+    const next = (result.totalPages || 0) > page
+      ? '<button onclick="goPage(' + (page + 1) + ')" class="text-xs text-primary hover:underline">' + i18n.next + ' →</button>'
+      : '';
+    document.getElementById('pagination').innerHTML = '<span>' + (result.total || 0) + ' ' + i18n.countSuffix + '</span><div class="flex gap-2">' + previous + next + '</div>';
+  };
+</script>

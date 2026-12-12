@@ -4,22 +4,13 @@ import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Badge } from '@/components/starwind/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
-import { readingTimeMinutes } from '@/lib/reading';
+import { readingTimeMinutes } from '@/core/reading';
+import type { BlogPostListItem } from '../../domain';
 
-export type BlogPostCardVariant = 'default' | 'compact' | 'featured' | 'horizontal';
+export type BlogPostCardVariant = 'default' | 'compact' | 'featured' | 'horizontal' | 'dense';
 
 interface Props {
-  post: {
-    slug: string;
-    title: string;
-    excerpt?: string | null;
-    content?: string | null;
-    publishedAt?: Date | string | null;
-    imageUrl?: string | null;
-    viewsCount?: number | null;
-    categories?: Array<{ slug: string; name: string }>;
-    commentsCount?: number;
-  };
+  post: BlogPostListItem;
   lang: Locale;
   variant?: BlogPostCardVariant;
 }
@@ -47,7 +38,7 @@ const minutes = readingTimeMinutes(post.content);
       class="h-full w-full object-cover"
     />
   </AspectRatio>
-  <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
+  <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' || variant === 'dense' }]}>
     <div class="flex flex-wrap items-center gap-2">
       {published && <Badge variant="secondary" size="sm" class="w-fit">{published}</Badge>}
       <Badge variant="outline" size="sm" class="w-fit">
@@ -71,7 +62,7 @@ const minutes = readingTimeMinutes(post.content);
         href={href}
         class:list={[
           'break-words text-left font-heading text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-          { 'text-lg': variant === 'compact', 'text-2xl': variant !== 'compact' },
+          { 'text-lg': variant === 'compact' || variant === 'dense', 'text-2xl': variant !== 'compact' && variant !== 'dense' },
         ]}
       >
         {post.title || t('blog.untitled', lang)}

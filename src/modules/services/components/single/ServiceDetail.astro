@@ -1,21 +1,14 @@
 ---
 import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Button } from '@/components/starwind/button';
-import { Badge } from '@/components/starwind/badge';
 import { Card, CardContent, CardHeader } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
+import type { ServiceListItem } from '../../domain';
 import ServiceContent from './ServiceContent.astro';
 import { ServiceMeta } from '../ui';
 
 interface Props {
-  service: {
-    slug: string;
-    name: string;
-    description?: string | null;
-    content?: string | null;
-    icon?: string | null;
-    imageUrl?: string | null;
-  };
+  service: ServiceListItem;
   lang: Locale;
 }
 
@@ -52,12 +45,6 @@ const { service, lang } = Astro.props;
           <dd class="mt-0.5 text-sm font-semibold">{service.icon}</dd>
         </div>
       )}
-      <div>
-        <dt class="text-xs font-medium text-muted-foreground">{t('common.status', lang)}</dt>
-        <dd class="mt-0.5 text-sm font-semibold">
-          <Badge variant="secondary" size="sm">{t('services.activeLabel', lang)}</Badge>
-        </dd>
-      </div>
     </dl>
   </aside>
 </div>

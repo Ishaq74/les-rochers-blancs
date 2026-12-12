@@ -705,6 +705,7 @@
     "noItems": "暂无文章",
     "explore": "探索博客",
     "relatedPosts": "相关文章",
+    "recentPosts": "最近文章",
     "published": "已发布",
     "draft": "草稿",
     "filterAll": "全部",
@@ -826,6 +827,7 @@
     "table": {
       "name": "名称",
       "slug": "标识",
+      "icon": "图标",
       "status": "状态",
       "actions": "操作"
     },

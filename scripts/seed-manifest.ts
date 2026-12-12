@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { and, inArray, or } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import * as schema from '../src/db/schema';
 import { seedManifest } from '../src/database/data/manifest';
 
@@ -75,8 +75,11 @@ async function seed() {
         .map((group) => group.filter((key) =>
           key in table && rows.some((row) => typeof row[key] === 'string')))
         .filter((group) => group.length > 0);
-      const conditions = groups.map((group) => and(...group.map((key) =>
-        inArray(table[key] as never, rows.map((row) => String(row[key]))))));
+      // Une clé composite doit être comparée ligne par ligne (tuple), pas
+      // comme le produit cartésien de chaque colonne.
+      const conditions = groups.map((group) => or(...rows
+        .filter((row) => group.every((key) => typeof row[key] === 'string'))
+        .map((row) => and(...group.map((key) => eq(table[key] as never, String(row[key])))))));
       if (conditions.length > 0) {
         await deleter.where(or(...conditions));
       } else {

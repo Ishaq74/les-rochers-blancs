@@ -1,17 +1,12 @@
 ---
 import type { Locale } from '@/lib/i18n';
+import type { ServiceListItem } from '../../domain';
 import { ServiceCard, type ServiceCardVariant } from '../cards';
 
 export type ServiceView = 'grid' | 'list';
 
 interface Props {
-  services: Array<{
-    slug: string;
-    name: string;
-    description?: string | null;
-    icon?: string | null;
-    imageUrl?: string | null;
-  }>;
+  services: ServiceListItem[];
   lang: Locale;
   view?: ServiceView;
 }

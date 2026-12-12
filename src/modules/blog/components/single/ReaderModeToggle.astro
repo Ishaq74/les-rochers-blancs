@@ -1,25 +1,9 @@
 ---
-import { ViewToggle, type ViewOption } from '@/components/ui';
-import { t, type Locale } from '@/lib/i18n';
+import { PresentationToggle } from '@/components/engagement';
+import type { Locale } from '@/lib/i18n';
 
-interface Props {
-  lang: Locale;
-}
-
+interface Props { lang: Locale }
 const { lang } = Astro.props;
-const current = Astro.cookies.get('blog-reader')?.value === 'reader' ? 'reader' : 'standard';
-const options: ViewOption[] = [
-  { value: 'standard', label: t('common.standardView', lang), icon: 'mdi:file-document-outline' },
-  { value: 'reader', label: t('common.readerView', lang), icon: 'mdi:book-open-outline' },
-];
 ---
 
-<ViewToggle
-  options={options}
-  current={current}
-  label={t('common.displayMode', lang)}
-  storage="cookie"
-  storageKey="blog-reader"
-  reload={true}
-  class="mt-4"
-/>
+<PresentationToggle kind="blog-reader" lang={lang} />

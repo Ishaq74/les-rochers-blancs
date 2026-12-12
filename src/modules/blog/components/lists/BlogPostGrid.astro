@@ -1,17 +1,12 @@
 ---
 import type { Locale } from '@/lib/i18n';
+import type { BlogPostListItem } from '../../domain';
 import { BlogPostCard, type BlogPostCardVariant } from '../cards';
 
 export type BlogPostView = 'grid' | 'horizontal';
 
 interface Props {
-  posts: Array<{
-    slug: string;
-    title: string;
-    excerpt?: string | null;
-    content?: string | null;
-    publishedAt?: Date | string | null;
-  }>;
+  posts: BlogPostListItem[];
   lang: Locale;
   view?: BlogPostView;
 }

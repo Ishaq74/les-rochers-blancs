@@ -55,6 +55,12 @@ describe("Blog module boundaries", () => {
     expect(blogPresentations.ui).toContain("meta");
     expect(blogPresentations.ui).toContain("comment-form");
     expect(blogPresentations.ui).toContain("comment-thread");
+    expect(blogPresentations.card).toEqual(
+      expect.arrayContaining(["compact", "featured", "horizontal"]),
+    );
+    expect(blogPresentations.list).toEqual(expect.arrayContaining(["dense", "search"]));
+    expect(blogPresentations.single).toContain("reader");
+    expect(blogPresentations.ui).toEqual(expect.arrayContaining(["view-toggle", "reader-toggle", "search-form"]));
   });
 
   it("defines one reaction per visitor", () => {

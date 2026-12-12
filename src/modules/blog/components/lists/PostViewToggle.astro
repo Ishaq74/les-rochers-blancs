@@ -1,25 +1,9 @@
 ---
-import { ViewToggle, type ViewOption } from '@/components/ui';
-import { t, type Locale } from '@/lib/i18n';
+import { PresentationToggle } from '@/components/engagement';
+import type { Locale } from '@/lib/i18n';
 
-interface Props {
-  lang: Locale;
-}
-
+interface Props { lang: Locale }
 const { lang } = Astro.props;
-const current = Astro.cookies.get('blog-view')?.value === 'horizontal' ? 'horizontal' : 'grid';
-const options: ViewOption[] = [
-  { value: 'grid', label: t('common.gridView', lang), icon: 'mdi:view-grid' },
-  { value: 'horizontal', label: t('common.listView', lang), icon: 'mdi:view-headline' },
-];
 ---
 
-<ViewToggle
-  options={options}
-  current={current}
-  label={t('common.displayMode', lang)}
-  storage="cookie"
-  storageKey="blog-view"
-  reload={true}
-  class="mt-6"
-/>
+<PresentationToggle kind="blog-list" lang={lang} />

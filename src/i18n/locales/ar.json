@@ -705,6 +705,7 @@
     "noItems": "لا توجد مقالات",
     "explore": "استكشف المدونة",
     "relatedPosts": "مقالات ذات صلة",
+    "recentPosts": "مقالات حديثة",
     "published": "منشور",
     "draft": "مسودة",
     "filterAll": "الكل",
@@ -826,6 +827,7 @@
     "table": {
       "name": "الاسم",
       "slug": "المعرّف",
+      "icon": "أيقونة",
       "status": "الحالة",
       "actions": "إجراءات"
     },

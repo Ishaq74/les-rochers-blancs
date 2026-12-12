@@ -4,17 +4,12 @@ import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Badge } from '@/components/starwind/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
+import type { ServiceListItem } from '../../domain';
 
 export type ServiceCardVariant = 'default' | 'compact' | 'featured' | 'horizontal';
 
 interface Props {
-  service: {
-    slug: string;
-    name: string;
-    description?: string | null;
-    icon?: string | null;
-    imageUrl?: string | null;
-  };
+  service: ServiceListItem;
   lang: Locale;
   variant?: ServiceCardVariant;
 }

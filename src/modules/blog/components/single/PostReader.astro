@@ -2,16 +2,11 @@
 import { Badge } from '@/components/starwind/badge';
 import { t, type Locale } from '@/lib/i18n';
 import { renderSafeMarkdown } from '@/lib/markdown';
-import { readingTimeMinutes } from '@/lib/reading';
+import { readingTimeMinutes } from '@/core/reading';
+import type { BlogPostListItem } from '../../domain';
 
 interface Props {
-  post: {
-    slug: string;
-    title: string;
-    excerpt?: string | null;
-    content?: string | null;
-    publishedAt?: Date | string | null;
-  };
+  post: BlogPostListItem;
   lang: Locale;
 }
 
@@ -45,16 +40,6 @@ const minutes = readingTimeMinutes(content);
 </article>
 
 <script>
-  function updateReaderProgress() {
-    const article = document.querySelector<HTMLElement>('[data-reader-article]');
-    const bar = document.querySelector<HTMLElement>('[data-reader-progress]');
-    if (!article || !bar) return;
-    const start = article.offsetTop;
-    const range = Math.max(1, article.offsetHeight - window.innerHeight);
-    const ratio = Math.min(1, Math.max(0, (window.scrollY - start) / range));
-    bar.style.width = `${ratio * 100}%`;
-  }
-
-  updateReaderProgress();
-  window.addEventListener('scroll', updateReaderProgress, { passive: true });
+  import { initReadingProgress } from '@/core/engagement/reading-progress';
+  initReadingProgress();
 </script>

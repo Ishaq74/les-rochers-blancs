@@ -156,7 +156,9 @@ export function createBlogLoaders(database: Database = defaultDb) {
       const translations = await database.select().from(blogCategoryTranslations);
       const links = await database
         .select({ categoryId: blogPostCategories.categoryId })
-        .from(blogPostCategories);
+        .from(blogPostCategories)
+        .innerJoin(blogPosts, eq(blogPostCategories.postId, blogPosts.id))
+        .where(eq(blogPosts.isPublished, true));
       return rows.map((row) => {
         const translation = pickTranslation(
           translations.filter((item) => item.categoryId === row.id),

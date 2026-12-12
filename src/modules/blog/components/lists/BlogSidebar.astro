@@ -2,14 +2,17 @@
 import { Icon } from 'astro-icon/components';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
+import type { BlogPostListItem } from '../../domain';
+import BlogPostCard from '../cards/BlogPostCard.astro';
 
 interface Props {
   lang: Locale;
   categories: Array<{ slug: string; name: string; postCount: number }>;
   basePath: string;
+  recent?: BlogPostListItem[];
 }
 
-const { lang, categories, basePath } = Astro.props;
+const { lang, categories, basePath, recent = [] } = Astro.props;
 ---
 
 <aside class="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
@@ -36,6 +39,17 @@ const { lang, categories, basePath } = Astro.props;
       </ul>
     </CardContent>
   </Card>
+
+  {recent.length > 0 && (
+    <Card>
+      <CardHeader>
+        <CardTitle class="text-base">{t('blog.recentPosts', lang)}</CardTitle>
+      </CardHeader>
+      <CardContent class="space-y-3">
+        {recent.map((post) => <BlogPostCard post={post} lang={lang} variant="dense" />)}
+      </CardContent>
+    </Card>
+  )}
 
   <Card class="overflow-hidden">
     <a href={`/${lang}/#hotel`} class="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">

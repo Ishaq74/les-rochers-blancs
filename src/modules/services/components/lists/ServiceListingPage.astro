@@ -1,23 +1,16 @@
 ---
 import { Icon } from 'astro-icon/components';
 import { t, type Locale } from '@/lib/i18n';
+import type { ServiceListItem } from '../../domain';
 import ServiceList from './ServiceList.astro';
 import ServiceSearchForm from './ServiceSearchForm.astro';
 import ServiceViewToggle from './ServiceViewToggle.astro';
-
-type Service = {
-  slug: string;
-  name: string;
-  description?: string | null;
-  icon?: string | null;
-  imageUrl?: string | null;
-};
 
 interface Props {
   lang: Locale;
   title: string;
   description: string;
-  services: Service[];
+  services: ServiceListItem[];
   search: string;
   view: 'grid' | 'list';
   basePath: string;

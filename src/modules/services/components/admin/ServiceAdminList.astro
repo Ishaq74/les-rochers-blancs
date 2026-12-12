@@ -1,0 +1,102 @@
+---
+import type { Locale } from '@/lib/i18n';
+
+interface Props {
+  lang: Locale;
+  i18n: Record<string, string>;
+}
+
+const { lang, i18n } = Astro.props;
+---
+
+<p id="count-label" class="text-sm text-muted-foreground"></p>
+
+<div id="table-container" class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="border-b border-border bg-muted/50">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium">{i18n.name}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.slug}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.icon}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.sortOrder}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.status}</th>
+        <th class="px-4 py-3 text-left font-medium">{i18n.actions}</th>
+      </tr>
+    </thead>
+    <tbody id="data-tbody"></tbody>
+  </table>
+  <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{i18n.noItems}</p>
+</div>
+<div id="cards-container" class="hidden grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+<div id="list-container" class="hidden flex flex-col gap-2"></div>
+
+<script is:inline define:vars={{ i18n, lang }}>
+  window.serviceBadge = function (service) {
+    return AdminKit.activeBadge(service.isActive, { active: i18n.active, inactive: i18n.inactive });
+  };
+
+  window.serviceActions = function (service) {
+    const id = escapeHtml(service.id);
+    return '<button onclick="editItem(\'' + id + '\')" class="text-xs text-primary hover:underline">' + i18n.edit + '</button> '
+      + '<button onclick="delItem(\'' + id + '\')" class="text-xs text-destructive hover:underline">' + i18n.delete + '</button>';
+  };
+
+  window.renderServiceAdminItems = function (items, view) {
+    const table = document.getElementById('table-container');
+    const cards = document.getElementById('cards-container');
+    const list = document.getElementById('list-container');
+    const tbody = document.getElementById('data-tbody');
+    const empty = document.getElementById('data-empty');
+    const countLabel = document.getElementById('count-label');
+    table.classList.toggle('hidden', view !== 'table');
+    cards.classList.toggle('hidden', view !== 'cards');
+    list.classList.toggle('hidden', view !== 'list');
+
+    if (!items.length) {
+      tbody.innerHTML = '';
+      cards.innerHTML = '<p class="p-8 text-center text-muted-foreground">' + i18n.noItems + '</p>';
+      list.innerHTML = '<p class="p-8 text-center text-muted-foreground">' + i18n.noItems + '</p>';
+      empty.classList.remove('hidden');
+      countLabel.textContent = '';
+      return;
+    }
+    empty.classList.add('hidden');
+    countLabel.textContent = items.length + ' ' + i18n.results;
+
+    const nameOf = function (service) {
+      return service.translations?.find(function (item) { return item.locale === 'fr'; })?.name || '—';
+    };
+    const iconOf = function (service) { return service.icon || '—'; };
+    const orderOf = function (service) { return String(service.sortOrder ?? 0); };
+
+    if (view === 'table') {
+      tbody.innerHTML = items.map(function (service) {
+        return '<tr class="border-b border-border hover:bg-muted/50 transition-colors">'
+          + '<td class="px-4 py-3 font-medium">' + escapeHtml(nameOf(service)) + '</td>'
+          + '<td class="px-4 py-3 text-muted-foreground text-xs font-mono">' + escapeHtml(service.slug) + '</td>'
+          + '<td class="px-4 py-3 text-muted-foreground">' + escapeHtml(iconOf(service)) + '</td>'
+          + '<td class="px-4 py-3 tabular-nums">' + escapeHtml(orderOf(service)) + '</td>'
+          + '<td class="px-4 py-3">' + window.serviceBadge(service) + '</td>'
+          + '<td class="px-4 py-3 space-x-2">' + window.serviceActions(service) + '</td>'
+          + '</tr>';
+      }).join('');
+    } else if (view === 'list') {
+      list.innerHTML = items.map(function (service) {
+        return '<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">'
+          + '<div class="min-w-0"><p class="truncate font-medium">' + escapeHtml(nameOf(service)) + '</p>'
+          + '<p class="text-xs text-muted-foreground">' + escapeHtml(service.slug) + ' · #' + escapeHtml(orderOf(service)) + '</p></div>'
+          + '<div class="flex items-center gap-3">' + window.serviceBadge(service)
+          + '<div class="space-x-2">' + window.serviceActions(service) + '</div></div></div>';
+      }).join('');
+    } else {
+      cards.innerHTML = items.map(function (service) {
+        return '<article class="rounded-xl border bg-card p-4 shadow-sm">'
+          + '<div class="flex items-center justify-between gap-2">' + window.serviceBadge(service)
+          + '<span class="text-xs text-muted-foreground">#' + escapeHtml(orderOf(service)) + '</span></div>'
+          + '<h3 class="mt-3 font-heading text-lg">' + escapeHtml(nameOf(service)) + '</h3>'
+          + '<p class="text-xs text-muted-foreground">' + escapeHtml(service.slug) + ' · ' + escapeHtml(iconOf(service)) + '</p>'
+          + '<div class="mt-4 space-x-2">' + window.serviceActions(service) + '</div></article>';
+      }).join('');
+    }
+  };
+</script>

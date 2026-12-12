@@ -705,6 +705,7 @@
     "noItems": "Aucun article",
     "explore": "Explorer le blog",
     "relatedPosts": "Articles similaires",
+    "recentPosts": "Articles récents",
     "published": "Publié",
     "draft": "Brouillon",
     "filterAll": "Tous",
@@ -826,6 +827,7 @@
     "table": {
       "name": "Nom",
       "slug": "Slug",
+      "icon": "Icône",
       "status": "Statut",
       "actions": "Actions"
     },

@@ -30,5 +30,11 @@ describe("Services module boundaries", () => {
     expect(servicesPresentations.single).toContain("content");
     expect(servicesPresentations.single).toContain("cocoon");
     expect(servicesPresentations.ui).toContain("meta");
+    expect(servicesPresentations.card).toEqual(
+      expect.arrayContaining(["compact", "featured", "horizontal"]),
+    );
+    expect(servicesPresentations.list).toEqual(expect.arrayContaining(["dense", "search"]));
+    expect(servicesPresentations.single).toContain("reader");
+    expect(servicesPresentations.ui).toEqual(expect.arrayContaining(["view-toggle", "reader-toggle", "search-form"]));
   });
 });

@@ -23,3 +23,17 @@ export function pickTranslation<T extends { locale: string }>(
 export function paginate(page: number, limit: number) {
   return { offset: (page - 1) * limit, limit };
 }
+
+/** Filtre des lectures déjà localisées sans laisser un caractère joker passer. */
+export function filterLocalized<T>(
+  items: T[],
+  search: string | undefined,
+  fields: ReadonlyArray<keyof T>,
+): T[] {
+  const query = search?.trim().toLowerCase() ?? '';
+  if (!query) return items;
+  return items.filter((item) => fields.some((field) => {
+    const value = item[field];
+    return typeof value === 'string' && value.toLowerCase().includes(query);
+  }));
+}

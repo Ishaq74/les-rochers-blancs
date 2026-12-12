@@ -705,6 +705,7 @@
     "noItems": "No posts",
     "explore": "Explore the blog",
     "relatedPosts": "Related posts",
+    "recentPosts": "Recent posts",
     "published": "Published",
     "draft": "Draft",
     "filterAll": "All",
@@ -826,6 +827,7 @@
     "table": {
       "name": "Name",
       "slug": "Slug",
+      "icon": "Icon",
       "status": "Status",
       "actions": "Actions"
     },

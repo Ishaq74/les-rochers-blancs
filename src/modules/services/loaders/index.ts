@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { pickTranslation } from '@/core/localized-read';
+import { filterLocalized, pickTranslation } from '@/core/localized-read';
 import { services, serviceTranslations } from '@/modules/services/schema';
 
 type Database = typeof defaultDb;
@@ -37,12 +37,7 @@ export function createServicesLoaders(database: Database = defaultDb) {
           metaDescription: translation?.metaDescription ?? translation?.description ?? '',
         };
       });
-      const query = search?.trim().toLowerCase();
-      if (!query) return items;
-      return items.filter((item) =>
-        item.name.toLowerCase().includes(query)
-        || item.description.toLowerCase().includes(query)
-        || item.slug.toLowerCase().includes(query));
+      return filterLocalized(items, search, ['name', 'description', 'slug']);
     },
 
     async getPublicServiceBySlug(slug: string, locale: string) {

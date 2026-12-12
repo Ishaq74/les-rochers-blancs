@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
-import { ServiceAdminViewToggle } from '@/modules/services/components/admin';
+import { ServiceAdminList, ServiceAdminViewToggle } from '@/modules/services/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
@@ -25,6 +25,12 @@ const i18n = {
   sortNameDesc: t('common.sortNameDesc', lang),
   results: t('common.results', lang),
   all: t('common.all', lang),
+  name: t('common.name', lang),
+  slug: t('common.slug', lang),
+  icon: t('services.table.icon', lang),
+  sortOrder: t('common.sortOrder', lang),
+  status: t('common.status', lang),
+  actions: t('common.actions', lang),
   toastCreated: t('services.toast.created', lang),
   toastUpdated: t('services.toast.updated', lang),
   toastDeleted: t('services.toast.deleted', lang),
@@ -59,35 +65,9 @@ const i18n = {
         <option value="name:desc">{t('common.sortNameDesc', lang)}</option>
         <option value="sortOrder:asc">{t('common.sortBy', lang)} — Ordre ↑</option>
       </select>
-      <select id="status-filter" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm" aria-label={t('common.status', lang)}>
-        <option value="all">{t('common.all', lang)}</option>
-        <option value="active">{t('common.active', lang)}</option>
-        <option value="inactive">{t('common.inactive', lang)}</option>
-      </select>
     </div>
 
-    <!-- Count badge -->
-    <p id="count-label" class="text-sm text-muted-foreground"></p>
-
-    <!-- Table -->
-    <div id="table-container" class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('services.table.name', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('services.table.slug', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">Icône</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.sortOrder', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('services.noItems', lang)}</p>
-    </div>
-    <div id="cards-container" class="hidden grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
-    <div id="list-container" class="hidden flex flex-col gap-2"></div>
+    <ServiceAdminList lang={lang} i18n={i18n} />
   </div>
 
   <!-- Drawer Dialog -->
@@ -212,77 +192,19 @@ const i18n = {
           return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
         });
       }
-      const status = document.getElementById('status-filter')?.value || 'all';
-      if (status !== 'all') arr = arr.filter(s => status === 'active' ? s.isActive : !s.isActive);
       filtered = arr;
       render();
     }
 
     function render() {
       const view = localStorage.getItem('services-admin-view') || 'cards';
-      const table = document.getElementById('table-container');
-      const cards = document.getElementById('cards-container');
-      const list = document.getElementById('list-container');
-      const tbody = document.getElementById('data-tbody');
-      const empty = document.getElementById('data-empty');
-      const countLabel = document.getElementById('count-label');
-      table.classList.toggle('hidden', view !== 'table');
-      cards.classList.toggle('hidden', view !== 'cards');
-      list.classList.toggle('hidden', view !== 'list');
-      if (!filtered.length) {
-        tbody.innerHTML = '';
-        cards.innerHTML = `<p class="p-8 text-center text-muted-foreground">${i18n.noItems}</p>`;
-        list.innerHTML = `<p class="p-8 text-center text-muted-foreground">${i18n.noItems}</p>`;
-        empty.classList.remove('hidden');
-        if (countLabel) countLabel.textContent = '';
-        return;
-      }
-      empty.classList.add('hidden');
-      if (countLabel) countLabel.textContent = filtered.length + ' ' + i18n.results;
-      if (view === 'table') renderTable();
-      else if (view === 'list') renderList();
-      else renderCards();
-    }
-
-    function serviceName(s) { return s.translations?.find(t => t.locale === 'fr')?.name || '—'; }
-    function serviceBadge(s) { return AdminKit.activeBadge(s.isActive, { active: i18n.active, inactive: i18n.inactive }); }
-    function serviceActions(s) {
-      const id = escapeHtml(s.id);
-      return `<button onclick="editItem('${id}')" class="text-xs text-primary hover:underline">${i18n.edit}</button> <button onclick="delItem('${id}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>`;
-    }
-
-    function renderTable() {
-      document.getElementById('data-tbody').innerHTML = filtered.map(s => `<tr class="border-b border-border hover:bg-muted/50 transition-colors">
-        <td class="px-4 py-3 font-medium">${escapeHtml(serviceName(s))}</td>
-        <td class="px-4 py-3 text-muted-foreground text-xs font-mono">${escapeHtml(s.slug)}</td>
-        <td class="px-4 py-3 text-muted-foreground">${escapeHtml(s.icon || '—')}</td>
-        <td class="px-4 py-3 tabular-nums">${escapeHtml(String(s.sortOrder ?? 0))}</td>
-        <td class="px-4 py-3">${serviceBadge(s)}</td>
-        <td class="px-4 py-3 space-x-2">${serviceActions(s)}</td>
-      </tr>`).join('');
-    }
-
-    function renderCards() {
-      document.getElementById('cards-container').innerHTML = filtered.map(s => `<article class="rounded-xl border bg-card p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">${serviceBadge(s)}<span class="text-xs text-muted-foreground">#${escapeHtml(String(s.sortOrder ?? 0))}</span></div>
-        <h3 class="mt-3 font-heading text-lg">${escapeHtml(serviceName(s))}</h3>
-        <p class="text-xs text-muted-foreground">${escapeHtml(s.slug)} · ${escapeHtml(s.icon || '—')}</p>
-        <div class="mt-4 space-x-2">${serviceActions(s)}</div>
-      </article>`).join('');
-    }
-
-    function renderList() {
-      document.getElementById('list-container').innerHTML = filtered.map(s => `<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
-        <div class="min-w-0"><p class="truncate font-medium">${escapeHtml(serviceName(s))}</p><p class="text-xs text-muted-foreground">${escapeHtml(s.slug)} · #${escapeHtml(String(s.sortOrder ?? 0))}</p></div>
-        <div class="flex items-center gap-3">${serviceBadge(s)}<div class="space-x-2">${serviceActions(s)}</div></div>
-      </div>`).join('');
+      window.renderServiceAdminItems(filtered, view);
     }
 
     window.addEventListener('view-change', e => { if (e.detail && e.detail.key === 'services-admin-view') render(); });
 
     AdminKit.initSearch(document.getElementById('search-input'), () => applyFilters(), 250);
     AdminKit.initSort(document.getElementById('sort-select'), () => applyFilters());
-    document.getElementById('status-filter')?.addEventListener('change', () => applyFilters());
 
     document.getElementById('btn-add')?.addEventListener('click', () => {
       const f = document.getElementById('edit-form');

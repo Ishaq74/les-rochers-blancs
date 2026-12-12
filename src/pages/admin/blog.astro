@@ -3,12 +3,13 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t, LOCALES } from '@/lib/i18n';
 import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
 import { Input } from '@/components/starwind/input';
-import { BlogAdminViewToggle } from '@/modules/blog/components/admin';
+import { BlogAdminPostList, BlogAdminViewToggle } from '@/modules/blog/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
 const i18n = {
   all: t('blog.filterAll', lang),
+  actions: t('common.actions', lang),
   publishedFilter: t('blog.filterPublished', lang),
   draftFilter: t('blog.filterDraft', lang),
   titleFr: `${t('blog.table.title', lang)} (FR)`,
@@ -74,27 +75,7 @@ const i18n = {
       </NativeSelect>
     </div>
 
-    <div id="table-container" class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="border-b border-border bg-muted/50">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">{t('blog.table.title', lang)} (FR)</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.slug', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.status', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('blog.table.views', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('blog.table.date', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('blog.table.author', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('blog.table.categories', lang)}</th>
-            <th class="px-4 py-3 text-left font-medium">{t('common.actions', lang)}</th>
-          </tr>
-        </thead>
-        <tbody id="data-tbody"></tbody>
-      </table>
-      <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{t('blog.noItems', lang)}</p>
-    </div>
-    <div id="cards-container" class="hidden grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
-    <div id="list-container" class="hidden flex flex-col gap-2"></div>
-    <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+    <BlogAdminPostList lang={lang} i18n={i18n} />
   </div>
 
   <!-- Blog Post Dialog -->
@@ -381,62 +362,9 @@ const i18n = {
     document.getElementById('category-filter')?.addEventListener('change',e=>{categoryId=e.target.value;currentPage=1;load()});
     function render(){
       const view=localStorage.getItem('blog-admin-view')||'cards';
-      const table=document.getElementById('table-container');
-      const cards=document.getElementById('cards-container');
-      const list=document.getElementById('list-container');
-      const tbody=document.getElementById('data-tbody');
-      const empty=document.getElementById('data-empty');
-      const items=result.items||[];
-      table.classList.toggle('hidden',view!=='table');
-      cards.classList.toggle('hidden',view!=='cards');
-      list.classList.toggle('hidden',view!=='list');
-      if(!items.length){
-        tbody.innerHTML='';
-        cards.innerHTML=`<p class="p-8 text-center text-muted-foreground">${i18n.noItems}</p>`;
-        list.innerHTML=`<p class="p-8 text-center text-muted-foreground">${i18n.noItems}</p>`;
-        empty.classList.remove('hidden');
-        document.getElementById('pagination').innerHTML='';
-        return;
-      }
-      empty.classList.add('hidden');
-      if(view==='table')renderTable(items);
-      else if(view==='list')renderList(items);
-      else renderCards(items);
-      document.getElementById('pagination').innerHTML=`<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
+      window.renderBlogAdminItems(result.items||[],view);
+      window.renderBlogAdminPagination(result,currentPage);
     }
-
-    function postTitle(r){return (r.translations||[]).find(t=>t.locale==='fr')?.title||i18n.untitled;}
-    function postDate(r){return r.publishedAt?new Date(r.publishedAt).toLocaleDateString('fr-FR'):(r.isPublished?'?':'-');}
-    function statusBadge(r){return `<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${r.isPublished?'bg-green-100 text-green-800':'bg-gray-100 text-gray-800'}">${r.isPublished?i18n.published:i18n.draft}</span>`;}
-    function postActions(r){const id=escapeHtml(r.id);return `<button onclick="edit('${id}')" class="text-xs text-primary hover:underline">${i18n.edit}</button> <button onclick="del('${id}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>`;}
-
-    function renderTable(items){
-      document.getElementById('data-tbody').innerHTML=items.map(r=>`<tr class="border-b border-border hover:bg-muted/50">
-        <td class="px-4 py-3 font-medium">${escapeHtml(postTitle(r))}</td>
-        <td class="px-4 py-3 text-xs text-muted-foreground">${escapeHtml(r.slug)}</td>
-        <td class="px-4 py-3">${statusBadge(r)}</td>
-        <td class="px-4 py-3 text-sm">${r.viewsCount||0}</td>
-        <td class="px-4 py-3 text-xs">${escapeHtml(postDate(r))}</td>
-        <td class="px-4 py-3 space-x-2">${postActions(r)}</td>
-      </tr>`).join('');
-    }
-
-    function renderCards(items){
-      document.getElementById('cards-container').innerHTML=items.map(r=>`<article class="rounded-xl border bg-card p-4 shadow-sm">
-        <div class="flex items-center justify-between gap-2">${statusBadge(r)}<span class="text-xs text-muted-foreground">${escapeHtml(postDate(r))}</span></div>
-        <h3 class="mt-3 font-heading text-lg">${escapeHtml(postTitle(r))}</h3>
-        <p class="text-xs text-muted-foreground">${escapeHtml(r.slug)} · ${r.viewsCount||0} ${i18n.views.toLowerCase()}</p>
-        <div class="mt-4 space-x-2">${postActions(r)}</div>
-      </article>`).join('');
-    }
-
-    function renderList(items){
-      document.getElementById('list-container').innerHTML=items.map(r=>`<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
-        <div class="min-w-0"><p class="truncate font-medium">${escapeHtml(postTitle(r))}</p><p class="text-xs text-muted-foreground">${escapeHtml(r.slug)} · ${escapeHtml(postDate(r))}</p></div>
-        <div class="flex items-center gap-3">${statusBadge(r)}<div class="space-x-2">${postActions(r)}</div></div>
-      </div>`).join('');
-    }
-
     window.addEventListener('view-change', e => { if (e.detail && e.detail.key === 'blog-admin-view') render(); });
     window.goPage=p=>{currentPage=p;load()};
 

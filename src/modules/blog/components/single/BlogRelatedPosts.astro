@@ -1,21 +1,10 @@
 ---
 import { t, type Locale } from '@/lib/i18n';
+import type { BlogPostListItem } from '../../domain';
 import BlogPostGrid from '../lists/BlogPostGrid.astro';
 
-type Post = {
-  slug: string;
-  title: string;
-  excerpt?: string | null;
-  content?: string | null;
-  publishedAt?: Date | string | null;
-  imageUrl?: string | null;
-  viewsCount?: number | null;
-  categories?: Array<{ slug: string; name: string }>;
-  commentsCount?: number;
-};
-
 interface Props {
-  posts: Post[];
+  posts: BlogPostListItem[];
   lang: Locale;
 }
 
