@@ -9,6 +9,8 @@ import { eq, asc } from 'drizzle-orm';
 import { contentLoaders } from '@/modules/content/loaders';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { defaultGalleryImages } from '@/modules/gallery/domain';
+import { bookingLoaders } from '@/modules/booking/loaders';
+import { BookingCTA } from '@/modules/booking/components';
 
 interface Props {
   lang: Locale;
@@ -70,7 +72,7 @@ if (useFallback) {
   }));
 }
 
-const [hotelTitle, hotelSubtitle, hotelDescription, hotelDescription2, hotelGroupNote, hotelClosingNote, hotelPricingTitle, hotelExtrasTitle] = await Promise.all([
+const [hotelTitle, hotelSubtitle, hotelDescription, hotelDescription2, hotelGroupNote, hotelClosingNote, hotelPricingTitle, hotelExtrasTitle, booking] = await Promise.all([
   contentLoaders.text('hotel', 'title', lang, 'hotel.title'),
   contentLoaders.text('hotel', 'subtitle', lang, 'hotel.subtitle'),
   contentLoaders.text('hotel', 'description', lang, 'hotel.description'),
@@ -79,6 +81,7 @@ const [hotelTitle, hotelSubtitle, hotelDescription, hotelDescription2, hotelGrou
   contentLoaders.text('hotel', 'closingNote', lang, 'hotel.closingNote'),
   contentLoaders.text('hotel', 'pricingTitle', lang, 'hotel.pricingTitle'),
   contentLoaders.text('hotel', 'extrasTitle', lang, 'hotel.extras.title'),
+  bookingLoaders.getBooking(lang),
 ]);
 
 if (carouselImages.length === 0) {
@@ -100,6 +103,11 @@ if (carouselImages.length === 0) {
       <p class="font-serif text-xl text-muted-foreground italic">
         {hotelSubtitle}
       </p>
+      {booking.sections.includes('rooms') && (
+        <div class="mt-5 flex justify-center">
+          <BookingCTA url={booking.url} label={booking.label} />
+        </div>
+      )}
     </div>
 
     <!-- Main Grid: Carousel Left + Content Right -->

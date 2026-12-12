@@ -1323,5 +1323,12 @@
     "hotel": "L’hôtel",
     "restaurant": "Le restaurant",
     "rooms": "Les chambres"
+  },
+  "booking": {
+    "title": "Réservation",
+    "cta": "Réserver une chambre",
+    "defaultUrl": "Lien de réservation par défaut",
+    "localeUrls": "Liens par langue (repli sur le défaut)",
+    "sections": "Sections où afficher le bouton"
   }
 }

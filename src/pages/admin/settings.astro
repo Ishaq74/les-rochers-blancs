@@ -1,11 +1,14 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { t } from '@/lib/i18n';
+import { BookingSettingsPanel } from '@/modules/booking/components';
+import { bookingLoaders } from '@/modules/booking/loaders';
 export const prerender = false;
 const lang = 'fr';
 const i18n = {
   noSettings: t('settings.noSettings', lang),
 };
+const bookingConfig = await bookingLoaders.getBooking('fr');
 ---
 
 <AdminLayout title={t('settings.title', lang)} activeNav="settings" lang={lang}>
@@ -27,6 +30,8 @@ const i18n = {
     <div id="loading" class="p-8 text-center text-muted-foreground">{t('common.loading', lang)}</div>
 
     <div id="settings-form" class="hidden space-y-6">
+      <BookingSettingsPanel config={bookingConfig} lang={lang} />
+
       <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
         <h2 class="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Champs legaux recommandes</h2>
         <p class="mt-1 text-sm text-muted-foreground">Ces cles sont utilisees pour alimenter la page Mentions legales de facon synchronisee.</p>
