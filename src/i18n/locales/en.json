@@ -788,6 +788,12 @@
     }
   },
   "services": {
+    "intro": "From skiing to hiking, discover the activities and services offered at Les Rochers Blancs, in the Semnoz near Annecy.",
+    "cocoon": {
+      "title": "Explore also",
+      "services": "Our other services",
+      "articles": "On the blog"
+    },
     "title": "Services",
     "subtitle": "Manage property services",
     "new": "Add a service",

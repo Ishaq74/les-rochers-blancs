@@ -25,6 +25,8 @@ describe("Services module boundaries", () => {
     expect(servicesPresentations.card).toContain("default");
     expect(servicesPresentations.list).toContain("default");
     expect(servicesPresentations.single).toContain("default");
+    expect(servicesPresentations.single).toContain("content");
+    expect(servicesPresentations.single).toContain("cocoon");
     expect(servicesPresentations.ui).toContain("meta");
   });
 });

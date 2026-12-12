@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { inArray } from 'drizzle-orm';
+import { inArray, or } from 'drizzle-orm';
 import * as schema from '../src/db/schema';
 import { seedManifest } from '../src/database/data/manifest';
 
@@ -63,8 +63,14 @@ async function seed() {
       if (rows.length === 0) continue;
       const table = entries[i].table as Record<string, unknown>;
       const deleter = (tx as unknown as Deleter).delete(entries[i].table);
-      if ('id' in table && rows.every((row) => typeof row.id === 'string')) {
-        await deleter.where(inArray(table.id as never, rows.map((row) => String(row.id))));
+      // Clés naturelles : le seed historique crée les services avec des UUID
+      // aléatoires. Les remplacer par slug évite un conflit d'unicité au retour.
+      const naturalKeys = ['id', 'slug', 'settingKey'] as const;
+      const conditions = naturalKeys
+        .filter((key) => key in table && rows.some((row) => typeof row[key] === 'string'))
+        .map((key) => inArray(table[key] as never, rows.map((row) => String(row[key]))));
+      if (conditions.length > 0) {
+        await deleter.where(or(...conditions));
       } else {
         await deleter;
       }

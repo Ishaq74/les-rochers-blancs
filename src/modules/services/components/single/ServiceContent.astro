@@ -1,0 +1,12 @@
+---
+import { renderSafeMarkdown } from '@/lib/markdown';
+
+interface Props {
+  content: string;
+}
+
+const { content } = Astro.props;
+const blocks = renderSafeMarkdown(content);
+---
+
+<div class="prose mt-2 max-w-none" set:html={blocks} />

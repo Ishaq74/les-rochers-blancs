@@ -788,6 +788,12 @@
     }
   },
   "services": {
+    "intro": "Du ski à la randonnée, découvrez les activités et services proposés aux Rochers Blancs, au Semnoz près d'Annecy.",
+    "cocoon": {
+      "title": "À découvrir aussi",
+      "services": "Nos autres prestations",
+      "articles": "Sur le blog"
+    },
     "title": "Services",
     "subtitle": "Gérez les services de l'établissement",
     "new": "Ajouter un service",

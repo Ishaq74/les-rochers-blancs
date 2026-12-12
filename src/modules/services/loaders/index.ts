@@ -32,6 +32,9 @@ export function createServicesLoaders(database: Database = defaultDb) {
           ...row,
           name: translation?.name ?? '',
           description: translation?.description ?? '',
+          content: translation?.content ?? '',
+          metaTitle: translation?.metaTitle ?? translation?.name ?? '',
+          metaDescription: translation?.metaDescription ?? translation?.description ?? '',
         };
       });
     },
@@ -51,6 +54,9 @@ export function createServicesLoaders(database: Database = defaultDb) {
         ...row,
         name: translation?.name ?? '',
         description: translation?.description ?? '',
+        content: translation?.content ?? '',
+        metaTitle: translation?.metaTitle ?? translation?.name ?? '',
+        metaDescription: translation?.metaDescription ?? translation?.description ?? '',
       };
     },
   };
