@@ -1,0 +1,122 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
+import { Badge } from '@/components/starwind/badge';
+import { t, type Locale } from '@/core/i18n';
+import { readingTimeMinutes } from '@/core/reading';
+import { blogDisplayTitle, blogExcerpt, type BlogPostListItem } from '../../domain';
+
+interface Props {
+  post: BlogPostListItem;
+  lang: Locale;
+}
+
+const { post, lang } = Astro.props;
+const href = `/${lang}/blog/${post.slug}`;
+const title = blogDisplayTitle(post.title, post.slug, t('blog.untitled', lang));
+const imageUrl = post.imageUrl || '/images/fallback/hero-mountain.jpg';
+const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
+const published = publishedAt?.toLocaleDateString(lang, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+const minutes = readingTimeMinutes(post.content);
+const excerpt = blogExcerpt(post.excerpt || post.content || '', 140);
+const category = post.categories?.[0];
+const author = post.author;
+const authorInitial = author?.name?.charAt(0).toUpperCase() || '?';
+const rating = post.rating ?? null;
+---
+
+<section class="mb-8" aria-labelledby="featured-heading">
+  <h2
+    id="featured-heading"
+    class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary"
+  >
+    <Icon name="mdi:star-four-points" class="size-3.5" aria-hidden="true" />
+    {t('common.featured', lang)}
+  </h2>
+
+  <article
+    class="group relative isolate flex overflow-hidden rounded-lg border border-primary/15 bg-linear-to-br from-primary/5 to-background shadow-sm transition hover:border-primary/30 hover:shadow-md"
+  >
+    <a
+      {href}
+      class="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      aria-label={title}
+    >
+      <span class="sr-only">{title}</span>
+    </a>
+
+    <div class="relative w-28 shrink-0 overflow-hidden bg-muted sm:w-44">
+      <img
+        src={imageUrl}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+      />
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        {
+          category ? (
+            <Badge
+              variant="ghost"
+              size="sm"
+              class="relative z-10 rounded-md"
+              href={`/${lang}/blog/category/${category.slug}`}
+            >
+              {category.name}
+            </Badge>
+          ) : (
+            <span />
+          )
+        }
+        {
+          published && (
+            <time class="text-xs text-muted-foreground" datetime={publishedAt?.toISOString()}>
+              {published}
+            </time>
+          )
+        }
+      </div>
+
+      <h3
+        class="line-clamp-2 font-heading text-base font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary sm:text-lg"
+      >
+        {title}
+      </h3>
+
+      {excerpt && <p class="hidden line-clamp-1 text-sm text-muted-foreground sm:block">{excerpt}</p>}
+
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        {
+          author && (
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <Avatar size="sm">
+                {author.image && <AvatarImage src={author.image} alt={author.name} />}
+                <AvatarFallback>{authorInitial}</AvatarFallback>
+              </Avatar>
+              <span class="truncate font-medium">{author.name}</span>
+            </span>
+          )
+        }
+        <span class="inline-flex items-center gap-1">
+          <Icon name="mdi:clock-outline" class="size-3 shrink-0" aria-hidden="true" />
+          {minutes} {t('common.readingTime', lang)}
+        </span>
+        {
+          rating != null && (
+            <span class="inline-flex items-center gap-1" aria-label={`${rating.toFixed(1)} / 5`}>
+              <Icon name="mdi:star" class="size-3 shrink-0 text-warning" aria-hidden="true" />
+              <span class="font-medium">{rating.toFixed(1)}</span>
+            </span>
+          )
+        }
+      </div>
+    </div>
+  </article>
+</section>

@@ -44,6 +44,17 @@ export function blogExcerpt(content: string | null | undefined, max = 160): stri
   return `${lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut}…`;
 }
 
+/** Titre affichable : repli lisible sur le slug quand la traduction est vide. */
+export function blogDisplayTitle(title: string | null | undefined, slug: string, fallback: string): string {
+  if (title?.trim()) return title;
+  const fromSlug = slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+  return fromSlug || fallback;
+}
+
 /**
  * Injecte des identifiants sur les titres rendus et renvoie le sommaire.
  * Les slugs sont unicode-safe (ar/zh) et dédupliqués.
