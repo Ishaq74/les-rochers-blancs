@@ -4,3 +4,5 @@ export const blogAdmin = {
 
 export { blogPostAdminResource, blogCategoryAdminResource } from './resource';
 export type { BlogAdminResource, BlogAdminFilter } from './resource';
+export { postTable, commentTable, categoryTable } from './columns';
+export type { BlogPostTableResult } from './columns';

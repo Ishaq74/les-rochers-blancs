@@ -115,6 +115,106 @@ export function createRestaurantLoaders(database: Database = defaultDb) {
       });
       return paginateItems(sorted, options);
     },
+
+    async listPublicPricingItems(locale: string) {
+      const [rows, translations] = await Promise.all([
+        database.select().from(schema.restaurantPricingItems),
+        database.select().from(schema.restaurantPricingTranslations),
+      ]);
+      const translationsByItem = new Map(
+        translations
+          .filter((row) => row.locale === locale)
+          .map((row) => [row.itemId, row] as const),
+      );
+      return [...rows]
+        .filter((row) => row.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((row) => {
+          const translation = translationsByItem.get(row.id);
+          return {
+            label: translation?.name ?? row.slug,
+            description: translation?.description ?? null,
+            price: row.price,
+          };
+        });
+    },
+
+    async listPublicMenus(locale: string) {
+      const [menus, menuTranslations, categories, categoryTranslations, items, itemTranslations] =
+        await Promise.all([
+          database.select().from(schema.restaurantMenus),
+          database.select().from(schema.restaurantMenuTranslations),
+          database.select().from(schema.menuCategories),
+          database.select().from(schema.menuCategoryTranslations),
+          database.select().from(schema.menuItems),
+          database.select().from(schema.menuItemTranslations),
+        ]);
+
+      const menuNames = new Map(
+        menuTranslations
+          .filter((row) => row.locale === locale)
+          .map((row) => [row.menuId, row] as const),
+      );
+      const categoryNames = new Map(
+        categoryTranslations
+          .filter((row) => row.locale === locale)
+          .map((row) => [row.categoryId, row] as const),
+      );
+      const itemNames = new Map(
+        itemTranslations
+          .filter((row) => row.locale === locale)
+          .map((row) => [row.itemId, row] as const),
+      );
+      const bySortOrder = <T extends { sortOrder: number }>(rows: T[]) =>
+        [...rows].sort((a, b) => a.sortOrder - b.sortOrder);
+
+      return {
+        menus: bySortOrder(menus.filter((menu) => menu.isActive)).map((menu) => {
+          const translation = menuNames.get(menu.id);
+          return {
+            id: menu.id,
+            slug: menu.slug,
+            price: menu.price ? parseFloat(menu.price) : null,
+            year: menu.year,
+            start_date: menu.startDate,
+            end_date: menu.endDate,
+            image_url: menu.imageUrl,
+            is_active: menu.isActive,
+            sort_order: menu.sortOrder,
+            name: translation?.name ?? menu.slug,
+            description: translation?.description ?? null,
+          };
+        }),
+        categories: bySortOrder(categories.filter((category) => category.isActive)).map((category) => {
+          const translation = categoryNames.get(category.id);
+          return {
+            id: category.id,
+            menu_id: category.menuId,
+            slug: category.slug,
+            sort_order: category.sortOrder,
+            name: translation?.name ?? category.slug,
+            description: translation?.description ?? null,
+          };
+        }),
+        items: bySortOrder(items.filter((item) => item.isActive)).map((item) => {
+          const translation = itemNames.get(item.id);
+          return {
+            id: item.id,
+            category_id: item.categoryId,
+            slug: item.slug,
+            price: parseFloat(item.price),
+            image_url: item.imageUrl,
+            is_vegetarian: item.isVegetarian,
+            is_vegan: item.isVegan,
+            is_gluten_free: item.isGlutenFree,
+            is_signature: item.isSignature,
+            sort_order: item.sortOrder,
+            name: translation?.name ?? item.slug,
+            description: translation?.description ?? null,
+          };
+        }),
+      };
+    },
   };
 }
 

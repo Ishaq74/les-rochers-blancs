@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { cmsPageTable } from '@/modules/content/admin';
 import { contentLoaders } from '@/modules/content/loaders';
 import { t } from '@/lib/i18n';
 export const prerender = false;
@@ -11,36 +13,14 @@ const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const type = Astro.url.searchParams.get('type') ?? '';
 const result = await contentLoaders.listAdminPages({ page, search, type, limit: 20 });
 
-const columns = [
-  { key: 'title', label: t('contentManager.pageForm.title', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'type', label: t('common.type', lang) },
-  { key: 'modified', label: t('contentManager.table.modified', lang) },
-];
-const rows = result.items.map((item) => ({
-  id: item.slug,
-  title: item.title,
-  slug: `/${item.slug}`,
-  type: item.isSystem ? t('contentManager.system', lang) : t('contentManager.custom', lang),
-  modified: item.updatedAt
-    ? new Date(item.updatedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
-    : '—',
-}));
-const filters = [
-  {
-    param: 'type',
-    label: t('common.type', lang),
-    options: [
-      { value: '', label: t('contentManager.filterAll', lang) },
-      { value: 'system', label: t('contentManager.filterSystem', lang) },
-      { value: 'custom', label: t('contentManager.filterCustom', lang) },
-    ],
-  },
-];
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: cmsPageTable,
+  result,
+  lang,
+  basePath: '/admin/cms',
+  search,
+  activeFilters: { type },
+});
 const bootstrapAccueil = !search && !type && !result.items.some((item) => item.slug === 'accueil');
 
 const i18n = {
@@ -67,19 +47,7 @@ const i18n = {
       </button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/cms"
-      search={search}
-      filters={filters}
-      activeFilters={{ type }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <!-- New page dialog -->

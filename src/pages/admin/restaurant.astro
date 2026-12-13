@@ -1,7 +1,9 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/lib/i18n';
+import { pricingTable } from '@/modules/restaurant/admin';
 import { AdminGalleryList } from '@/modules/gallery/components/admin';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { restaurantLoaders } from '@/modules/restaurant/loaders';
@@ -28,23 +30,13 @@ const i18n = {
   confirmDelete: t('common.confirm', lang),
 };
 
-const pricingColumns = [
-  { key: 'name', label: t('common.name', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'price', label: t('common.price', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const pricingRows: Record<string, string>[] = pricing.items.map((item) => ({
-  id: item.id,
-  name: item.translations.find((translation) => translation.locale === lang)?.name || '—',
-  slug: item.slug,
-  price: item.price ? `${item.price} €` : '—',
-  status: item.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const pricingTableModel = buildAdminTableModel({
+  descriptor: pricingTable,
+  result: pricing,
+  lang,
+  basePath: '/admin/restaurant',
+  search,
+});
 
 const cmsFields = [
   { key: 'title',            label: 'Titre principal',              hint: 'Ex : Le Restaurant',                                              type: 'input',    required: true },
@@ -159,17 +151,7 @@ const cmsFields = [
           <h2 class="text-xl font-semibold">{i18n.pricingTitle}</h2>
           <button id="btn-add-pricing" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('common.create', lang)}</button>
         </div>
-        <AdminTable
-          lang={lang}
-          columns={pricingColumns}
-          rows={pricingRows}
-          page={pricing.page}
-          totalPages={pricing.totalPages}
-          rowCount={pricing.total}
-          basePath="/admin/restaurant"
-          search={search}
-          rowActions={rowActions}
-        />
+        <AdminTable lang={lang} model={pricingTableModel} />
       </div>
 
     </div><!-- /tab-content -->

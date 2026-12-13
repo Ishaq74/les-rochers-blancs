@@ -1,0 +1,75 @@
+---
+import { Icon } from 'astro-icon/components';
+import type { Locale } from '@/lib/i18n';
+import { contentLoaders } from '@/modules/content/loaders';
+import { hotelLoaders, PUBLIC_PARTNER_FALLBACKS, type PublicPartner } from '@/modules/hotel/loaders';
+
+const isValidExternalUrl = (url: string) => /^https?:\/\//i.test(url);
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+
+let partners: PublicPartner[] = [];
+try {
+  partners = await hotelLoaders.listPublicPartners();
+} catch {
+  partners = PUBLIC_PARTNER_FALLBACKS;
+}
+
+const [partnersTitle, partnersDescription] = await Promise.all([
+  contentLoaders.text('partners', 'title', lang, 'partners.title'),
+  contentLoaders.text('partners', 'description', lang, 'partners.description'),
+]);
+---
+
+<section id="partners" class="relative overflow-hidden section-padding bg-cream">
+  <div class="container-wide mx-auto">
+    <!-- Watermark -->
+    <Icon name="mdi:handshake" size={280} class="section-watermark top-right text-foreground" aria-hidden="true" />
+
+    <!-- Header -->
+    <div class="text-center mb-section animate-fade-up">
+      <h2 class="heading-section mb-3">
+        {partnersTitle}
+      </h2>
+      <div class="heading-accent-bar"><span class="heading-accent-bar-diamond"></span></div>
+      <p class="section-subtitle max-w-2xl mx-auto">
+        {partnersDescription}
+      </p>
+    </div>
+
+    <!-- Partner logo grid -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-item">
+      {partners.map((partner, i) => (
+        <div
+          class="partner-logo card-elevated p-3 aspect-3/2 animate-fade-up"
+          style={`animation-delay: ${i * 0.07}s;`}
+        >
+          {partner.websiteUrl && isValidExternalUrl(partner.websiteUrl) ? (
+            <a href={partner.websiteUrl} target="_blank" rel="noopener noreferrer"
+              class="w-full h-full rounded-lg flex items-center justify-center p-3">
+              <img
+                src={partner.logoUrl ?? ''}
+                alt={partner.name}
+                class="partner-logo-img w-full h-full object-contain transition-all duration-300"
+                loading="lazy"
+              />
+            </a>
+          ) : (
+            <div class="w-full h-full rounded-lg flex items-center justify-center p-3">
+              <img
+                src={partner.logoUrl ?? ''}
+                alt={partner.name}
+                class="partner-logo-img w-full h-full object-contain transition-all duration-300"
+                loading="lazy"
+              />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

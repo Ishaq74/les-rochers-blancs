@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { buildsRowsInClient, clientRowRenderers } from '../src/core/module-contract-rules';
 
 const root = process.cwd();
 const errors: string[] = [];
@@ -72,22 +73,22 @@ for (const domain of componentModules) {
   });
 }
 
-// Une page admin qui rend un composant List d'un module ne reconstruit pas
-// elle-même les lignes de cette liste.
-walkFiles(path.join(root, 'src/pages/admin'), (full, name) => {
-  if (!name.endsWith('.astro')) return;
-  const source = fs.readFileSync(full, 'utf8');
-  const buildsRows = source.split('\n').some((line) =>
-    /\.innerHTML\s*=/.test(line) && /<(tr|td|article|li)\b/.test(line));
-  if (buildsRows) {
-    errors.push(`${path.relative(root, full)} builds list rows although it renders a module List component`);
-  }
-  const allowedRenderers = new Set(['window.renderCmsSectionRow(']);
-  const renderers = (source.match(/window\.render\w+\(/g) ?? []).filter((call) => !allowedRenderers.has(call));
-  if (renderers.length > 0) {
-    errors.push(`${path.relative(root, full)} still builds a list through a client render helper: ${renderers.join(', ')}`);
-  }
-});
+// Ni les pages admin ni les composants admin de module ne construisent des
+// lignes de liste côté client. Le renderer de l'éditeur CMS est autorisé.
+for (const dir of [path.join(root, 'src/pages/admin'), path.join(root, 'src/modules')]) {
+  walkFiles(dir, (full, name) => {
+    if (!name.endsWith('.astro')) return;
+    const source = fs.readFileSync(full, 'utf8');
+    const renderers = clientRowRenderers(source);
+    const buildsRows = buildsRowsInClient(source) && (renderers.length > 0 || full.includes(`${path.sep}admin${path.sep}`));
+    if (buildsRows) {
+      errors.push(`${path.relative(root, full)} builds list rows from client code`);
+    }
+    if (renderers.length > 0) {
+      errors.push(`${path.relative(root, full)} still uses a client list renderer: ${renderers.join(', ')}`);
+    }
+  });
+}
 
 const categoryAdminPage = path.join(root, 'src/pages/admin/blog-categories.astro');
 if (fs.existsSync(categoryAdminPage)) {

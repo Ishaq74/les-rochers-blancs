@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { postTable } from '@/modules/blog/admin';
 import { t, LOCALES } from '@/lib/i18n';
 import { Input } from '@/components/starwind/input';
 import { blogLoaders } from '@/modules/blog/loaders';
@@ -22,49 +24,14 @@ const result = await blogLoaders.listAdminPosts({
 });
 const categories = await blogLoaders.listAdminCategories();
 
-const columns = [
-  { key: 'title', label: `${t('blog.table.title', lang)} (FR)` },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'status', label: t('common.status', lang) },
-  { key: 'views', label: t('blog.table.views', lang) },
-  { key: 'date', label: t('blog.table.date', lang) },
-];
-const rows = result.items.map((post) => ({
-  id: post.id,
-  title: post.title || t('blog.untitled', lang),
-  slug: post.slug,
-  status: post.isPublished ? t('blog.publishedLabel', lang) : t('blog.draft', lang),
-  views: String(post.viewsCount ?? 0),
-  date: post.publishedAt ? new Date(post.publishedAt).toLocaleDateString('fr-FR') : '—',
-}));
-const filters = [
-  {
-    param: 'published',
-    label: t('common.status', lang),
-    options: [
-      { value: '', label: t('blog.filterAll', lang) },
-      { value: 'true', label: t('blog.filterPublished', lang) },
-      { value: 'false', label: t('blog.filterDraft', lang) },
-    ],
-  },
-  {
-    param: 'category',
-    label: t('blog.table.categories', lang),
-    options: [
-      { value: '', label: t('blog.filterAll', lang) },
-      ...categories
-        .filter((item) => item.isActive)
-        .map((item) => ({
-          value: item.id,
-          label: item.translations?.find((tr) => tr.locale === 'fr')?.name || item.slug,
-        })),
-    ],
-  },
-];
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: postTable,
+  result: { ...result, categories },
+  lang,
+  basePath: '/admin/blog',
+  search,
+  activeFilters: { published, category },
+});
 
 const i18n = {
   categories: t('blog.table.categories', lang),
@@ -90,19 +57,7 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">+ {t('blog.new', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/blog"
-      search={search}
-      filters={filters}
-      activeFilters={{ published, category }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <!-- Blog Post Dialog -->

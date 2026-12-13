@@ -1,9 +1,10 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
 import { t } from '@/lib/i18n';
+import { partnerTable } from '@/modules/hotel/admin';
 import { hotelLoaders } from '@/modules/hotel/loaders';
-import { DEFAULT_PARTNER_LOGOS } from '@/lib/default-media';
 export const prerender = false;
 const lang = 'fr';
 
@@ -12,48 +13,14 @@ const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const sort = Astro.url.searchParams.get('sort') ?? 'name:asc';
 const result = await hotelLoaders.listAdminPartners({ page, search, sort, limit: 20 });
 
-function imageUrl(value = '') {
-  const url = String(value || '').trim();
-  return url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://') ? url : '';
-}
-function websiteUrl(value = '') {
-  const url = String(value || '').trim();
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(url)) return `https://${url}`;
-  return '';
-}
-function logoFor(row: { logoUrl?: string | null; slug: string; name: string }) {
-  return imageUrl(row.logoUrl ?? '') || DEFAULT_PARTNER_LOGOS[row.slug] || '';
-}
-
-const columns = [
-  { key: 'logo', label: t('partners.table.logo', lang) },
-  { key: 'name', label: t('partners.table.name', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'url', label: t('partners.table.url', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const rows: Record<string, string>[] = result.items.map((row) => ({
-  id: row.id,
-  logo: logoFor(row) || '—',
-  name: row.name,
-  slug: row.slug,
-  url: websiteUrl(row.websiteUrl ?? '') || '—',
-  status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const filters = [{
-  param: 'sort',
-  label: t('common.sortBy', lang),
-  options: [
-    { value: 'name:asc', label: t('common.sortNameAsc', lang) },
-    { value: 'name:desc', label: t('common.sortNameDesc', lang) },
-    { value: 'sortOrder:asc', label: t('partners.sort.orderAsc', lang) },
-  ],
-}];
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: partnerTable,
+  result,
+  lang,
+  basePath: '/admin/partners',
+  search,
+  activeFilters: { sort },
+});
 
 const i18n = {
   newTitle: t('partners.newTitle', lang),
@@ -72,19 +39,7 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('partners.new', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/partners"
-      search={search}
-      filters={filters}
-      activeFilters={{ sort }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">

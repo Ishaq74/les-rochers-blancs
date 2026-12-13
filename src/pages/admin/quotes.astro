@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { quoteTable } from '@/modules/guest-records/admin';
 import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
 export const prerender = false;
@@ -13,41 +15,16 @@ const statuses = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted
 const status = statuses.find((value) => value === rawStatus) ?? '';
 const result = await guestRecordsLoaders.listAdminQuotes({ page, search, status, limit: 20 });
 
-const columns = [
-  { key: 'number', label: t('quotes.table.number', lang) },
-  { key: 'client', label: t('quotes.table.client', lang) },
-  { key: 'status', label: t('quotes.table.status', lang) },
-  { key: 'date', label: t('quotes.table.date', lang) },
-  { key: 'validity', label: t('quotes.table.validity', lang) },
-  { key: 'total', label: t('quotes.table.total', lang) },
-];
-const rows = result.items.map((r) => ({
-  id: r.id,
-  number: r.quoteNumber,
-  client: r.clientId || '—',
-  status: t(`quotes.status.${r.status}`, lang),
-  date: r.issueDate || '',
-  validity: r.validUntil || '',
-  total: `${r.total || '0'} €`,
-}));
-const filters = [
-  {
-    param: 'status',
-    label: t('quotes.table.status', lang),
-    options: [
-      { value: '', label: t('common.all', lang) },
-      ...statuses.map((value) => ({ value, label: t(`quotes.status.${value}`, lang) })),
-    ],
-  },
-];
-// La table partagée transmet chaque `kind` dans l'événement : les actions
-// métier gardent leur dialogue sans modifier le composant commun.
-const rowActions = [
-  { kind: 'edit', label: t('common.edit', lang) },
-  { kind: 'convert', label: t('quotes.convert.toInvoice', lang) },
-  { kind: 'delete', label: t('common.delete', lang) },
-] as unknown as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
-const activeFilters = { status };
+// Le descripteur porte les actions métier : chaque `kind` est transmis tel quel
+// dans l'événement, sans modifier le composant commun.
+const table = buildAdminTableModel({
+  descriptor: quoteTable,
+  result,
+  lang,
+  basePath: '/admin/quotes',
+  search,
+  activeFilters: { status },
+});
 
 const i18n = {
   newTitle: t('quotes.newTitle', lang),
@@ -69,19 +46,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">+ {t('quotes.new', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/quotes"
-      search={search}
-      filters={filters}
-      activeFilters={activeFilters}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <!-- Convert to Invoice Dialog -->

@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { helpfulVoteTable, reviewTable } from '@/modules/reviews/admin';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t } from '@/lib/i18n';
 
@@ -13,69 +15,31 @@ const [pending, helpfulVotes] = await Promise.all([
   reviewsLoaders.listAdminHelpfulVotes({ page, search, limit: 20 }),
 ]);
 
-const reviewColumns = [
-  { key: 'rating', label: t('reviews.table.rating', lang) },
-  { key: 'review', label: t('reviews.table.review', lang) },
-  { key: 'target', label: t('reviews.table.target', lang) },
-  { key: 'date', label: t('reviews.table.date', lang) },
-];
-const reviewRows = pending.items.map((item) => ({
-  id: JSON.stringify({ kind: 'review', id: item.id, targetType: item.kind, targetId: item.targetId }),
-  rating: '★'.repeat(item.rating),
-  review: item.body || '—',
-  target: item.kind,
-  date: new Date(item.createdAt).toLocaleDateString('fr-FR'),
-}));
-const reviewActions = [
-  { kind: 'edit' as const, label: t('comments.approve', lang) },
-  { kind: 'delete' as const, label: t('comments.reject', lang) },
-];
-
-const voteColumns = [
-  { key: 'user', label: t('reviews.table.user', lang) },
-  { key: 'target', label: t('reviews.table.target', lang) },
-  { key: 'reviewId', label: t('reviews.table.reviewId', lang) },
-];
-const voteRows = helpfulVotes.items.map((vote) => ({
-  id: JSON.stringify({
-    kind: 'vote', reviewId: vote.reviewId, userId: vote.userId, targetType: vote.kind,
-  }),
-  user: vote.userName,
-  target: vote.kind,
-  reviewId: vote.reviewId,
-}));
-const voteActions = [{ kind: 'delete' as const, label: t('common.delete', lang) }];
+const reviewTableModel = buildAdminTableModel({
+  descriptor: reviewTable,
+  result: pending,
+  lang,
+  basePath: '/admin/reviews',
+  search,
+});
+const voteTableModel = buildAdminTableModel({
+  descriptor: helpfulVoteTable,
+  result: helpfulVotes,
+  lang,
+  basePath: '/admin/reviews',
+  search,
+});
 ---
 
 <AdminLayout title={t('reviews.title', lang)} activeNav="reviews" lang={lang}>
   <div class="space-y-6">
     <h1 class="text-2xl font-bold tracking-tight">{t('comments.pendingTitle', lang)}</h1>
 
-    <AdminTable
-      lang={lang}
-      columns={reviewColumns}
-      rows={reviewRows}
-      page={pending.page}
-      totalPages={pending.totalPages}
-      rowCount={pending.total}
-      basePath="/admin/reviews"
-      search={search}
-      rowActions={reviewActions}
-    />
+    <AdminTable lang={lang} model={reviewTableModel} />
 
     <h2 class="text-lg font-semibold">{t('reviews.helpful', lang)}</h2>
 
-    <AdminTable
-      lang={lang}
-      columns={voteColumns}
-      rows={voteRows}
-      page={helpfulVotes.page}
-      totalPages={helpfulVotes.totalPages}
-      rowCount={helpfulVotes.total}
-      basePath="/admin/reviews"
-      search={search}
-      rowActions={voteActions}
-    />
+    <AdminTable lang={lang} model={voteTableModel} />
   </div>
 
   <script is:inline>

@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { commentTable } from '@/modules/blog/admin';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { t } from '@/lib/i18n';
 export const prerender = false;
@@ -11,44 +13,14 @@ const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const status = Astro.url.searchParams.get('status') ?? '';
 const result = await blogLoaders.listAdminComments({ page, search, status, limit: 20 });
 
-const statusLabel = (value: string) => t(`comments.status.${value}`, lang);
-const columns = [
-  { key: 'author', label: t('comments.table.author', lang) },
-  { key: 'email', label: t('contact.emailLabel', lang) },
-  { key: 'comment', label: t('comments.table.comment', lang) },
-  { key: 'article', label: t('comments.table.article', lang) },
-  { key: 'status', label: t('comments.table.status', lang) },
-  { key: 'date', label: t('comments.table.date', lang) },
-];
-const rows = result.items.map((item) => ({
-  id: item.id,
-  author: item.authorName,
-  email: item.authorEmail,
-  comment: item.content.length > 80 ? `${item.content.slice(0, 80)}…` : item.content,
-  article: item.postSlug || '—',
-  status: statusLabel(item.moderationState || 'pending'),
-  date: item.createdAt
-    ? new Date(item.createdAt).toLocaleString('fr-FR', {
-        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-      })
-    : '—',
-}));
-const filters = [
-  {
-    param: 'status',
-    label: t('comments.table.status', lang),
-    options: [
-      { value: '', label: t('comments.filterAll', lang) },
-      { value: 'pending', label: t('comments.status.pending', lang) },
-      { value: 'approved', label: t('comments.status.approved', lang) },
-      { value: 'rejected', label: t('comments.status.rejected', lang) },
-    ],
-  },
-];
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.view', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: commentTable,
+  result,
+  lang,
+  basePath: '/admin/comments',
+  search,
+  activeFilters: { status },
+});
 
 const i18n = {
   view: t('common.view', lang),
@@ -78,19 +50,7 @@ const i18n = {
       </div>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/comments"
-      search={search}
-      filters={filters}
-      activeFilters={{ status }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <!-- Comment Detail Dialog -->

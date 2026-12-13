@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { clientTable } from '@/modules/guest-records/admin';
 import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
 export const prerender = false;
@@ -10,23 +12,13 @@ const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const result = await guestRecordsLoaders.listAdminClients({ page, search, limit: 20 });
 
-const columns = [
-  { key: 'client', label: t('clients.table.client', lang) },
-  { key: 'contact', label: t('clients.table.contact', lang) },
-  { key: 'company', label: t('clients.table.company', lang) },
-  { key: 'tags', label: t('clients.table.tags', lang) },
-];
-const rows = result.items.map((client) => ({
-  id: client.id,
-  client: `${client.firstName} ${client.lastName}`,
-  contact: client.email,
-  company: client.company || '—',
-  tags: (client.tags || []).join(', ') || '—',
-}));
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: clientTable,
+  result,
+  lang,
+  basePath: '/admin/clients',
+  search,
+});
 
 const i18n = {
   newTitle: t('clients.newTitle', lang),
@@ -45,17 +37,7 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('clients.new', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/clients"
-      search={search}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">

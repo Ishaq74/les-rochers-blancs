@@ -1,47 +1,26 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/lib/i18n';
+import { serviceTable } from '@/modules/services/admin';
 import { servicesLoaders } from '@/modules/services/loaders';
 export const prerender = false;
 const lang = 'fr';
 
-const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const rawSort = Astro.url.searchParams.get('sort') ?? '';
 const sort = ['name:asc', 'name:desc', 'sortOrder:asc'].includes(rawSort) ? rawSort : 'name:asc';
 const result = await servicesLoaders.listAdminServices({ search, sortOrder: sort });
 
-const columns = [
-  { key: 'name', label: t('services.table.name', lang) },
-  { key: 'slug', label: t('services.table.slug', lang) },
-  { key: 'icon', label: t('services.table.icon', lang) },
-  { key: 'sortOrder', label: t('common.sortOrder', lang) },
-  { key: 'status', label: t('services.table.status', lang) },
-];
-const rows = result.items.map((service) => ({
-  id: service.id,
-  name: service.name || '—',
-  slug: service.slug,
-  icon: service.icon || '—',
-  sortOrder: String(service.sortOrder ?? 0),
-  status: service.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const filters = [
-  {
-    param: 'sort',
-    label: t('common.sortBy', lang),
-    options: [
-      { value: 'name:asc', label: t('common.sortNameAsc', lang) },
-      { value: 'name:desc', label: t('common.sortNameDesc', lang) },
-      { value: 'sortOrder:asc', label: `${t('common.sortBy', lang)} — ${t('common.sortOrder', lang)} ↑` },
-    ],
-  },
-];
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: serviceTable,
+  result: result.items,
+  lang,
+  basePath: '/admin/services',
+  search,
+  activeFilters: { sort },
+});
 
 const i18n = {
   newTitle: t('services.newTitle', lang),
@@ -68,19 +47,7 @@ const i18n = {
       </button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={page}
-      totalPages={1}
-      rowCount={result.items.length}
-      basePath="/admin/services"
-      search={search}
-      filters={filters}
-      activeFilters={{ sort }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <!-- Drawer Dialog -->

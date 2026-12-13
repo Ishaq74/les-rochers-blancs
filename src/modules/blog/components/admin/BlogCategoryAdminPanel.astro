@@ -1,7 +1,9 @@
 ---
+import { AdminTable } from '@/components/engagement';
 import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { Textarea } from '@/components/starwind/textarea';
+import type { AdminTableModel } from '@/core/admin-table';
 import { t, LOCALES, type Locale } from '@/lib/i18n';
 
 interface Props {
@@ -13,10 +15,11 @@ interface Props {
     sortOrder: number;
     translations: Array<{ locale: string; name: string; description: string | null }>;
   }>;
+  table: AdminTableModel;
   lang: Locale;
 }
 
-const { categories, lang } = Astro.props;
+const { categories, table, lang } = Astro.props;
 const title = t('adminLayout.nav.blogCategories', lang);
 const i18n = {
   name: t('common.name', lang),
@@ -43,21 +46,7 @@ const i18n = {
     <Button id="btn-add" type="button" size="sm">+ {t('blog.new', lang)}</Button>
   </div>
 
-  <div class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
-    <table class="w-full text-sm">
-      <thead class="border-b border-border bg-muted/50">
-        <tr>
-          <th class="px-4 py-3 text-left font-medium">{i18n.name}</th>
-          <th class="px-4 py-3 text-left font-medium">{i18n.slug}</th>
-          <th class="px-4 py-3 text-left font-medium">{i18n.sortOrder}</th>
-          <th class="px-4 py-3 text-left font-medium">{i18n.status}</th>
-          <th class="px-4 py-3 text-left font-medium">{i18n.actions}</th>
-        </tr>
-      </thead>
-      <tbody id="data-tbody"></tbody>
-    </table>
-    <p id="data-empty" class="hidden p-8 text-center text-muted-foreground">{i18n.noItems}</p>
-  </div>
+  <AdminTable lang={lang} model={table} />
 </section>
 
 <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -112,41 +101,7 @@ const i18n = {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }).then((r) => r.json());
 
-  let items = categories;
-
-  function nameOf(category) {
-    const fr = category.translations?.find((row) => row.locale === 'fr');
-    return fr?.name || category.slug;
-  }
-
-  function badge(active) {
-    return active
-      ? `<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">${i18n.active}</span>`
-      : `<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700">${i18n.inactive}</span>`;
-  }
-
-  function render() {
-    const tbody = document.getElementById('data-tbody');
-    const empty = document.getElementById('data-empty');
-    if (!items.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
-    empty.classList.add('hidden');
-    tbody.innerHTML = items.map((category) => `<tr class="border-b border-border hover:bg-muted/50">
-      <td class="px-4 py-3 font-medium">${escapeHtml(nameOf(category))}</td>
-      <td class="px-4 py-3 text-xs text-muted-foreground">${escapeHtml(category.slug)}</td>
-      <td class="px-4 py-3">${escapeHtml(String(category.sortOrder))}</td>
-      <td class="px-4 py-3">${badge(category.isActive)}</td>
-      <td class="px-4 py-3 space-x-1">
-        <button onclick="editCategory('${escapeHtml(category.id)}')" class="text-xs text-primary hover:underline">${i18n.edit}</button>
-        <button onclick="deleteCategory('${escapeHtml(category.id)}')" class="text-xs text-destructive hover:underline">${i18n.delete}</button>
-      </td>
-    </tr>`).join('');
-  }
-
-  async function load() {
-    const response = await API('listBlogCategories', {});
-    items = response.data ?? response;
-    render();
-  }
+  const items = categories;
 
   function openDialog() { document.getElementById('edit-dialog').classList.remove('hidden'); }
   function closeDialog() { document.getElementById('edit-dialog').classList.add('hidden'); }
@@ -170,8 +125,14 @@ const i18n = {
   window.deleteCategory = async (id) => {
     if (!confirm(i18n.confirmDelete)) return;
     await API('deleteBlogCategory', { id });
-    await load();
+    window.location.reload();
   };
+
+  window.addEventListener('admin-table-action', (event) => {
+    const { kind, id } = event.detail;
+    if (kind === 'edit') window.editCategory(id);
+    else if (kind === 'delete') window.deleteCategory(id);
+  });
 
   document.getElementById('btn-add').addEventListener('click', () => {
     const form = document.getElementById('edit-form');
@@ -202,8 +163,6 @@ const i18n = {
       translations,
     });
     closeDialog();
-    await load();
+    window.location.reload();
   });
-
-  render();
 </script>

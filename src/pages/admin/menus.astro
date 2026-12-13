@@ -1,7 +1,13 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/lib/i18n';
+import {
+  menuCategoryTable,
+  menuItemTable,
+  menuTable,
+} from '@/modules/restaurant/admin';
 import { restaurantLoaders } from '@/modules/restaurant/loaders';
 export const prerender = false;
 const lang = 'fr';
@@ -12,56 +18,29 @@ const result = await restaurantLoaders.listAdminMenus({ page, search, limit: 20 
 
 const nameOf = (translations: Array<{ locale: string; name: string }>) =>
   translations.find((item) => item.locale === lang)?.name || '—';
-const menuById = new Map(result.items.map((menu) => [menu.id, nameOf(menu.translations)]));
-const categoryById = new Map(result.categories.map((category) => [category.id, nameOf(category.translations)]));
-
-const menuColumns = [
-  { key: 'name', label: t('common.name', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'price', label: t('menuManager.form.globalPrice', lang) },
-  { key: 'year', label: t('menuManager.form.year', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const menuRows: Record<string, string>[] = result.items.map((menu) => ({
-  id: menu.id,
-  name: nameOf(menu.translations),
-  slug: menu.slug,
-  price: menu.price ? `${menu.price} €` : t('menuManager.aLaCarte', lang),
-  year: menu.year ? String(menu.year) : '—',
-  status: menu.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const categoryColumns = [
-  { key: 'name', label: t('common.name', lang) },
-  { key: 'menu', label: t('menuManager.title', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const categoryRows: Record<string, string>[] = result.categories.map((category) => ({
-  id: category.id,
-  name: nameOf(category.translations),
-  menu: category.menuId ? menuById.get(category.menuId) || '—' : '—',
-  slug: category.slug,
-  status: category.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const itemColumns = [
-  { key: 'name', label: t('menuManager.form.itemName', lang) },
-  { key: 'category', label: t('menuManager.categoriesLabel', lang) },
-  { key: 'price', label: t('menuManager.form.itemPrice', lang) },
-  { key: 'flags', label: t('menuManager.form.isSignature', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const itemRows: Record<string, string>[] = result.menuItems.map((item) => ({
-  id: item.id,
-  name: nameOf(item.translations),
-  category: item.categoryId ? categoryById.get(item.categoryId) || '—' : '—',
-  price: `${item.price} €`,
-  flags: [item.isSignature && '⭐', item.isVegetarian && '🌿', item.isVegan && '🌱', item.isGlutenFree && '🌾'].filter(Boolean).join(' ') || '—',
-  status: item.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const menuTableModel = buildAdminTableModel({
+  descriptor: menuTable,
+  result,
+  lang,
+  basePath: '/admin/menus',
+  search,
+});
+const categoryTableModel = buildAdminTableModel({
+  descriptor: menuCategoryTable,
+  result: { ...result, items: result.categories, menus: result.items },
+  lang,
+  basePath: '/admin/menus',
+  search,
+  rowCount: result.categories.length,
+});
+const itemTableModel = buildAdminTableModel({
+  descriptor: menuItemTable,
+  result: { ...result, items: result.menuItems },
+  lang,
+  basePath: '/admin/menus',
+  search,
+  rowCount: result.menuItems.length,
+});
 
 const i18n = {
   newMenuTitle: t('menuManager.newMenuTitle', lang),
@@ -86,17 +65,7 @@ const i18n = {
       <button id="btn-add-menu" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('menuManager.newMenu', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={menuColumns}
-      rows={menuRows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/menus"
-      search={search}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={menuTableModel} />
 
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-xl font-semibold">{t('menuManager.categoriesLabel', lang)}</h2>
@@ -107,17 +76,7 @@ const i18n = {
         <button id="btn-add-cat" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('menuManager.addCategory', lang)}</button>
       </div>
     </div>
-    <AdminTable
-      lang={lang}
-      columns={categoryColumns}
-      rows={categoryRows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.categories.length}
-      basePath="/admin/menus"
-      search={search}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={categoryTableModel} />
 
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-xl font-semibold">{t('menuManager.dishesSuffix', lang)}</h2>
@@ -128,17 +87,7 @@ const i18n = {
         <button id="btn-add-item" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('menuManager.addItem', lang)}</button>
       </div>
     </div>
-    <AdminTable
-      lang={lang}
-      columns={itemColumns}
-      rows={itemRows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.menuItems.length}
-      basePath="/admin/menus"
-      search={search}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={itemTableModel} />
   </div>
 
   <!-- Menu Dialog -->

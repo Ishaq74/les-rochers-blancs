@@ -1,0 +1,1 @@
+export { mediaTable } from './columns';

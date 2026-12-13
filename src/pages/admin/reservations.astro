@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { reservationTable } from '@/modules/guest-records/admin';
 import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
 export const prerender = false;
@@ -13,44 +15,14 @@ const statuses = ['pending', 'confirmed', 'cancelled', 'completed'] as const;
 const status = statuses.find((value) => value === rawStatus) ?? '';
 const result = await guestRecordsLoaders.listAdminReservations({ page, search, status, limit: 20 });
 
-const formatDate = (value: unknown) => {
-  if (!value) return '—';
-  const date = new Date(String(value));
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
-};
-
-const columns = [
-  { key: 'type', label: t('reservations.table.type', lang) },
-  { key: 'dates', label: t('reservations.table.dates', lang) },
-  { key: 'guests', label: t('reservations.table.guests', lang) },
-  { key: 'amount', label: t('reservations.table.amount', lang) },
-  { key: 'status', label: t('reservations.table.status', lang) },
-];
-const rows = result.items.map((r) => ({
-  id: r.id,
-  type: t(`reservations.type.${r.type}`, lang),
-  dates: formatDate(r.startDate) + (r.endDate ? ` → ${formatDate(r.endDate)}` : ''),
-  guests: String(r.guestsCount ?? 1),
-  amount: r.totalAmount ? `${r.totalAmount} €` : '—',
-  status: t(`reservations.status.${r.status}`, lang),
-}));
-const filters = [
-  {
-    param: 'status',
-    label: t('reservations.table.status', lang),
-    options: [
-      { value: '', label: t('common.all', lang) },
-      ...statuses.map((value) => ({ value, label: t(`reservations.status.${value}`, lang) })),
-    ],
-  },
-];
-const activeFilters = { status };
-const rowActions = [
-  { kind: 'edit', label: t('common.edit', lang) },
-  { kind: 'delete', label: t('common.delete', lang) },
-] as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
+const table = buildAdminTableModel({
+  descriptor: reservationTable,
+  result,
+  lang,
+  basePath: '/admin/reservations',
+  search,
+  activeFilters: { status },
+});
 
 const i18n = {
   newTitle: t('reservations.newTitle', lang),
@@ -69,19 +41,7 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('reservations.new', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/reservations"
-      search={search}
-      filters={filters}
-      activeFilters={activeFilters}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">

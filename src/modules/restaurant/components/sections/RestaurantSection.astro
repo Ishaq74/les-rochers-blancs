@@ -1,0 +1,156 @@
+---
+import { t } from '@/lib/i18n';
+import type { Locale } from '@/lib/i18n';
+import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/starwind/carousel';
+import { Button } from '@/components/starwind/button';
+import { Icon } from 'astro-icon/components';
+import { contentLoaders } from '@/modules/content/loaders';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+import { defaultGalleryImages } from '@/modules/gallery/domain';
+import { restaurantLoaders } from '@/modules/restaurant/loaders';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+
+// CMS-driven content with i18n fallback
+const [restTitle, restSubtitle, restDescription, groupTitle, groupDescription, contactUs, pricingTitle] = await Promise.all([
+  contentLoaders.text('restaurant', 'title', lang),
+  contentLoaders.text('restaurant', 'subtitle', lang),
+  contentLoaders.text('restaurant', 'description', lang),
+  contentLoaders.text('restaurant', 'groupTitle', lang),
+  contentLoaders.text('restaurant', 'groupDescription', lang),
+  contentLoaders.text('restaurant', 'contactUs', lang),
+  contentLoaders.text('restaurant', 'pricingTitle', lang),
+]);
+
+const contactEmail = await contentLoaders.setting('contact_email', 'contact.emailValue', lang);
+
+let pricingItems: Array<{ label: string; price?: string | null; description?: string | null }> = [];
+let carouselImages: Array<{ src: string; alt: string }> = [];
+
+try {
+  const [publicPricingItems, gallery] = await Promise.all([
+    restaurantLoaders.listPublicPricingItems(lang),
+    galleryLoaders.listPublicGallery('restaurant', undefined, lang),
+  ]);
+
+  if (publicPricingItems.length > 0) {
+    pricingItems = publicPricingItems;
+  }
+
+  carouselImages = gallery.map((image) => ({
+    src: image.imageUrl,
+    alt: image.altText || image.caption || restTitle,
+  }));
+} catch {
+  // Keep fallback content below when DB is unavailable.
+}
+
+if (pricingItems.length === 0) {
+  const pricingKeys = ['dailySpecial', 'specialty', 'menu', 'childMenu'] as const;
+  pricingItems = await Promise.all(
+    pricingKeys.map(async (key) => ({
+      label: await contentLoaders.text('restaurant', `pricing.${key}`, lang, `restaurant.pricing.${key}`),
+      price: null,
+      description: null,
+    }))
+  );
+}
+
+if (carouselImages.length === 0) {
+  carouselImages = defaultGalleryImages('restaurant').map((image) => ({ src: image.imageUrl, alt: restTitle }));
+}
+---
+
+<section id="restaurant" class="relative overflow-hidden section-padding bg-secondary">
+  <div class="container-wide mx-auto">
+    <!-- Watermark -->
+    <Icon name="mdi:silverware-fork-knife" size={280} class="section-watermark top-right text-foreground" aria-hidden="true" />
+
+    <!-- Header -->
+    <div class="text-center mb-section animate-fade-up">
+      <h2 class="heading-section mb-3">
+        {restTitle}
+      </h2>
+      <div class="heading-accent-bar"><span class="heading-accent-bar-diamond"></span></div>
+      <p class="font-serif text-xl text-muted-foreground italic">
+        {restSubtitle}
+      </p>
+    </div>
+
+    <!-- Main Grid: Carousel Left + Content Right -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-section items-stretch">
+      <!-- Carousel Left -->
+      <div class="flex items-center animate-fade-up">
+        <Carousel class="w-full" opts={{ loop: true }}>
+          <CarouselContent>
+            {carouselImages.map((img) => (
+              <CarouselItem>
+                <div class="relative w-full aspect-3/4 overflow-hidden rounded-xl shadow-large">
+                  <img
+                    src={img.src}
+                    alt={img.alt}
+                    loading="lazy"
+                    class="w-full h-full object-cover hover:scale-105 transition-transform duration-700 ease-out"
+                  />
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious class="size-10" aria-label={t('carousel.previous', lang)} />
+          <CarouselNext class="size-10" aria-label={t('carousel.next', lang)} />
+        </Carousel>
+      </div>
+
+      <!-- Content Right -->
+      <div class="flex flex-col justify-between animate-fade-up" style="animation-delay: 0.2s;">
+        <!-- Description -->
+        <div class="mb-8">
+          <p class="text-muted-foreground leading-relaxed mb-6 text-base">
+            {restDescription}
+          </p>
+
+          <!-- Group / Seminars -->
+          <div class="bg-accent/10 rounded-lg p-5">
+            <h3 class="heading-card mb-2 flex items-center gap-2">
+              <Icon name="mdi:account-group" class="size-4 text-accent" />
+              {groupTitle}
+            </h3>
+            <p class="text-sm text-muted-foreground mb-3">
+              {groupDescription}
+            </p>
+            <Button href={`mailto:${contactEmail}`} variant="outline" size="sm" class="font-semibold">
+              {contactUs}
+            </Button>
+          </div>
+        </div>
+
+        <!-- Pricing - 2 Column Grid -->
+        <div>
+          <h3 class="heading-subsection mb-6 flex items-center gap-2">
+            <Icon name="mdi:silverware-fork-knife" class="size-5 text-accent" />
+            {pricingTitle}
+          </h3>
+          <div class="grid grid-cols-2 gap-item mb-6">
+            {pricingItems.map((item) => (
+              <div class="bg-card border border-border rounded-xl p-5">
+                <p class="text-sm text-foreground font-medium leading-relaxed">
+                  {item.label}
+                </p>
+                {item.price && (
+                  <p class="text-base font-semibold text-accent mt-1">{item.price}€</p>
+                )}
+                {item.description && (
+                  <p class="text-xs text-muted-foreground mt-1">{item.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

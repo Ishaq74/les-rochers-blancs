@@ -11,40 +11,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/starwind/table';
-import { buildAdminTableModel, type AdminColumn, type AdminFilter } from '@/core/admin-table';
+import type { AdminTableModel } from '@/core/admin-table';
 import { t, type Locale } from '@/lib/i18n';
 
 interface Props {
   lang: Locale;
-  columns: readonly AdminColumn[];
-  rows: ReadonlyArray<Record<string, string>>;
-  page: number;
-  totalPages: number;
-  basePath: string;
-  search?: string;
-  filters?: readonly AdminFilter[];
-  activeFilters?: Readonly<Record<string, string>>;
-  rowCount?: number;
-  rowActions?: ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
+  model: AdminTableModel;
 }
 
-const {
-  lang,
-  columns,
-  rows,
-  page,
-  totalPages,
-  basePath,
-  search = '',
-  filters = [],
-  activeFilters = {},
-  rowCount = rows.length,
-  rowActions = [],
-} = Astro.props;
-
-const model = buildAdminTableModel({
-  columns, rows, page, totalPages, basePath, search, filters, activeFilters,
-});
+const { lang, model } = Astro.props;
+const { columns, rows, rowActions, page, totalPages, basePath, search, filters, activeFilters, rowCount, labels } = model;
 const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
 ---
 
@@ -79,15 +55,15 @@ const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
   <Table>
     <TableHeader>
       <TableRow>
-        {model.columns.map((column) => <TableHead class="px-4 py-3">{column.label}</TableHead>)}
-        {rowActions.length > 0 && <TableHead class="px-4 py-3">{t('common.actions', lang)}</TableHead>}
+        {columns.map((column) => <TableHead class="px-4 py-3">{column.label}</TableHead>)}
+        {rowActions.length > 0 && <TableHead class="px-4 py-3">{labels.actions}</TableHead>}
       </TableRow>
     </TableHeader>
     <TableBody>
       {model.hasRows
-        ? model.rows.map((row) => (
+        ? rows.map((row) => (
             <TableRow class="border-b border-border hover:bg-muted/50">
-              {model.columns.map((column) => <TableCell class="px-4 py-3">{row[column.key] ?? '—'}</TableCell>)}
+              {columns.map((column) => <TableCell class="px-4 py-3">{row[column.key] ?? '—'}</TableCell>)}
               {rowActions.length > 0 && (
                 <TableCell class="px-4 py-3 space-x-2">
                   {rowActions.map((action) => (
@@ -106,8 +82,8 @@ const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
           ))
         : (
             <TableRow>
-              <TableCell colspan={model.columns.length} class="p-8 text-center text-muted-foreground">
-                {t('common.noResults', lang)}
+              <TableCell colspan={columns.length} class="p-8 text-center text-muted-foreground">
+                {labels.empty}
               </TableCell>
             </TableRow>
           )}
@@ -128,16 +104,8 @@ const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
 )}
 
 <script>
-  function bindAdminActions() {
-    document.querySelectorAll<HTMLElement>('[data-admin-action]:not([data-bound])').forEach((button) => {
-      button.dataset.bound = 'true';
-      button.addEventListener('click', () => {
-        window.dispatchEvent(new CustomEvent('admin-table-action', {
-          detail: { kind: button.dataset.adminAction, id: button.dataset.id },
-        }));
-      });
-    });
-  }
-  bindAdminActions();
-  document.addEventListener('astro:page-load', bindAdminActions);
+  import { bindAdminTableActions } from '@/core/engagement/admin-list';
+
+  bindAdminTableActions();
+  document.addEventListener('astro:page-load', () => bindAdminTableActions());
 </script>

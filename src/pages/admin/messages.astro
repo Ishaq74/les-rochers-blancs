@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { messageTable } from '@/modules/guest-records/admin';
 import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
 export const prerender = false;
@@ -13,45 +15,16 @@ const result = await guestRecordsLoaders.listAdminMessages({
   page, search, unreadOnly: unread === 'true', limit: 20,
 });
 
-const columns = [
-  { key: 'sender', label: t('messages.table.sender', lang) },
-  { key: 'message', label: t('messages.table.message', lang) },
-  { key: 'language', label: t('messages.table.language', lang) },
-  { key: 'date', label: t('messages.table.date', lang) },
-];
-const rows = result.items.map((m) => {
-  const created = m.createdAt ? new Date(String(m.createdAt)) : null;
-  const date = created && !Number.isNaN(created.getTime())
-    ? created.toLocaleDateString('fr-FR', {
-        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-      })
-    : '';
-  return {
-    id: m.id,
-    sender: `${m.isRead ? '' : '● '}${m.name} · ${m.email}`,
-    message: m.message.length > 80 ? `${m.message.slice(0, 80)}…` : m.message,
-    language: m.locale || 'fr',
-    date,
-  };
+// Le descripteur porte les actions métier : chaque `kind` est transmis tel quel
+// dans l'événement, sans modifier le composant commun.
+const table = buildAdminTableModel({
+  descriptor: messageTable,
+  result,
+  lang,
+  basePath: '/admin/messages',
+  search,
+  activeFilters: { unread },
 });
-const filters = [
-  {
-    param: 'unread',
-    label: t('messages.filterUnread', lang),
-    options: [
-      { value: '', label: t('messages.filterAll', lang) },
-      { value: 'true', label: t('messages.filterUnread', lang) },
-    ],
-  },
-];
-const activeFilters = { unread };
-// La table partagée transmet chaque `kind` dans l'événement : les actions
-// métier gardent leur dialogue sans modifier le composant commun.
-const rowActions = [
-  { kind: 'view', label: t('common.view', lang) },
-  { kind: 'toggleRead', label: `${t('messages.markRead', lang)} / ${t('messages.markUnread', lang)}` },
-  { kind: 'delete', label: t('common.delete', lang) },
-] as unknown as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
 
 const i18n = {
   confirmDelete: t('messages.confirmDelete', lang),
@@ -70,19 +43,7 @@ const i18n = {
       </div>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/messages"
-      search={search}
-      filters={filters}
-      activeFilters={activeFilters}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
   </div>
 
   <!-- Message Detail Dialog -->

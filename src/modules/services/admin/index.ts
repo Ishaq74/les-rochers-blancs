@@ -1,0 +1,1 @@
+export { serviceTable } from './columns';

@@ -1,7 +1,9 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/lib/i18n';
+import { roomExtraTable, roomTable } from '@/modules/hotel/admin';
 import { AdminGalleryPanel } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { contentLoaders } from '@/modules/content/loaders';
@@ -19,50 +21,22 @@ const [roomGallery, rooms, roomResult, extraResult] = await Promise.all([
 export const prerender = false;
 const lang = 'fr';
 
-const roomColumns = [
-  { key: 'name', label: t('rooms.table.name', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'type', label: t('rooms.table.type', lang) },
-  { key: 'capacity', label: t('rooms.table.capacity', lang) },
-  { key: 'pricePerNight', label: t('rooms.table.pricePerNight', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const roomRows: Record<string, string>[] = roomResult.items.map((row) => ({
-  id: row.id,
-  name: row.translations.find((item) => item.locale === lang)?.name || '—',
-  slug: row.slug,
-  type: row.roomType,
-  capacity: String(row.capacity),
-  pricePerNight: `${row.pricePerNight} €`,
-  status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const roomFilters = [{
-  param: 'sort',
-  label: t('common.sortBy', lang),
-  options: [
-    { value: 'name:asc', label: t('common.sortNameAsc', lang) },
-    { value: 'name:desc', label: t('common.sortNameDesc', lang) },
-    { value: 'pricePerNight:asc', label: t('rooms.sort.pricePerNightAsc', lang) },
-    { value: 'pricePerNight:desc', label: t('rooms.sort.pricePerNightDesc', lang) },
-  ],
-}];
-const extraColumns = [
-  { key: 'label', label: t('common.label', lang) },
-  { key: 'slug', label: t('common.slug', lang) },
-  { key: 'price', label: t('common.price', lang) },
-  { key: 'status', label: t('common.status', lang) },
-];
-const extraRows: Record<string, string>[] = extraResult.items.map((row) => ({
-  id: row.id,
-  label: row.translations.find((item) => item.locale === lang)?.label || '—',
-  slug: row.slug,
-  price: row.price || '—',
-  status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
-}));
-const rowActions = [
-  { kind: 'edit' as const, label: t('common.edit', lang) },
-  { kind: 'delete' as const, label: t('common.delete', lang) },
-];
+const roomTableModel = buildAdminTableModel({
+  descriptor: roomTable,
+  result: roomResult,
+  lang,
+  basePath: '/admin/rooms',
+  search,
+  activeFilters: { sort },
+});
+const extraTableModel = buildAdminTableModel({
+  descriptor: roomExtraTable,
+  result: extraResult,
+  lang,
+  basePath: '/admin/rooms',
+  search,
+  activeFilters: { sort },
+});
 
 const i18n = {
   roomNewTitle: t('rooms.newTitle', lang),
@@ -84,37 +58,14 @@ const i18n = {
       <button id="btn-add-room" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('rooms.new', lang)}</button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={roomColumns}
-      rows={roomRows}
-      page={roomResult.page}
-      totalPages={roomResult.totalPages}
-      rowCount={roomResult.total}
-      basePath="/admin/rooms"
-      search={search}
-      filters={roomFilters}
-      activeFilters={{ sort }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={roomTableModel} />
 
     <!-- Room Extras -->
     <div class="flex items-center justify-between">
       <h2 class="text-xl font-semibold">{t('rooms.extras.title', lang)}</h2>
       <button id="btn-add-extra" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('rooms.extras.new', lang)}</button>
     </div>
-    <AdminTable
-      lang={lang}
-      columns={extraColumns}
-      rows={extraRows}
-      page={extraResult.page}
-      totalPages={extraResult.totalPages}
-      rowCount={extraResult.total}
-      basePath="/admin/rooms"
-      search={search}
-      activeFilters={{ sort }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={extraTableModel} />
   </div>
 
   <!-- Room Dialog -->

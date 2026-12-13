@@ -2,7 +2,9 @@
 export const prerender = false;
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
 import { t } from '../../lib/i18n';
+import { mediaTable } from '@/modules/media/admin';
 import { mediaLoaders } from '@/modules/media/loaders';
 
 const lang = 'fr';
@@ -13,49 +15,14 @@ const folder = Astro.url.searchParams.get('folder') ?? '';
 const sort = Astro.url.searchParams.get('sort') ?? 'createdAt_desc';
 const result = await mediaLoaders.listAdminMedia({ page, search, folder, sort, limit: 30 });
 
-const columns = [
-  { key: 'filename', label: t('media.filename', lang) },
-  { key: 'folder', label: t('media.folder', lang) },
-  { key: 'size', label: t('media.size', lang) },
-  { key: 'createdAt', label: t('common.date', lang) },
-];
-const rows: Record<string, string>[] = result.items.map((item) => ({
-  id: item.id,
-  filename: item.originalFilename,
-  folder: item.folder || '—',
-  size: `${(item.fileSize / 1024).toFixed(0)} ${t('media.sizeUnit', lang)}`,
-  createdAt: new Date(item.createdAt).toLocaleDateString(lang),
-}));
-const filters = [
-  {
-    param: 'folder',
-    label: t('media.folder', lang),
-    options: [
-      { value: '', label: t('media.allFolders', lang) },
-      { value: 'general', label: t('media.filter.general', lang) },
-      { value: 'rooms', label: t('media.filter.rooms', lang) },
-      { value: 'restaurant', label: t('media.filter.restaurant', lang) },
-      { value: 'blog', label: t('media.filter.blog', lang) },
-      { value: 'partners', label: t('media.filter.partners', lang) },
-    ],
-  },
-  {
-    param: 'sort',
-    label: t('common.sortBy', lang),
-    options: [
-      { value: 'createdAt_desc', label: t('media.newestFirst', lang) },
-      { value: 'createdAt_asc', label: t('media.oldestFirst', lang) },
-      { value: 'originalFilename_asc', label: t('media.nameAZ', lang) },
-      { value: 'originalFilename_desc', label: t('media.nameZA', lang) },
-      { value: 'fileSize_desc', label: t('media.largestFirst', lang) },
-      { value: 'fileSize_asc', label: t('media.smallestFirst', lang) },
-    ],
-  },
-];
-const rowActions = [
-  { kind: 'edit' as const, label: t('media.mediaDetails', lang) },
-  { kind: 'delete' as const, label: t('media.delete', lang) },
-];
+const table = buildAdminTableModel({
+  descriptor: mediaTable,
+  result,
+  lang,
+  basePath: '/admin/media',
+  search,
+  activeFilters: { folder, sort },
+});
 
 const i18n = {
   title: t('media.title', lang),
@@ -137,19 +104,7 @@ const staticAssets = Object.entries(staticAssetsModules)
       </button>
     </div>
 
-    <AdminTable
-      lang={lang}
-      columns={columns}
-      rows={rows}
-      page={result.page}
-      totalPages={result.totalPages}
-      rowCount={result.total}
-      basePath="/admin/media"
-      search={search}
-      filters={filters}
-      activeFilters={{ folder, sort }}
-      rowActions={rowActions}
-    />
+    <AdminTable lang={lang} model={table} />
 
     <!-- Static Assets Section -->
     <div class="border-t pt-6">

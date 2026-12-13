@@ -23,6 +23,18 @@ export const adminStatusColors = {
   },
 } as const;
 
+/** Binding partagé des actions de ligne du Tableau d'administration. */
+export function bindAdminTableActions(root: ParentNode = document): void {
+  root.querySelectorAll<HTMLElement>('[data-admin-action]:not([data-bound])').forEach((button) => {
+    button.dataset.bound = 'true';
+    button.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('admin-table-action', {
+        detail: { kind: button.dataset.adminAction, id: button.dataset.id },
+      }));
+    });
+  });
+}
+
 /** État vide partagé : Vide la liste et révèle le message. */
 export function showAdminEmpty(items: readonly unknown[], listId: string, emptyId: string): boolean {
   const list = document.getElementById(listId);

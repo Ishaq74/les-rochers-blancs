@@ -1,21 +1,39 @@
 ---
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
-import HeroSection from '@/components/sections/HeroSection.astro';
-import RoomsSection from '@/components/sections/RoomsSection.astro';
-import RestaurantSection from '@/components/sections/RestaurantSection.astro';
-import MenuSection from '@/components/sections/MenuSection.astro';
-import OpeningsSection from '@/components/sections/OpeningsSection.astro';
-import PartnersSection from '@/components/sections/PartnersSection.astro';
-import AccessSection from '@/components/sections/AccessSection.astro';
-import ContactSection from '@/components/sections/ContactSection.astro';
 import Footer from '@/components/layout/Footer.astro';
 import type { Locale } from '@/lib/i18n';
 import { contentLoaders } from '@/modules/content/loaders';
 import { homeJsonLd } from '@/modules/content/seo';
+import HeroSection from '@/modules/content/components/sections/HeroSection.astro';
+import OpeningsSection from '@/modules/content/components/sections/OpeningsSection.astro';
+import AccessSection from '@/modules/content/components/sections/AccessSection.astro';
+import ContactSection from '@/modules/content/components/sections/ContactSection.astro';
+import RoomsSection from '@/modules/hotel/components/sections/RoomsSection.astro';
+import PartnersSection from '@/modules/hotel/components/sections/PartnersSection.astro';
+import RestaurantSection from '@/modules/restaurant/components/sections/RestaurantSection.astro';
+import MenuSection from '@/modules/restaurant/components/sections/MenuSection.astro';
 
 // Must stay dynamic so admin DB updates are visible immediately on the public site.
 export const prerender = false;
+
+type SectionKey = 'hero' | 'openings' | 'rooms' | 'restaurant' | 'menu' | 'partners' | 'access' | 'contact';
+
+const sectionPresentations: Record<SectionKey, AstroComponentFactory> = {
+  hero: HeroSection,
+  openings: OpeningsSection,
+  rooms: RoomsSection,
+  restaurant: RestaurantSection,
+  menu: MenuSection,
+  partners: PartnersSection,
+  access: AccessSection,
+  contact: ContactSection,
+};
+
+function isSectionKey(value: string): value is SectionKey {
+  return value in sectionPresentations;
+}
 
 const { lang } = Astro.params as { lang: Locale };
 
@@ -41,28 +59,16 @@ const jsonLd = homeJsonLd({
 });
 
 const sectionLayout = await contentLoaders.sections();
-const visibleSet = new Set(sectionLayout.filter(s => s.isVisible).map(s => s.sectionKey));
-
-const sectionComponents: Record<string, any> = {
-  hero: HeroSection,
-  openings: OpeningsSection,
-  rooms: RoomsSection,
-  restaurant: RestaurantSection,
-  menu: MenuSection,
-  partners: PartnersSection,
-  access: AccessSection,
-  contact: ContactSection,
-};
+const visibleSections = sectionLayout.filter(({ isVisible }) => isVisible);
 ---
 
 <BaseLayout title={title} description={description} lang={lang} jsonLd={jsonLd}>
   <Navbar lang={lang} />
   <main>
-    {sectionLayout.map(({ sectionKey }) => {
-      if (!visibleSet.has(sectionKey)) return null;
-      const Component = sectionComponents[sectionKey];
-      if (!Component) return null;
-      return <Component lang={lang} />;
+    {visibleSections.map(({ sectionKey }) => {
+      if (!isSectionKey(sectionKey)) return null;
+      const Section = sectionPresentations[sectionKey];
+      return <Section lang={lang} />;
     })}
   </main>
   <Footer lang={lang} />

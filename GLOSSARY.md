@@ -53,7 +53,7 @@ L'origine publique canonique du site, dont dérivent les origines de confiance, 
 _Avoid_: SITE_URL, APP_DOMAIN, site, configuration du site
 
 **Mode de vue**:
-La forme choisie pour afficher une liste de **Post** ou de **Service** : grille, liste ou tableau. Le visiteur et l'administrateur choisissent indépendamment.
+La forme choisie pour afficher une liste publique de **Post** ou de **Service** : grille, liste ou lecture. Le visiteur choisit ; les listes d'administration utilisent le **Tableau d'administration**.
 _Avoid_: format, vue, affichage, sections
 
 **Variante de présentation**:

@@ -1,8 +1,25 @@
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
 import { pickTranslation } from '@/core/localized-read';
+import { DEFAULT_PARTNER_LOGOS, normalizeSlug } from '@/lib/default-media';
 
 type Database = typeof defaultDb;
+
+export interface PublicPartner {
+  name: string;
+  logoUrl: string | null;
+  websiteUrl: string | null;
+}
+
+/** Static logos used when the partners table is empty or unavailable. */
+export const PUBLIC_PARTNER_FALLBACKS: PublicPartner[] = [
+  { name: 'Alpes Bivouac', logoUrl: DEFAULT_PARTNER_LOGOS['alpes-bivouac'], websiteUrl: null },
+  { name: 'AMT Organisation', logoUrl: DEFAULT_PARTNER_LOGOS['amt-organisation'], websiteUrl: null },
+  { name: 'Annecy Aventure', logoUrl: DEFAULT_PARTNER_LOGOS['annecy-aventure'], websiteUrl: null },
+  { name: 'Annecy Takamaka', logoUrl: DEFAULT_PARTNER_LOGOS['annecy-takamaka'], websiteUrl: null },
+  { name: 'Que Faire a Annecy', logoUrl: DEFAULT_PARTNER_LOGOS['que-faire-a-annecy'], websiteUrl: null },
+  { name: 'Semnoz', logoUrl: DEFAULT_PARTNER_LOGOS.semnoz, websiteUrl: null },
+];
 
 export interface AdminListOptions {
   page?: number;
@@ -54,6 +71,57 @@ function translated<Row extends { id: string }, Translation extends { locale: st
 
 export function createHotelLoaders(database: Database = defaultDb) {
   return {
+    // --- Public reads: locale fallback stays in the module, never in a page ---
+
+    async listPublicRooms(locale: string): Promise<Array<{ name: string; price: string }>> {
+      const [rows, translations] = await Promise.all([
+        database.select().from(schema.rooms),
+        database.select().from(schema.roomTranslations),
+      ]);
+      return rows
+        .filter((row) => row.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((row) => ({
+          name: pickTranslation(
+            translations.filter((item) => item.roomId === row.id),
+            locale,
+          )?.name ?? row.slug,
+          price: row.pricePerNight,
+        }));
+    },
+
+    async listPublicRoomExtras(locale: string): Promise<Array<{ label: string }>> {
+      const [rows, translations] = await Promise.all([
+        database.select().from(schema.roomExtras),
+        database.select().from(schema.roomExtraTranslations),
+      ]);
+      return rows
+        .filter((row) => row.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((row) => ({
+          label: pickTranslation(
+            translations.filter((item) => item.extraId === row.id),
+            locale,
+          )?.label ?? (row.price ? `${row.slug} — ${row.price}€` : row.slug),
+        }));
+    },
+
+    async listPublicPartners(): Promise<PublicPartner[]> {
+      const rows = await database.select().from(schema.partners);
+      const active = rows
+        .filter((row) => row.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      if (active.length === 0) return PUBLIC_PARTNER_FALLBACKS;
+      return active.map((row) => {
+        const normalized = normalizeSlug(row.slug || row.name || '');
+        return {
+          name: row.name,
+          logoUrl: row.logoUrl || DEFAULT_PARTNER_LOGOS[normalized] || null,
+          websiteUrl: row.websiteUrl,
+        };
+      });
+    },
+
     async listAdminRooms(options: AdminListOptions = {}) {
       const [rows, translations] = await Promise.all([
         database.select().from(schema.rooms),

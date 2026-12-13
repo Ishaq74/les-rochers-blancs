@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/engagement';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { settingsTable } from '@/modules/settings/admin';
 import { BookingSettingsPanel } from '@/modules/booking/components';
 import { bookingLoaders } from '@/modules/booking/loaders';
 import { settingsLoaders } from '@/modules/settings/loaders';
@@ -17,37 +19,14 @@ const [result, categories, bookingConfig] = await Promise.all([
   bookingLoaders.getBooking('fr'),
 ]);
 
-const knownTypes = ['text', 'email', 'url', 'textarea', 'boolean', 'number'];
-const typeLabel = (value: string) =>
-  knownTypes.includes(value) ? t(`settings.types.${value}`, lang) : value;
-const knownCategories = ['general', 'contact', 'social', 'seo', 'legal'];
-const categoryLabel = (value: string) =>
-  knownCategories.includes(value) ? t(`settings.categories.${value}`, lang) : value;
-
-const columns = [
-  { key: 'key', label: t('settings.form.key', lang) },
-  { key: 'value', label: t('settings.form.value', lang) },
-  { key: 'type', label: t('common.type', lang) },
-  { key: 'category', label: t('settings.form.category', lang) },
-];
-const rows = result.items.map((item) => ({
-  id: item.settingKey,
-  key: item.settingKey,
-  value: item.settingValue.length > 60 ? `${item.settingValue.slice(0, 60)}…` : item.settingValue,
-  type: typeLabel(item.settingType),
-  category: categoryLabel(item.category),
-}));
-const filters = [
-  {
-    param: 'category',
-    label: t('settings.form.category', lang),
-    options: [
-      { value: '', label: t('common.all', lang) },
-      ...categories.map((value) => ({ value, label: categoryLabel(value) })),
-    ],
-  },
-];
-const rowActions = [{ kind: 'edit' as const, label: t('common.edit', lang) }];
+const table = buildAdminTableModel({
+  descriptor: settingsTable,
+  result: { ...result, categories },
+  lang,
+  basePath: '/admin/settings',
+  search,
+  activeFilters: { category },
+});
 
 const i18n = {
   key: t('settings.form.key', lang),
@@ -79,19 +58,7 @@ const i18n = {
     <div id="settings-form" class="space-y-6">
       <BookingSettingsPanel config={bookingConfig} lang={lang} />
 
-      <AdminTable
-        lang={lang}
-        columns={columns}
-        rows={rows}
-        page={result.page}
-        totalPages={result.totalPages}
-        rowCount={result.total}
-        basePath="/admin/settings"
-        search={search}
-        filters={filters}
-        activeFilters={{ category }}
-        rowActions={rowActions}
-      />
+      <AdminTable lang={lang} model={table} />
 
       <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
         <h2 class="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Champs legaux recommandes</h2>
