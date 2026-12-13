@@ -73,6 +73,28 @@ const checks = [
     body: '{}',
     expectStatus: 401,
   },
+  // Les listes d'administration existent et sont protégées : un GET anonyme
+  // redirige vers le login, il ne doit jamais se terminer en 500.
+  {
+    name: 'admin blog list is protected',
+    url: '/admin/blog',
+    expectRedirect: '/admin/login',
+  },
+  {
+    name: 'admin gallery list is protected',
+    url: '/admin/gallery',
+    expectRedirect: '/admin/login',
+  },
+  {
+    name: 'admin menus list is protected',
+    url: '/admin/menus',
+    expectRedirect: '/admin/login',
+  },
+  {
+    name: 'admin services list is protected',
+    url: '/admin/services',
+    expectRedirect: '/admin/login',
+  },
 ];
 
 let failed = 0;
@@ -80,6 +102,8 @@ for (const check of checks) {
   try {
     const response = await fetch(`${base}${check.url}`, {
       method: check.method ?? 'GET',
+      // Une protection se vérifie sur la réponse du middleware, avant suivi.
+      redirect: check.expectRedirect === undefined ? 'follow' : 'manual',
       headers: {
         ...(check.cookie ? { Cookie: check.cookie } : {}),
         ...(check.body ? { 'Content-Type': 'application/json' } : {}),
@@ -87,9 +111,17 @@ for (const check of checks) {
       body: check.body,
     });
     const body = await response.text();
-    const ok = check.expectStatus === undefined
-      ? response.ok && check.expect(body)
-      : response.status === check.expectStatus;
+    let ok;
+    if (check.expectRedirect !== undefined) {
+      const location = response.headers.get('location');
+      ok = response.status >= 300 && response.status < 400
+        && location !== null
+        && new URL(location, base).pathname === check.expectRedirect;
+    } else if (check.expectStatus !== undefined) {
+      ok = response.status === check.expectStatus;
+    } else {
+      ok = response.ok && check.expect(body);
+    }
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${check.name}`);
     if (!ok) failed++;
   } catch (error) {

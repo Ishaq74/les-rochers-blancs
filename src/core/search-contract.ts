@@ -5,7 +5,9 @@
  * délèguent le filtrage, le tri, les traductions et les totaux aux mêmes
  * loaders de domaine que les pages SSR : aucun filtre n'est réécrit ici.
  * La réponse est une projection publique des éléments — aucun champ privé
- * (email, modération, identifiants de session…) ne sort du seam.
+ * (email, modération, identifiants de session…) ne sort du seam, sauf sur
+ * une surface admin où la table rend elle-même ce champ (l'email des
+ * commentaires, par exemple).
  */
 import { commentTable, postTable } from '@/modules/blog/admin/columns';
 import { blogLoaders } from '@/modules/blog/loaders';
@@ -17,7 +19,7 @@ import {
   normalizeSearchPage,
   normalizeSearchQuery,
   type SearchSurface,
-} from '@/core/presentation';
+} from '@/core/search';
 
 export interface PagedLike<T> {
   items: T[];
@@ -123,15 +125,24 @@ export function parseSearchInput(params: URLSearchParams): SearchInput {
 }
 
 const PRIVATE_KEY = /(?:email|moderation|password|passwd|secret|token|session|cookie|userId)/i;
+const NO_ALLOWED_KEYS: ReadonlySet<string> = new Set();
 
-/** Projection récursive : les clés privées disparaissent, même imbriquées. */
-export function stripPrivate(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripPrivate);
+/**
+ * Projection récursive : les clés privées disparaissent, même imbriquées.
+ * `allowedKeys` est une exception explicite, fournie uniquement par une
+ * surface admin dont la table rend réellement le champ (l'email d'un
+ * commentaire, par exemple). Les surfaces publiques appellent sans exception.
+ */
+export function stripPrivate(
+  value: unknown,
+  allowedKeys: ReadonlySet<string> = NO_ALLOWED_KEYS,
+): unknown {
+  if (Array.isArray(value)) return value.map((item) => stripPrivate(item, allowedKeys));
   if (value && typeof value === 'object') {
     const result: Record<string, unknown> = {};
     for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
-      if (PRIVATE_KEY.test(key)) continue;
-      result[key] = stripPrivate(nested);
+      if (PRIVATE_KEY.test(key) && !allowedKeys.has(key)) continue;
+      result[key] = stripPrivate(nested, allowedKeys);
     }
     return result;
   }
@@ -157,6 +168,7 @@ const SERVICE_FIELDS = [
 ] as const;
 
 interface RowDescriptor {
+  columns: unknown;
   formatRow: (item: unknown, context: { lang: string; result: unknown }) => Record<string, string>;
 }
 
@@ -167,10 +179,17 @@ function adminRows(
   lang: string,
 ): Array<Record<string, unknown>> {
   // Le formateur de cellules est celui du module : le rendu JSON et le rendu
-  // SSR partagent exactement la même projection.
+  // SSR partagent exactement la même projection. Les colonnes déclarées par
+  // la table listent les seules clés privées autorisées à sortir (email des
+  // commentaires), les autres restent filtrées.
   const format = descriptor as unknown as RowDescriptor;
+  const context = { lang, result };
+  const columns = typeof format.columns === 'function'
+    ? (format.columns as (ctx: { lang: string; result: unknown }) => ReadonlyArray<{ key: string }>)(context)
+    : (format.columns as ReadonlyArray<{ key: string }> | undefined) ?? [];
+  const allowedKeys = new Set(columns.map((column) => column.key));
   return items.map((item) =>
-    stripPrivate(format.formatRow(item, { lang, result })) as Record<string, unknown>,
+    stripPrivate(format.formatRow(item, context), allowedKeys) as Record<string, unknown>,
   );
 }
 

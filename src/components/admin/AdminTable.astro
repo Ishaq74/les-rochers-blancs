@@ -13,7 +13,7 @@ import {
 } from '@/components/starwind/table';
 import type { AdminTableModel } from '@/core/admin-table';
 import { t, type Locale } from '@/core/i18n';
-import { resolveSearchSurface } from '@/core/presentation';
+import { resolveSearchSurface } from '@/core/search';
 
 interface Props {
   lang: Locale;
@@ -133,7 +133,7 @@ for (const [key, value] of Object.entries(activeFilters)) {
     createLiveSearchController,
     searchPageUrl,
     type SearchSurface,
-  } from '@/core/presentation';
+  } from '@/core/search';
   import { bindAdminTableActions } from '@/core/engagement/admin-list';
 
   interface LivePayload {

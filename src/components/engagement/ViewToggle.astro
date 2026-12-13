@@ -2,15 +2,14 @@
 import { Icon } from 'astro-icon/components';
 import { ButtonGroup } from '@/components/starwind/button-group';
 import type { ViewOption } from '@/core/engagement/view-mode';
-import type { PresentationKind } from '@/core/presentation';
+import type { PresentationStorage } from '@/core/presentation';
 
 interface Props {
   options: readonly ViewOption[];
   current?: string;
   label: string;
-  storage: 'cookie' | 'local';
+  storage: PresentationStorage;
   storageKey: string;
-  presentation?: PresentationKind;
   reload?: boolean;
   class?: string;
 }
@@ -21,7 +20,6 @@ const {
   label,
   storage,
   storageKey,
-  presentation,
   reload = false,
   class: className = '',
 } = Astro.props;
@@ -33,7 +31,6 @@ const {
   data-view-toggle
   data-storage={storage}
   data-key={storageKey}
-  data-presentation={presentation}
   data-reload={String(reload)}
 >
   {
@@ -59,12 +56,6 @@ const {
 </ButtonGroup>
 
 <script>
-  import {
-    localStorageSource,
-    resolvePresentation,
-    type PresentationKind,
-  } from '@/core/presentation';
-
   function setActive(root: HTMLElement, value: string) {
     root.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach((button) => {
       const active = button.dataset.view === value;
@@ -82,31 +73,13 @@ const {
     if (root.dataset.bound === 'true') return;
     root.dataset.bound = 'true';
 
-    if (root.dataset.storage === 'local') {
-      const kind = root.dataset.presentation as PresentationKind | undefined;
-      const stored = kind
-        ? resolvePresentation(kind, localStorageSource(window.localStorage))
-        : undefined;
-      if (stored) setActive(root, stored);
-      // Publish the resolved value once so admin pages can render without
-      // reading localStorage themselves.
-      window.dispatchEvent(new CustomEvent('view-change', {
-        detail: { key: root.dataset.key ?? '', value: stored },
-      }));
-    }
-
     root.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach((button) => {
       button.addEventListener('click', () => {
         const value = button.dataset.view ?? '';
         const key = root.dataset.key ?? '';
         setActive(root, value);
-        if (root.dataset.storage === 'cookie') {
-          document.cookie = `${key}=${value}; path=/; max-age=31536000; SameSite=Lax`;
-          if (root.dataset.reload === 'true') window.location.reload();
-        } else {
-          localStorage.setItem(key, value);
-          window.dispatchEvent(new CustomEvent('view-change', { detail: { key, value } }));
-        }
+        document.cookie = `${key}=${value}; path=/; max-age=31536000; SameSite=Lax`;
+        if (root.dataset.reload === 'true') window.location.reload();
       });
     });
   }

@@ -3,7 +3,7 @@ import { Icon } from 'astro-icon/components';
 import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { t, type Locale } from '@/core/i18n';
-import { resolveSearchSurface } from '@/core/presentation';
+import { resolveSearchSurface } from '@/core/search';
 
 interface Props {
   lang: Locale;
@@ -58,8 +58,11 @@ for (const key of ['category', 'published', 'sort', 'status']) {
   import {
     SEARCH_BEHAVIOUR,
     createLiveSearchController,
+    applySearchChange,
+    searchApiUrl,
+    searchPageUrl,
     type SearchSurface,
-  } from '@/core/presentation';
+  } from '@/core/search';
 
   interface LiveItem {
     slug?: unknown;
@@ -68,15 +71,55 @@ for (const key of ['category', 'published', 'sort', 'status']) {
     excerpt?: unknown;
     description?: unknown;
     imageUrl?: unknown;
+    publishedAt?: unknown;
+    categories?: unknown;
+    rating?: unknown;
+    ratingAverage?: unknown;
+    reviewCount?: unknown;
+    ratingCount?: unknown;
   }
 
   interface LivePayload {
     items?: LiveItem[];
-    pagination?: { total?: number };
+    pagination?: { total?: number; page?: number; totalPages?: number };
   }
 
   function asText(value: unknown): string {
     return typeof value === 'string' ? value : '';
+  }
+
+  function asNumber(value: unknown): number | undefined {
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  }
+
+  /** Première catégorie du payload, telle que la carte serveur l'affiche. */
+  function categoryName(value: unknown): string {
+    if (!Array.isArray(value) || value.length === 0) return '';
+    const first = value[0] as { name?: unknown } | null | undefined;
+    return asText(first?.name);
+  }
+
+  function publishedDate(value: unknown, lang: string) {
+    const iso = asText(value);
+    if (!iso) return undefined;
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return undefined;
+    return {
+      iso,
+      label: date.toLocaleDateString(lang || undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    };
+  }
+
+  /** Les deux cartes de module n'utilisent pas le même nom de champ de note. */
+  function ratingOf(item: LiveItem) {
+    const value = asNumber(item.rating) ?? asNumber(item.ratingAverage);
+    if (value === undefined) return undefined;
+    const count = asNumber(item.reviewCount) ?? asNumber(item.ratingCount);
+    return { value, count };
   }
 
   /** Cartes vivantes : même grille et même vocabulaire visuel que le rendu serveur. */
@@ -84,6 +127,7 @@ for (const key of ['category', 'published', 'sort', 'status']) {
     const surface = panel.dataset.surface ?? '';
     const root = (panel.dataset.basePath ?? location.pathname).replace(/\/$/, '');
     const view = panel.dataset.view ?? 'grid';
+    const lang = panel.dataset.lang ?? '';
     const grid = document.createElement('div');
     grid.className =
       view === 'horizontal' || view === 'list'
@@ -114,6 +158,30 @@ for (const key of ['category', 'published', 'sort', 'status']) {
 
       const body = document.createElement('div');
       body.className = 'flex flex-1 flex-col gap-2 p-4';
+
+      // Métadonnées du payload : catégorie et date, comme sur BlogPostCard.
+      const category = categoryName(item.categories);
+      const date = publishedDate(item.publishedAt, lang);
+      if (category || date) {
+        const meta = document.createElement('div');
+        meta.className = 'flex flex-wrap items-center justify-between gap-2';
+        if (category) {
+          const badge = document.createElement('span');
+          badge.className =
+            'inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground';
+          badge.textContent = category;
+          meta.append(badge);
+        }
+        if (date) {
+          const time = document.createElement('time');
+          time.dateTime = date.iso;
+          time.className = 'text-xs text-muted-foreground';
+          time.textContent = date.label;
+          meta.append(time);
+        }
+        body.append(meta);
+      }
+
       const heading = document.createElement('h3');
       heading.className = 'line-clamp-2 font-heading text-base font-semibold leading-snug';
       heading.textContent = title;
@@ -127,6 +195,24 @@ for (const key of ['category', 'published', 'sort', 'status']) {
         body.append(summary);
       }
 
+      // Note moyenne : `rating`/`reviewCount` (blog) ou `ratingAverage`/`ratingCount` (services).
+      const rating = ratingOf(item);
+      if (rating) {
+        const ratingRow = document.createElement('p');
+        ratingRow.className = 'flex items-center gap-1.5 text-xs font-medium';
+        const stars = document.createElement('span');
+        stars.setAttribute('aria-label', `${rating.value.toFixed(1)} / 5`);
+        stars.textContent = `★ ${rating.value.toFixed(1)}`;
+        ratingRow.append(stars);
+        if (rating.count !== undefined) {
+          const count = document.createElement('span');
+          count.className = 'text-xs text-muted-foreground';
+          count.textContent = `(${rating.count})`;
+          ratingRow.append(count);
+        }
+        body.append(ratingRow);
+      }
+
       article.append(link, image, body);
       grid.append(article);
     }
@@ -136,22 +222,23 @@ for (const key of ['category', 'published', 'sort', 'status']) {
   /** Panneau de résultats : créé seulement après la première frappe vivante. */
   function paint(form: HTMLFormElement, payload: LivePayload) {
     const items = Array.isArray(payload.items) ? payload.items : [];
-    const count = payload.pagination?.total ?? items.length;
+    // Le contrat JSON est la seule source des totaux et de l'état vide.
+    const total = asNumber(payload.pagination?.total);
+    const count = total ?? items.length;
+    const empty = items.length === 0;
     const caption = document.createElement('p');
     caption.className = 'mb-4 text-xs text-muted-foreground';
     caption.textContent = `${count} ${form.dataset.resultsLabel ?? ''}`.trim();
 
+    const emptyMessage = () =>
+      Object.assign(document.createElement('p'), {
+        className: 'text-muted-foreground',
+        textContent: form.dataset.emptyLabel ?? '',
+      });
+
     let panel = document.querySelector<HTMLElement>('[data-search-results]');
     if (panel?.dataset.surface) {
-      panel.replaceChildren(
-        caption,
-        ...(items.length
-          ? [resultCards(panel, items)]
-          : [Object.assign(document.createElement('p'), {
-              className: 'text-muted-foreground',
-              textContent: form.dataset.emptyLabel ?? '',
-            })]),
-      );
+      panel.replaceChildren(caption, ...(empty ? [emptyMessage()] : [resultCards(panel, items)]));
       return;
     }
 
@@ -184,12 +271,7 @@ for (const key of ['category', 'published', 'sort', 'status']) {
       }
       list.append(row);
     }
-    if (items.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'text-muted-foreground';
-      empty.textContent = form.dataset.emptyLabel ?? '';
-      list.append(empty);
-    }
+    if (empty) list.append(emptyMessage());
 
     panel.replaceChildren(caption, list);
   }
@@ -200,23 +282,46 @@ for (const key of ['category', 'published', 'sort', 'status']) {
       if (!input || !form.dataset.surface) return;
       form.dataset.bound = 'true';
 
-      let extraParams: Record<string, string> = {};
+      const deps = {
+        surface: form.dataset.surface as SearchSurface,
+        basePath: form.dataset.basePath ?? location.pathname,
+        locale: form.dataset.lang || undefined,
+        extraParams: {} as Record<string, string>,
+      };
       try {
-        extraParams = JSON.parse(form.dataset.extra ?? '{}') as Record<string, string>;
+        deps.extraParams = JSON.parse(form.dataset.extra ?? '{}') as Record<string, string>;
       } catch {
-        extraParams = {};
+        deps.extraParams = {};
       }
+
+      // Dernier clic de pagination en vol : sert à retomber sur la navigation
+      // SSR d'origine si le point d'accès JSON échoue.
+      let pending:
+        | { apiUrl: string; fallbackUrl: string; query: string; page: number }
+        | undefined;
 
       const controller = createLiveSearchController(
         {
-          surface: (form.dataset.surface ?? 'blog') as SearchSurface,
-          basePath: form.dataset.basePath ?? location.pathname,
-          locale: form.dataset.lang,
-          extraParams,
+          ...deps,
           fetchJson: async (url) => {
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error('search unavailable');
-            return response.json();
+            const request = pending;
+            pending = undefined;
+            try {
+              const response = await fetch(url, { headers: { Accept: 'application/json' } });
+              if (!response.ok) throw new Error('search unavailable');
+              return response.json();
+            } catch (error) {
+              const current = controller.current();
+              if (
+                request &&
+                request.apiUrl === url &&
+                request.query === current.query &&
+                request.page === current.page
+              ) {
+                location.assign(request.fallbackUrl);
+              }
+              throw error;
+            }
           },
           replaceUrl: (url) => history.replaceState(history.state, '', url),
           publish: (payload) => {
@@ -227,7 +332,58 @@ for (const key of ['category', 'published', 'sort', 'status']) {
         { query: input.value, page: Number(form.dataset.page ?? '1') || 1 },
       );
 
-      input.addEventListener('input', () => controller.changeQuery(input.value));
+      input.addEventListener('input', () => {
+        pending = undefined;
+        controller.changeQuery(input.value);
+      });
+
+      // La pagination publique vit à côté du panneau de résultats ; on la
+      // délègue sur leur parent commun pour rester valide après un re-rendu.
+      if (deps.surface !== 'blog' && deps.surface !== 'services') return;
+      const resultsPanel = document.querySelector<HTMLElement>('[data-search-results]');
+      const clickRoot = resultsPanel?.parentElement ?? document;
+      clickRoot.addEventListener('click', (event) => {
+        const mouse = event as MouseEvent;
+        if (
+          mouse.defaultPrevented ||
+          mouse.button !== 0 ||
+          mouse.metaKey ||
+          mouse.ctrlKey ||
+          mouse.shiftKey ||
+          mouse.altKey
+        ) {
+          return;
+        }
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const link = target.closest<HTMLAnchorElement>('a[data-slot="pagination-link"][href]');
+        if (!link || link.origin !== location.origin) return;
+        if (
+          resultsPanel &&
+          !resultsPanel.contains(link) &&
+          !resultsPanel.parentElement?.contains(link)
+        ) {
+          return;
+        }
+
+        const requested = Number(new URL(link.href).searchParams.get('page'));
+        if (!Number.isFinite(requested) || requested < 1) return;
+
+        // `applySearchChange` garantit le contrat : la page conserve la
+        // requête vivante, tandis que la frappe remet la page à une.
+        const next = applySearchChange(controller.current(), {
+          type: 'page',
+          value: requested,
+        });
+        pending = {
+          apiUrl: searchApiUrl(deps, next),
+          fallbackUrl: searchPageUrl(deps, next),
+          query: next.query,
+          page: next.page,
+        };
+        event.preventDefault();
+        controller.changePage(next.page);
+      });
     });
   }
 

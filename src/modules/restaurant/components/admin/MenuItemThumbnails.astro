@@ -1,0 +1,45 @@
+---
+/**
+ * Vignette des plats dans la liste d'administration.
+ *
+ * Le tableau partagé rend les cellules comme du texte : ce composant possède
+ * la conversion de la colonne image en vignette et son rafraîchissement après
+ * une recherche temps réel. La page reste un adaptateur sans balisage domaine.
+ */
+interface Props {
+  scope: string;
+  columnIndex: number;
+}
+
+const { scope, columnIndex } = Astro.props;
+---
+
+<script is:inline define:vars={{ itemTableScope: scope, itemImageColumnIndex: columnIndex }}>
+  (function bindMenuItemThumbnails() {
+    const isSafeUrl = (value) => /^(\/|https?:\/\/)/.test(value || '');
+
+    function paintMenuItemThumbnails() {
+      if (itemImageColumnIndex < 0) return;
+      const table = document.querySelector(`[data-admin-table-scope="${itemTableScope}"][data-admin-columns]`);
+      const tbody = table?.querySelector('[data-admin-rows]');
+      if (!tbody) return;
+      tbody.querySelectorAll('tr').forEach((row) => {
+        const cell = row.querySelectorAll('td')[itemImageColumnIndex];
+        if (!cell) return;
+        const url = cell.dataset.imageUrl || (cell.textContent || '').trim();
+        if (!isSafeUrl(url)) return;
+        if (cell.dataset.imageUrl === url && cell.querySelector('img')) return;
+        cell.dataset.imageUrl = url;
+        cell.replaceChildren();
+        const img = document.createElement('img');
+        img.src = url; img.alt = ''; img.loading = 'lazy';
+        img.className = 'h-10 w-14 rounded border border-border object-cover';
+        cell.appendChild(img);
+      });
+    }
+
+    paintMenuItemThumbnails();
+    const rows = document.querySelector(`[data-admin-table-scope="${itemTableScope}"][data-admin-columns] [data-admin-rows]`);
+    if (rows) new MutationObserver(paintMenuItemThumbnails).observe(rows, { childList: true });
+  })();
+</script>

@@ -6,13 +6,13 @@ import {
   searchApiUrl,
   searchPageUrl,
   type SearchUrlContext,
-} from '@/core/presentation';
+} from '@/core/search';
 import {
   executeSearch,
   parseSearchInput,
   type PagedLike,
   type SearchDomainLoaders,
-} from '@/pages/api/_search-contract';
+} from '@/core/search-contract';
 
 interface Post {
   id: string;
@@ -131,7 +131,28 @@ describe('recherche temps réel — contrat JSON', () => {
     expect(unknown.surface).toBeNull();
   });
 
-  it('ne laisse sortir aucun champ privé, y compris imbriqué', async () => {
+  it('ne laisse sortir aucun champ privé des surfaces publiques, y compris imbriqué', async () => {
+    const loaders = fakeLoaders({
+      listPublishedPosts: vi.fn(async ({ page, limit }: { page: number; limit: number }) => paged([{
+        id: 'p1',
+        slug: 'alpha-1',
+        title: 'Alpha 1',
+        excerpt: 'Extrait',
+        author: { id: 'u1', name: 'Auteur', email: 'auteur@example.test' },
+      }], page, limit, 1)),
+    });
+
+    const blog = await executeSearch(
+      parseSearchInput(new URLSearchParams('surface=blog&q=alpha')),
+      loaders,
+    );
+    const blogJson = JSON.stringify(blog);
+    expect(blogJson).not.toContain('auteur@example.test');
+    expect(Object.keys(blog.items[0])).toContain('title');
+    expect(blog.items[0].author).toEqual({ id: 'u1', name: 'Auteur' });
+  });
+
+  it('conserve les champs rendus par la table admin des commentaires (email)', async () => {
     const loaders = fakeLoaders({
       listAdminComments: vi.fn(async () => paged([{
         id: 'c1',
@@ -142,33 +163,20 @@ describe('recherche temps réel — contrat JSON', () => {
         postSlug: 'alpha-1',
         internalNote: 'à modérer',
       }], 1, 20)),
-      listPublishedPosts: vi.fn(async ({ page, limit }: { page: number; limit: number }) => paged([{
-        id: 'p1',
-        slug: 'alpha-1',
-        title: 'Alpha 1',
-        excerpt: 'Extrait',
-        author: { id: 'u1', name: 'Auteur', email: 'auteur@example.test' },
-      }], page, limit, 1)),
     });
 
     const comments = await executeSearch(
       parseSearchInput(new URLSearchParams('surface=admin-comments&q=commentaire')),
       loaders,
     );
+    expect(Object.keys(comments.items[0])).toContain('email');
+    expect(comments.items[0].email).toBe('camille@example.test');
+
+    // Les champs non rendus par la table restent filtrés, même sur une surface admin.
     const commentJson = JSON.stringify(comments);
-    expect(commentJson).not.toContain('camille@example.test');
     expect(commentJson).not.toContain('authorEmail');
     expect(commentJson).not.toContain('moderationState');
-    expect(Object.keys(comments.items[0])).not.toContain('email');
-
-    const blog = await executeSearch(
-      parseSearchInput(new URLSearchParams('surface=blog&q=alpha')),
-      loaders,
-    );
-    const blogJson = JSON.stringify(blog);
-    expect(blogJson).not.toContain('auteur@example.test');
-    expect(Object.keys(blog.items[0])).toContain('title');
-    expect(blog.items[0].author).toEqual({ id: 'u1', name: 'Auteur' });
+    expect(commentJson).not.toContain('internalNote');
   });
 
   it('débounce la frappe, met l’URL à jour par remplacement et conserve la page', async () => {

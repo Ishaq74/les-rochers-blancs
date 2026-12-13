@@ -225,6 +225,29 @@ for (const name of moduleNames) {
 }
 
 const presentationKinds = ['card', 'list', 'single', 'ui'] as const;
+
+// Les bascules et la recherche sont rendues par les composants domaine-neutre
+// partagés (src/components/engagement), pas par un composant du module : ce
+// sont des rendus publics au même titre que les composants du module.
+const sharedRenderers = new Set<string>();
+const sharedBarrel = path.join(root, 'src/components/engagement/index.ts');
+if (fs.existsSync(sharedBarrel)) {
+  for (const exported of fs.readFileSync(sharedBarrel, 'utf8').matchAll(/export\s*\{\s*default as\s+(\w+)/g)) {
+    sharedRenderers.add(exported[1]);
+  }
+}
+
+// Variantes sans composant dédié : leur rendu est porté par une vue existante
+// ou par un composant partagé dont le nom ne contient pas la variante. Elles
+// sont documentées ici comme les suppressions le sont dans les module.ts.
+const documentedRenderings: Readonly<Record<string, readonly string[]>> = {
+  blog: ['reader-toggle'],
+  services: ['reader-toggle'],
+  booking: ['admin-panel'],
+  content: ['opening-hours', 'theme-css'],
+  gallery: ['section', 'standalone'],
+};
+
 for (const name of moduleNames) {
   const moduleDir = path.join(modulesDir, name);
   const source = fs.readFileSync(path.join(moduleDir, 'module.ts'), 'utf8');
@@ -270,17 +293,22 @@ for (const name of moduleNames) {
   const isRendered = (variant: string): boolean =>
     variant === 'default'
     || variantValues.has(variant)
-    || [...renderers].some((renderer) => words(variant).every((word) => kebab(renderer).includes(word)));
+    || [...renderers, ...sharedRenderers].some((renderer) => words(variant).every((word) => kebab(renderer).includes(word)));
 
   // `default` est le rendu implicite du composant principal : seules les
   // variantes nommées exigent un composant exposé par un barrel.
   if (declaredVariants.some((variant) => variant !== 'default') && renderers.size === 0) {
     errors.push(`src/modules/${name} déclare des variantes de présentation sans composant de rendu`);
   }
-  // Les variantes de format sont celles qui portent un type de rendu explicite.
-  for (const variant of declared.card) {
-    if (!isRendered(variant) && !isDocumented(variant, removals)) {
-      errors.push(`src/modules/${name} : la variante "${variant}" déclarée n'a aucun rendu`);
+  // Chaque variante déclarée, quel que soit son kind, a un rendu ou une
+  // suppression documentée (commentaire du module ou exception ci-dessus).
+  for (const kind of presentationKinds) {
+    for (const variant of declared[kind]) {
+      const documented = isDocumented(variant, removals)
+        || (documentedRenderings[name] ?? []).includes(variant);
+      if (!isRendered(variant) && !documented) {
+        errors.push(`src/modules/${name} : la variante "${variant}" déclarée n'a aucun rendu`);
+      }
     }
   }
   for (const variant of variantValues) {

@@ -8,6 +8,7 @@ import {
   menuItemTable,
   menuTable,
 } from '@/modules/restaurant/admin';
+import { MenuItemThumbnails } from '@/modules/restaurant/components/admin';
 import { restaurantLoaders } from '@/modules/restaurant/loaders';
 export const prerender = false;
 const lang = 'fr';
@@ -41,8 +42,8 @@ const itemTableModel = buildAdminTableModel({
   search,
   rowCount: result.menuItems.length,
 });
-// Le tableau partagé rend les cellules comme du texte : la page convertit
-// uniquement la colonne image du descripteur en vignette, sans doubler le tableau.
+// La page ne fait que transmettre au composant du module les clés du tableau
+// partagé ; c'est lui qui possède le rendu de la vignette de plat.
 const itemColumnKeys = itemTableModel.columns.map((column) => column.key);
 const itemTableScope = itemColumnKeys.join('-') || 'table';
 const itemImageColumnIndex = itemColumnKeys.indexOf('image');
@@ -93,6 +94,7 @@ const i18n = {
       </div>
     </div>
     <AdminTable lang={lang} model={itemTableModel} />
+    <MenuItemThumbnails scope={itemTableScope} columnIndex={itemImageColumnIndex} />
   </div>
 
   <!-- Menu Dialog -->
@@ -222,7 +224,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ locales: LOCALES, i18n, menus: result.items, categories: result.categories, menuItems: result.menuItems, itemTableScope, itemImageColumnIndex }}>
+  <script is:inline define:vars={{ locales: LOCALES, i18n, menus: result.items, categories: result.categories, menuItems: result.menuItems }}>
     const API = (action, body) => fetch(`/_actions/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
     function setupTabs(id) {
@@ -328,30 +330,5 @@ const i18n = {
       if (!entity) return;
       (kind === 'edit' ? entity.edit : entity.del)(id);
     });
-
-    // Le tableau partagé affiche les cellules comme du texte : on transforme
-    // seulement la colonne image déclarée par le descripteur en vignette.
-    function paintItemThumbnails() {
-      if (itemImageColumnIndex < 0) return;
-      const table = document.querySelector(`[data-admin-table-scope="${itemTableScope}"][data-admin-columns]`);
-      const tbody = table?.querySelector('[data-admin-rows]');
-      if (!tbody) return;
-      tbody.querySelectorAll('tr').forEach(row => {
-        const cell = row.querySelectorAll('td')[itemImageColumnIndex];
-        if (!cell) return;
-        const url = cell.dataset.imageUrl || (cell.textContent || '').trim();
-        if (!/^(\/|https?:\/\/)/.test(url)) return;
-        if (cell.dataset.imageUrl === url && cell.querySelector('img')) return;
-        cell.dataset.imageUrl = url;
-        cell.replaceChildren();
-        const img = document.createElement('img');
-        img.src = url; img.alt = ''; img.loading = 'lazy';
-        img.className = 'h-10 w-14 rounded border border-border object-cover';
-        cell.appendChild(img);
-      });
-    }
-    paintItemThumbnails();
-    const itemRows = document.querySelector(`[data-admin-table-scope="${itemTableScope}"][data-admin-columns] [data-admin-rows]`);
-    if (itemRows) new MutationObserver(paintItemThumbnails).observe(itemRows, { childList: true });
   </script>
 </AdminLayout>

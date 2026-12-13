@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { auth } from '@/auth';
-import { executeSearch, parseSearchInput } from './_search-contract';
+import { executeSearch, parseSearchInput } from '@/core/search-contract';
 
 export const prerender = false;
 

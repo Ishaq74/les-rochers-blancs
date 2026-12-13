@@ -3,7 +3,6 @@ import { t, type Locale } from '@/core/i18n';
 import {
   PRESENTATIONS,
   cookieSource,
-  noStoredValue,
   resolvePresentation,
   type PresentationKind,
   type PresentationPreference,
@@ -22,10 +21,7 @@ const { kind, lang, class: className } = Astro.props;
 // The presentation module is the single owner of storage, allowed values,
 // fallbacks and toggle metadata. This component only translates the labels.
 const preference: PresentationPreference = PRESENTATIONS[kind];
-const current = resolvePresentation(
-  kind,
-  preference.storage === 'cookie' ? cookieSource(Astro.cookies) : noStoredValue,
-);
+const current = resolvePresentation(kind, cookieSource(Astro.cookies));
 const options: ViewOption[] = preference.options.map((option) => ({
   value: option.value,
   label: t(option.labelKey, lang),
@@ -39,7 +35,6 @@ const options: ViewOption[] = preference.options.map((option) => ({
   label={t('common.displayMode', lang)}
   storage={preference.storage}
   storageKey={preference.storageKey}
-  presentation={kind}
-  reload={preference.storage === 'cookie'}
+  reload
   class={className || preference.spacing}
 />
