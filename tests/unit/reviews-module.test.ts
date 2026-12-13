@@ -12,7 +12,8 @@ vi.mock("@/modules/reviews/components/ui", () => ({}));
 
 import { assertModuleCapabilityProviders } from "@/core/modules";
 import {
-  reviewAdminResource,
+  reviewTable,
+  helpfulVoteTable,
   reviewCapabilities,
   reviewCapabilityProviders,
   reviewsModule,
@@ -40,8 +41,8 @@ describe("Reviews module boundaries", () => {
     expect(reviewPresentations.ui).toContain("review-form");
   });
 
-  it("exposes the admin moderation resource", () => {
-    expect(reviewAdminResource.management.update).toBe(true);
-    expect(reviewAdminResource.filters.map((filter) => filter.id)).toEqual(["status", "target"]);
+  it("exposes one admin table descriptor per moderation screen", () => {
+    expect(typeof reviewTable.formatRow).toBe('function');
+    expect(typeof helpfulVoteTable.formatRow).toBe('function');
   });
 });

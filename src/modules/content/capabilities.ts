@@ -6,7 +6,7 @@ import {
 } from '@/core/modules';
 import { freshness } from '@/core/freshness';
 import { contentActions } from './actions';
-import { contentAdmin } from './admin';
+import { cmsPageTable } from './admin';
 import { contentI18n } from './i18n';
 import { contentLoaders } from './loaders';
 import * as schema from './schema';
@@ -16,7 +16,7 @@ export const contentImplementation = {
   actions: contentActions,
   loaders: contentLoaders,
   schema,
-  admin: contentAdmin,
+  admin: cmsPageTable,
   i18n: contentI18n,
   seo,
   catalogue,

@@ -13,6 +13,6 @@ export {
 } from './loaders';
 export type { ThemeSetting, SiteSetting, SectionLayout } from './loaders';
 export * from './seo';
-export { contentAdmin, contentAdminResource } from './admin';
+export { cmsPageTable } from './admin';
 export { contentI18n } from './i18n';
 export * from './schema';

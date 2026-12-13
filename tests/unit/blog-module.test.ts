@@ -16,7 +16,9 @@ import {
   blogCapabilities,
   blogCapabilityProviders,
   blogModule,
-  blogPostAdminResource,
+  postTable,
+  commentTable,
+  categoryTable,
   blogPresentations,
   BLOG_REACTION_TYPES,
   blogPostJsonLd,
@@ -71,23 +73,11 @@ describe("Blog module boundaries", () => {
     expect(typeof blogPostJsonLd).toBe("function");
   });
 
-  it("exposes a typed admin resource matching the admin screens", () => {
-    expect(blogPostAdminResource.management).toEqual({
-      list: true,
-      search: true,
-      filters: true,
-      sort: false,
-      pagination: true,
-      stats: true,
-      create: true,
-      update: true,
-      delete: true,
-    });
-    expect(blogPostAdminResource.filters.map((filter) => filter.id)).toEqual([
-      "search",
-      "status",
-      "category",
-      "locale",
-    ]);
+  it("exposes one admin table descriptor per admin screen", () => {
+    const context = { lang: 'fr' as const, result: {} as never };
+    expect((postTable.columns as (c: typeof context) => unknown[])(context).map((c: { key: string }) => c.key))
+      .toEqual(['title', 'slug', 'status', 'views', 'date']);
+    expect(typeof commentTable.formatRow).toBe('function');
+    expect(typeof categoryTable.formatRow).toBe('function');
   });
 });

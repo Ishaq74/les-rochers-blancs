@@ -8,7 +8,7 @@ import { freshness } from '@/core/freshness';
 import * as moderation from '@/core/moderation';
 import * as uploads from '@/lib/uploads';
 import { blogActions } from './actions';
-import { blogAdmin } from './admin';
+import { postTable } from './admin';
 import { blogI18n } from './i18n';
 import { blogLoaders } from './loaders';
 import * as schema from './schema';
@@ -19,7 +19,7 @@ export const blogImplementation = {
   actions: blogActions,
   loaders: blogLoaders,
   schema,
-  admin: blogAdmin,
+  admin: postTable,
   i18n: blogI18n,
   seo,
   catalogue,

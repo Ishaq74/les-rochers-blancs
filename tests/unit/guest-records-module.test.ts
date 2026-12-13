@@ -11,7 +11,11 @@ import {
   guestRecordCapabilities,
   guestRecordCapabilityProviders,
   guestRecordsModule,
-  guestRecordAdminResources,
+  clientTable,
+  reservationTable,
+  invoiceTable,
+  quoteTable,
+  messageTable,
 } from "@/modules/guest-records";
 
 describe("Guest records module boundaries", () => {
@@ -28,9 +32,10 @@ describe("Guest records module boundaries", () => {
     }
   });
 
-  it("lists all five admin resources", () => {
-    expect(guestRecordAdminResources.map((resource) => resource.id)).toEqual([
-      'client', 'reservation', 'invoice', 'quote', 'message',
-    ]);
+  it("exposes one admin table descriptor per admin screen", () => {
+    for (const table of [clientTable, reservationTable, invoiceTable, quoteTable, messageTable]) {
+      expect(typeof table.formatRow).toBe('function');
+      expect(table.columns).toBeDefined();
+    }
   });
 });

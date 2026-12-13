@@ -2,6 +2,6 @@ export { guestRecordsModule, guestRecordPresentations, guestRecordsExports } fro
 export { guestRecordCapabilities, guestRecordCapabilityProviders } from './capabilities';
 export { guestRecordsActions } from './actions';
 export { guestRecordsLoaders } from './loaders';
-export { guestRecordAdmin, guestRecordAdminResources } from './admin';
+export { clientTable, reservationTable, invoiceTable, quoteTable, messageTable } from './admin';
 export { guestRecordI18n } from './i18n';
 export * from './schema';

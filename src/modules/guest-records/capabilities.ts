@@ -5,7 +5,7 @@ import {
 } from '@/core/modules';
 import { freshness } from '@/core/freshness';
 import { guestRecordsActions } from './actions';
-import { guestRecordAdmin } from './admin';
+import { clientTable } from './admin';
 import { guestRecordI18n } from './i18n';
 import { guestRecordsLoaders } from './loaders';
 import * as schema from './schema';
@@ -14,7 +14,7 @@ export const guestRecordImplementation = {
   actions: guestRecordsActions,
   loaders: guestRecordsLoaders,
   schema,
-  admin: guestRecordAdmin,
+  admin: clientTable,
   i18n: guestRecordI18n,
   freshness,
 } as const satisfies ModuleImplementation;
