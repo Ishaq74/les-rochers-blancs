@@ -18,7 +18,14 @@ interface Props {
 const { post, lang, variant = 'default' } = Astro.props;
 
 const href = `/${lang}/blog/${post.slug}`;
-const title = post.title || t('blog.untitled', lang);
+const title =
+  post.title ||
+  post.slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ') ||
+  t('blog.untitled', lang);
 const imageUrl = post.imageUrl || '/images/fallback/hero-mountain.jpg';
 const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
 const published = publishedAt
@@ -112,7 +119,7 @@ const compact = variant === 'compact';
     <h3
       class:list={[
         'line-clamp-2 font-heading font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary',
-        dense || compact ? 'text-base' : 'text-lg',
+        'text-base',
       ]}
     >
       {title}
@@ -179,13 +186,13 @@ const compact = variant === 'compact';
           {minutes} {t('common.readingTime', lang)}
         </span>
         {(post.viewsCount ?? 0) > 0 && (
-          <span class="flex items-center gap-1">
+          <span class="hidden items-center gap-1 md:flex">
             <Icon name="mdi:eye-outline" class="size-3 shrink-0" aria-hidden="true" />
             {post.viewsCount?.toLocaleString(lang)}
           </span>
         )}
         {(post.commentsCount ?? 0) > 0 && (
-          <span class="flex items-center gap-1">
+          <span class="hidden items-center gap-1 md:flex">
             <Icon name="mdi:comment-outline" class="size-3 shrink-0" aria-hidden="true" />
             <span class="sr-only">{t('comments.title', lang)} : </span>
             {post.commentsCount}

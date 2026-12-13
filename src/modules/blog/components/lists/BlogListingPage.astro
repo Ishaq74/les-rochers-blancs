@@ -9,7 +9,6 @@ import BlogCategoryNav from './BlogCategoryNav.astro';
 import BlogPagination from './BlogPagination.astro';
 import BlogPostGrid from './BlogPostGrid.astro';
 import BlogSidebar from './BlogSidebar.astro';
-import BlogPostCard from '../cards/BlogPostCard.astro';
 
 interface Props {
   lang: Locale;
@@ -41,21 +40,12 @@ const {
   isCategory = false,
 } = Astro.props;
 
-const featured = !search && page === 1 && posts.length > 1 ? posts[0] : null;
-const items = featured ? posts.slice(1) : posts;
+const activeCategorySlug = isCategory ? basePath.split('/').filter(Boolean).pop() : undefined;
 const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArticles', lang);
 ---
 
 <section class="mx-auto w-full max-w-7xl">
-  <header class="relative overflow-hidden border-b bg-muted/30 px-4 py-10 md:px-6 md:py-14">
-    <img
-      src="/images/fallback/hero-mountain.jpg"
-      alt=""
-      aria-hidden="true"
-      class="absolute inset-0 size-full object-cover object-center opacity-20"
-    />
-    <div class="absolute inset-0 bg-linear-to-b from-background/30 to-background" aria-hidden="true"></div>
-
+  <header class="relative overflow-hidden border-b bg-linear-to-b from-muted/60 to-background px-4 py-12 md:px-6 md:py-16">
     <div class="relative">
       {
         isCategory && (
@@ -145,7 +135,7 @@ const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArt
   {
     categories.length > 0 && (
       <div class="sticky top-0 z-10 border-b bg-background/95 px-4 py-3 shadow-sm backdrop-blur md:px-6">
-        <BlogCategoryNav categories={categories} lang={lang} />
+        <BlogCategoryNav categories={categories} lang={lang} activeSlug={activeCategorySlug} />
       </div>
     )
   }
@@ -161,23 +151,10 @@ const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArt
       </div>
 
       {
-        featured && (
-          <section class="mb-8" aria-labelledby="featured-heading">
-            <h2 id="featured-heading" class="font-heading text-xl font-semibold">
-              {t('common.featured', lang)}
-            </h2>
-            <div class="mt-4">
-              <BlogPostCard post={featured} lang={lang} variant="horizontal" />
-            </div>
-          </section>
-        )
-      }
-
-      {
-        items.length === 0 ? (
+        posts.length === 0 ? (
           <p class="mt-10 text-muted-foreground">{t('blog.noItems', lang)}</p>
         ) : (
-          <BlogPostGrid posts={items} lang={lang} view={view} />
+          <BlogPostGrid posts={posts} lang={lang} view={view} />
         )
       }
 
@@ -190,6 +167,6 @@ const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArt
       />
     </div>
 
-    <BlogSidebar lang={lang} categories={categories} basePath={basePath} recent={items.slice(0, 3)} />
+    <BlogSidebar lang={lang} categories={categories} basePath={basePath} recent={posts.slice(0, 3)} />
   </div>
 </section>

@@ -1,4 +1,5 @@
 ---
+import { Icon } from 'astro-icon/components';
 import { Badge } from '@/components/starwind/badge';
 import { t, type Locale } from '@/core/i18n';
 import { readingTimeMinutes } from '@/core/reading';
@@ -11,9 +12,18 @@ interface Props {
 
 const { icon, content, lang } = Astro.props;
 const minutes = readingTimeMinutes(content);
+const iconName = icon?.trim() ?? '';
+const hasIcon = /^[a-z0-9-]+:[a-z0-9-]+$/i.test(iconName);
 ---
 
 <div class="flex flex-wrap items-center gap-2">
-  {icon && <Badge variant="secondary" size="sm">{icon} · {t('services.activeLabel', lang)}</Badge>}
+  {
+    hasIcon && (
+      <Badge variant="secondary" size="sm" class="inline-flex items-center gap-1.5">
+        <Icon name={iconName} class="size-3.5" aria-hidden="true" />
+        {t('services.activeLabel', lang)}
+      </Badge>
+    )
+  }
   <Badge variant="outline" size="sm">{minutes} {t('common.readingTime', lang)}</Badge>
 </div>
