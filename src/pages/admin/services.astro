@@ -1,37 +1,52 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t, LOCALES } from '@/lib/i18n';
-import { ServiceAdminList, ServiceAdminViewToggle } from '@/modules/services/components/admin';
-import { PRESENTATIONS, bindViewChangeScript } from '@/core/presentation';
+import { servicesLoaders } from '@/modules/services/loaders';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const rawSort = Astro.url.searchParams.get('sort') ?? '';
+const sort = ['name:asc', 'name:desc', 'sortOrder:asc'].includes(rawSort) ? rawSort : 'name:asc';
+const result = await servicesLoaders.listAdminServices({ search, sortOrder: sort });
+
+const columns = [
+  { key: 'name', label: t('services.table.name', lang) },
+  { key: 'slug', label: t('services.table.slug', lang) },
+  { key: 'icon', label: t('services.table.icon', lang) },
+  { key: 'sortOrder', label: t('common.sortOrder', lang) },
+  { key: 'status', label: t('services.table.status', lang) },
+];
+const rows = result.items.map((service) => ({
+  id: service.id,
+  name: service.name || '—',
+  slug: service.slug,
+  icon: service.icon || '—',
+  sortOrder: String(service.sortOrder ?? 0),
+  status: service.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const filters = [
+  {
+    param: 'sort',
+    label: t('common.sortBy', lang),
+    options: [
+      { value: 'name:asc', label: t('common.sortNameAsc', lang) },
+      { value: 'name:desc', label: t('common.sortNameDesc', lang) },
+      { value: 'sortOrder:asc', label: `${t('common.sortBy', lang)} — ${t('common.sortOrder', lang)} ↑` },
+    ],
+  },
+];
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  title: t('services.title', lang),
-  subtitle: t('services.subtitle', lang),
-  new: t('services.new', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  active: t('common.active', lang),
-  inactive: t('common.inactive', lang),
   newTitle: t('services.newTitle', lang),
   editTitle: t('services.editTitle', lang),
   confirmDelete: t('services.confirmDelete', lang),
-  noItems: t('services.noItems', lang),
-  save: t('common.save', lang),
-  cancel: t('common.cancel', lang),
-  translations: t('common.translations', lang),
-  searchPlaceholder: t('common.searchPlaceholder', lang),
-  sortBy: t('common.sortBy', lang),
-  sortNameAsc: t('common.sortNameAsc', lang),
-  sortNameDesc: t('common.sortNameDesc', lang),
-  results: t('common.results', lang),
-  all: t('common.all', lang),
-  name: t('common.name', lang),
-  slug: t('common.slug', lang),
-  icon: t('services.table.icon', lang),
-  sortOrder: t('common.sortOrder', lang),
-  status: t('common.status', lang),
-  actions: t('common.actions', lang),
   toastCreated: t('services.toast.created', lang),
   toastUpdated: t('services.toast.updated', lang),
   toastDeleted: t('services.toast.deleted', lang),
@@ -53,22 +68,19 @@ const i18n = {
       </button>
     </div>
 
-    <ServiceAdminViewToggle lang={lang} />
-
-    <!-- Search + Sort toolbar -->
-    <div class="flex flex-col sm:flex-row gap-3">
-      <div class="relative flex-1">
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="search-input" type="search" placeholder={t('common.searchPlaceholder', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground" />
-      </div>
-      <select id="sort-select" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
-        <option value="name:asc">{t('common.sortNameAsc', lang)}</option>
-        <option value="name:desc">{t('common.sortNameDesc', lang)}</option>
-        <option value="sortOrder:asc">{t('common.sortBy', lang)} — Ordre ↑</option>
-      </select>
-    </div>
-
-    <ServiceAdminList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={page}
+      totalPages={1}
+      rowCount={result.items.length}
+      basePath="/admin/services"
+      search={search}
+      filters={filters}
+      activeFilters={{ sort }}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Drawer Dialog -->
@@ -133,8 +145,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline set:html={bindViewChangeScript} />
-  <script is:inline define:vars={{ locales: LOCALES, i18n, viewKey: PRESENTATIONS['admin-services'].storageKey, initialView: PRESENTATIONS['admin-services'].fallback }}>
+  <script is:inline define:vars={{ locales: LOCALES, i18n, services: result.items }}>
     const API = (action, body) => fetch(`/_actions/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
     // Locale tab switching
@@ -165,48 +176,6 @@ const i18n = {
     document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeD));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeD(); });
 
-    let allData = [];
-    let filtered = [];
-
-    async function load() {
-      const r = await API('listServices', {});
-      allData = r.data ?? r ?? [];
-      applyFilters();
-    }
-
-    function applyFilters() {
-      const q = document.getElementById('search-input')?.value.trim().toLowerCase() || '';
-      let arr = allData.slice();
-      if (q) {
-        arr = arr.filter(s => {
-          const frName = s.translations?.find(t => t.locale === 'fr')?.name?.toLowerCase() || '';
-          return frName.includes(q) || s.slug?.toLowerCase().includes(q);
-        });
-      }
-      const sortVal = document.getElementById('sort-select')?.value || 'name:asc';
-      const [sortKey, sortDir] = sortVal.split(':');
-      arr = AdminKit.sortArray(arr, sortKey === 'name' ? '_frName' : sortKey, sortDir);
-      if (sortKey === 'name') {
-        arr = arr.map(s => ({ ...s, _frName: s.translations?.find(t => t.locale === 'fr')?.name || '' }));
-        arr.sort((a, b) => {
-          const va = (a._frName || '').toLowerCase();
-          const vb = (b._frName || '').toLowerCase();
-          return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-        });
-      }
-      filtered = arr;
-      render();
-    }
-
-    // The shared toggle publishes the stored preference; bindViewChange owns
-    // the current view, so this page never reads storage or tracks it.
-    const render = window.bindViewChange(viewKey, initialView, view => {
-      window.renderServiceAdminItems(filtered, view);
-    });
-
-    AdminKit.initSearch(document.getElementById('search-input'), () => applyFilters(), 250);
-    AdminKit.initSort(document.getElementById('sort-select'), () => applyFilters());
-
     document.getElementById('btn-add')?.addEventListener('click', () => {
       const f = document.getElementById('edit-form');
       f.reset();
@@ -218,7 +187,7 @@ const i18n = {
     });
 
     window.editItem = function(id) {
-      const s = allData.find(x => x.id === id);
+      const s = services.find(x => x.id === id);
       if (!s) return;
       const f = document.getElementById('edit-form');
       f.querySelector('[name=id]').value = s.id;
@@ -258,7 +227,7 @@ const i18n = {
       if (res.error) { showToast(i18n.toastErrorSave, 'destructive'); return; }
       showToast(id ? i18n.toastUpdated : i18n.toastCreated, 'success');
       closeD();
-      load();
+      window.location.reload();
     });
 
     window.delItem = async function(id) {
@@ -266,9 +235,13 @@ const i18n = {
       const res = await API('deleteService', { id });
       if (res.error) { showToast(i18n.toastErrorDelete, 'destructive'); return; }
       showToast(i18n.toastDeleted, 'default');
-      load();
+      window.location.reload();
     };
 
-    load();
+    window.addEventListener('admin-table-action', event => {
+      const { kind, id } = event.detail;
+      if (kind === 'edit') window.editItem(id);
+      else if (kind === 'delete') window.delItem(id);
+    });
   </script>
 </AdminLayout>

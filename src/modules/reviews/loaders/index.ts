@@ -12,6 +12,16 @@ import { tablesFor, type ReviewTargetType } from '@/modules/reviews/targets';
 
 type Database = typeof defaultDb;
 
+function paginateRows<T>(rows: readonly T[], page: number, limit: number) {
+  const offset = (page - 1) * limit;
+  return {
+    items: rows.slice(offset, offset + limit),
+    total: rows.length,
+    page,
+    totalPages: Math.ceil(rows.length / limit),
+  };
+}
+
 export function createReviewsLoaders(database: Database = defaultDb) {
   return {
     async listApprovedReviews(targetType: ReviewTargetType, targetSlug: string) {
@@ -95,6 +105,76 @@ export function createReviewsLoaders(database: Database = defaultDb) {
         ...postVotes.map((vote) => ({ ...vote, kind: 'post' as const })),
         ...serviceVotes.map((vote) => ({ ...vote, kind: 'service' as const })),
       ];
+    },
+
+    /**
+     * Liste d'administration des avis en attente. Les deux cibles (article et
+     * prestation) sont réunies puis triées et paginées par le domaine.
+     */
+    async listAdminPendingReviews(options: { page?: number; limit?: number; search?: string } = {}) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const postRows = await database
+        .select({
+          id: postReviews.id,
+          targetId: postReviews.postId,
+          rating: postReviews.rating,
+          body: postReviews.body,
+          state: postReviews.moderationState,
+          createdAt: postReviews.createdAt,
+        })
+        .from(postReviews)
+        .where(eq(postReviews.moderationState, 'pending'));
+      const serviceRows = await database
+        .select({
+          id: serviceReviews.id,
+          targetId: serviceReviews.serviceId,
+          rating: serviceReviews.rating,
+          body: serviceReviews.body,
+          state: serviceReviews.moderationState,
+          createdAt: serviceReviews.createdAt,
+        })
+        .from(serviceReviews)
+        .where(eq(serviceReviews.moderationState, 'pending'));
+      const query = options.search?.trim().toLowerCase() ?? '';
+      const rows = [
+        ...postRows.map((row) => ({ ...row, kind: 'post' as const })),
+        ...serviceRows.map((row) => ({ ...row, kind: 'service' as const })),
+      ]
+        .filter((row) => !query || row.body?.toLowerCase().includes(query) || row.kind.includes(query))
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return paginateRows(rows, page, limit);
+    },
+
+    /** Liste d'administration des votes utiles, avec le même contrat de page. */
+    async listAdminHelpfulVotes(options: { page?: number; limit?: number; search?: string } = {}) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const postVotes = await database
+        .select({
+          reviewId: postReviewHelpfulVotes.reviewId,
+          userId: postReviewHelpfulVotes.userId,
+          userName: user.name,
+        })
+        .from(postReviewHelpfulVotes)
+        .innerJoin(user, eq(postReviewHelpfulVotes.userId, user.id));
+      const serviceVotes = await database
+        .select({
+          reviewId: serviceReviewHelpfulVotes.reviewId,
+          userId: serviceReviewHelpfulVotes.userId,
+          userName: user.name,
+        })
+        .from(serviceReviewHelpfulVotes)
+        .innerJoin(user, eq(serviceReviewHelpfulVotes.userId, user.id));
+      const query = options.search?.trim().toLowerCase() ?? '';
+      const rows = [
+        ...postVotes.map((vote) => ({ ...vote, kind: 'post' as const })),
+        ...serviceVotes.map((vote) => ({ ...vote, kind: 'service' as const })),
+      ].filter((vote) => !query
+        || vote.userName?.toLowerCase().includes(query)
+        || vote.reviewId.includes(query)
+        || vote.kind.includes(query));
+      return paginateRows(rows, page, limit);
     },
 
     async recomputeAggregate(targetType: ReviewTargetType, targetId: string) {

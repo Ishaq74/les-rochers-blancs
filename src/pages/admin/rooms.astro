@@ -1,39 +1,76 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t, LOCALES } from '@/lib/i18n';
 import { AdminGalleryPanel } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { contentLoaders } from '@/modules/content/loaders';
-import { HotelAdminRoomList, HotelAdminExtraList } from '@/modules/hotel/components/admin';
+import { hotelLoaders } from '@/modules/hotel/loaders';
 
-const [roomGallery, rooms] = await Promise.all([
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const sort = Astro.url.searchParams.get('sort') ?? 'name:asc';
+const [roomGallery, rooms, roomResult, extraResult] = await Promise.all([
   galleryLoaders.listAdminGallery('rooms'),
   contentLoaders.listRooms(),
+  hotelLoaders.listAdminRooms({ page, search, sort, limit: 20 }),
+  hotelLoaders.listAdminRoomExtras({ page, search, limit: 20 }),
 ]);
 export const prerender = false;
 const lang = 'fr';
+
+const roomColumns = [
+  { key: 'name', label: t('rooms.table.name', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'type', label: t('rooms.table.type', lang) },
+  { key: 'capacity', label: t('rooms.table.capacity', lang) },
+  { key: 'pricePerNight', label: t('rooms.table.pricePerNight', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const roomRows: Record<string, string>[] = roomResult.items.map((row) => ({
+  id: row.id,
+  name: row.translations.find((item) => item.locale === lang)?.name || '—',
+  slug: row.slug,
+  type: row.roomType,
+  capacity: String(row.capacity),
+  pricePerNight: `${row.pricePerNight} €`,
+  status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const roomFilters = [{
+  param: 'sort',
+  label: t('common.sortBy', lang),
+  options: [
+    { value: 'name:asc', label: t('common.sortNameAsc', lang) },
+    { value: 'name:desc', label: t('common.sortNameDesc', lang) },
+    { value: 'pricePerNight:asc', label: t('rooms.sort.pricePerNightAsc', lang) },
+    { value: 'pricePerNight:desc', label: t('rooms.sort.pricePerNightDesc', lang) },
+  ],
+}];
+const extraColumns = [
+  { key: 'label', label: t('common.label', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'price', label: t('common.price', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const extraRows: Record<string, string>[] = extraResult.items.map((row) => ({
+  id: row.id,
+  label: row.translations.find((item) => item.locale === lang)?.label || '—',
+  slug: row.slug,
+  price: row.price || '—',
+  status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  active: t('common.active', lang),
-  inactive: t('common.inactive', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
   roomNewTitle: t('rooms.newTitle', lang),
   roomEditTitle: t('rooms.editTitle', lang),
   roomConfirmDelete: t('rooms.confirmDelete', lang),
   extraNewTitle: t('rooms.extras.newTitle', lang),
   extraEditTitle: t('rooms.extras.editTitle', lang),
   extraConfirmDelete: t('rooms.extras.confirmDelete', lang),
-  name: t('rooms.table.name', lang),
-  slug: t('common.slug', lang),
-  type: t('rooms.table.type', lang),
-  capacity: t('rooms.table.capacity', lang),
-  pricePerNight: t('rooms.table.pricePerNight', lang),
-  status: t('common.status', lang),
-  actions: t('common.actions', lang),
-  noItems: t('rooms.noItems', lang),
-  label: t('common.label', lang),
-  price: t('common.price', lang),
-  noResults: t('common.noResults', lang),
 };
 ---
 
@@ -47,28 +84,37 @@ const i18n = {
       <button id="btn-add-room" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('rooms.new', lang)}</button>
     </div>
 
-    <!-- Search + Sort rooms -->
-    <div class="flex flex-col sm:flex-row gap-3">
-      <div class="relative flex-1">
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="room-search" type="search" placeholder={t('common.searchPlaceholder', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground" />
-      </div>
-      <select id="room-sort" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
-        <option value="name:asc">{t('common.sortNameAsc', lang)}</option>
-        <option value="name:desc">{t('common.sortNameDesc', lang)}</option>
-        <option value="pricePerNight:asc">Prix/nuit ↑</option>
-        <option value="pricePerNight:desc">Prix/nuit ↓</option>
-      </select>
-    </div>
-
-    <HotelAdminRoomList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={roomColumns}
+      rows={roomRows}
+      page={roomResult.page}
+      totalPages={roomResult.totalPages}
+      rowCount={roomResult.total}
+      basePath="/admin/rooms"
+      search={search}
+      filters={roomFilters}
+      activeFilters={{ sort }}
+      rowActions={rowActions}
+    />
 
     <!-- Room Extras -->
     <div class="flex items-center justify-between">
       <h2 class="text-xl font-semibold">{t('rooms.extras.title', lang)}</h2>
       <button id="btn-add-extra" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('rooms.extras.new', lang)}</button>
     </div>
-    <HotelAdminExtraList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={extraColumns}
+      rows={extraRows}
+      page={extraResult.page}
+      totalPages={extraResult.totalPages}
+      rowCount={extraResult.total}
+      basePath="/admin/rooms"
+      search={search}
+      activeFilters={{ sort }}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Room Dialog -->
@@ -196,7 +242,7 @@ const i18n = {
     <AdminGalleryPanel sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
   </div>
 
-  <script is:inline define:vars={{ locales: LOCALES, i18n }}>
+  <script is:inline define:vars={{ locales: LOCALES, i18n, rooms: roomResult.items, extras: extraResult.items }}>
     const API = (action, body) => fetch(`/_actions/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
     // Tab switching helper
@@ -230,44 +276,11 @@ const i18n = {
     });
 
     // === ROOMS ===
-    let rooms = [], filteredRooms = [];
-    async function loadRooms() {
-      const res = await API('listRooms', {});
-      rooms = res.data ?? res ?? [];
-      applyRoomFilters();
-    }
-    function applyRoomFilters() {
-      const q = document.getElementById('room-search')?.value.trim().toLowerCase() || '';
-      let arr = rooms.slice();
-      if (q) arr = arr.filter(r => {
-        const frName = r.translations?.find(t => t.locale === 'fr')?.name?.toLowerCase() || '';
-        return frName.includes(q) || r.slug?.toLowerCase().includes(q) || r.roomType?.toLowerCase().includes(q);
-      });
-      const sortVal = document.getElementById('room-sort')?.value || 'name:asc';
-      const [sk, sd] = sortVal.split(':');
-      if (sk === 'name') {
-        arr.sort((a, b) => {
-          const va = (a.translations?.find(t => t.locale === 'fr')?.name || '').toLowerCase();
-          const vb = (b.translations?.find(t => t.locale === 'fr')?.name || '').toLowerCase();
-          return sd === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-        });
-      } else {
-        arr.sort((a, b) => {
-          const va = parseFloat(a[sk]) || 0;
-          const vb = parseFloat(b[sk]) || 0;
-          return sd === 'asc' ? va - vb : vb - va;
-        });
-      }
-      filteredRooms = arr;
-      window.renderHotelAdminRooms(filteredRooms);
-    }
-    AdminKit.initSearch(document.getElementById('room-search'), () => applyRoomFilters(), 250);
-    AdminKit.initSort(document.getElementById('room-sort'), () => applyRoomFilters());
     window.editRoom = function(id) {
       const r = rooms.find(x => x.id === id);
       if (!r) return;
       const f = document.getElementById('room-form');
-      f.id_field?.value; f.querySelector('[name=id]').value = r.id;
+      f.querySelector('[name=id]').value = r.id;
       f.slug.value = r.slug;
       f.roomType.value = r.roomType;
       f.capacity.value = r.capacity;
@@ -313,23 +326,16 @@ const i18n = {
         translations,
       });
       closeDialog('room-dialog');
-      loadRooms();
+      window.location.reload();
     });
 
     window.delRoom = async function(id) {
       if (!confirm(i18n.roomConfirmDelete)) return;
       await API('deleteRoom', { id });
-      loadRooms();
+      window.location.reload();
     };
 
     // === EXTRAS ===
-    let extras = [];
-    async function loadExtras() {
-      const res = await API('listRoomExtras', {});
-      extras = res.data ?? res ?? [];
-      window.renderHotelAdminExtras(extras);
-    }
-
     window.editExtra = function(id) {
       const r = extras.find(x => x.id === id);
       if (!r) return;
@@ -371,16 +377,24 @@ const i18n = {
         translations,
       });
       closeDialog('extra-dialog');
-      loadExtras();
+      window.location.reload();
     });
 
     window.delExtra = async function(id) {
       if (!confirm(i18n.extraConfirmDelete)) return;
       await API('deleteRoomExtra', { id });
-      loadExtras();
+      window.location.reload();
     };
 
-    loadRooms();
-    loadExtras();
+    window.addEventListener('admin-table-action', (event) => {
+      const { kind, id } = event.detail;
+      if (kind === 'edit') {
+        if (rooms.some((item) => item.id === id)) window.editRoom(id);
+        else window.editExtra(id);
+        return;
+      }
+      if (rooms.some((item) => item.id === id)) window.delRoom(id);
+      else window.delExtra(id);
+    });
   </script>
 </AdminLayout>

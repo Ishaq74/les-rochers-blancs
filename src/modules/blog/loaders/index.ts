@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
-import { escapeLikePattern, pickTranslation } from '@/core/localized-read';
+import { escapeLikePattern, paginate, pickTranslation } from '@/core/localized-read';
 import { readPublic } from '@/core/public-read';
 import {
   blogCategories,
@@ -207,12 +207,133 @@ export function createBlogLoaders(database: Database = defaultDb) {
       }));
     },
 
+    /**
+     * Liste d'administration des articles : recherche, publication et
+     * catégorie portées par l'URL ; pagination et total appartiennent au domaine.
+     */
+    async listAdminPosts(options: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      publishedOnly?: boolean;
+      categoryId?: string;
+    } = {}) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const { offset } = paginate(page, limit);
+      const query = escapeLikePattern(options.search?.trim() ?? '');
+      const conditions: SQL[] = [];
+
+      if (typeof options.publishedOnly === 'boolean') {
+        conditions.push(eq(blogPosts.isPublished, options.publishedOnly));
+      }
+
+      if (options.categoryId) {
+        const links = await database
+          .select({ postId: blogPostCategories.postId })
+          .from(blogPostCategories)
+          .where(eq(blogPostCategories.categoryId, options.categoryId));
+        conditions.push(inArray(blogPosts.id, links.map((link) => link.postId)));
+      }
+
+      if (query) {
+        const matches = await database
+          .select({ postId: blogPostTranslations.postId })
+          .from(blogPostTranslations)
+          .where(ilike(blogPostTranslations.title, `%${query}%`));
+        const searchCondition = or(
+          ilike(blogPosts.slug, `%${query}%`),
+          inArray(blogPosts.id, matches.map((row) => row.postId)),
+        );
+        if (searchCondition) conditions.push(searchCondition);
+      }
+
+      const condition = conditions.length > 0 ? and(...conditions) : undefined;
+      const rows = await database
+        .select()
+        .from(blogPosts)
+        .where(condition)
+        .orderBy(desc(blogPosts.publishedAt))
+        .limit(limit)
+        .offset(offset);
+      const [total] = await database.select({ value: count() }).from(blogPosts).where(condition);
+      const translations = await database.select().from(blogPostTranslations);
+
+      return {
+        items: rows.map((row) => {
+          const rowTranslations = translations.filter((item) => item.postId === row.id);
+          return {
+            ...row,
+            title: pickTranslation(rowTranslations, 'fr')?.title ?? '',
+            translations: rowTranslations,
+          };
+        }),
+        total: total?.value ?? 0,
+        page,
+        totalPages: Math.ceil((total?.value ?? 0) / limit),
+      };
+    },
+
     async pendingCommentCount() {
       const [row] = await database
         .select({ value: count() })
         .from(comments)
         .where(eq(comments.moderationState, 'pending'));
       return row.value;
+    },
+
+    /**
+     * Liste d'administration des commentaires : statut, recherche et page
+     * proviennent de l'URL, le tri et le total appartiennent au domaine.
+     */
+    async listAdminComments(options: {
+      page?: number;
+      search?: string;
+      status?: string;
+      limit?: number;
+    } = {}) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const { offset } = paginate(page, limit);
+      const query = escapeLikePattern(options.search?.trim() ?? '');
+      const isStatus = (value: string): value is 'pending' | 'approved' | 'rejected' =>
+        value === 'pending' || value === 'approved' || value === 'rejected';
+      const conditions = [
+        options.status && isStatus(options.status)
+          ? eq(comments.moderationState, options.status)
+          : undefined,
+        query ? or(
+          ilike(comments.authorName, `%${query}%`),
+          ilike(comments.authorEmail, `%${query}%`),
+          ilike(comments.content, `%${query}%`),
+        ) : undefined,
+      ].filter((condition): condition is NonNullable<typeof condition> => Boolean(condition));
+      const condition = conditions.length > 0 ? and(...conditions) : undefined;
+
+      const items = await database
+        .select({
+          id: comments.id,
+          postId: comments.postId,
+          authorName: comments.authorName,
+          authorEmail: comments.authorEmail,
+          content: comments.content,
+          moderationState: comments.moderationState,
+          createdAt: comments.createdAt,
+          postSlug: blogPosts.slug,
+        })
+        .from(comments)
+        .leftJoin(blogPosts, eq(comments.postId, blogPosts.id))
+        .where(condition)
+        .orderBy(desc(comments.createdAt))
+        .limit(limit)
+        .offset(offset);
+      const [total] = await database.select({ value: count() }).from(comments).where(condition);
+      return {
+        items,
+        total: total.value,
+        page,
+        totalPages: Math.ceil(total.value / limit),
+      };
     },
 
     async getViewerReaction(postId: string, userId: string | undefined) {

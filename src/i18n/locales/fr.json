@@ -54,6 +54,11 @@
     "noItems": "Aucune période",
     "countSuffix": "période(s)",
     "entryCountSuffix": "entrée(s)",
+    "sort": {
+      "yearDesc": "Année ↓",
+      "yearAsc": "Année ↑",
+      "seasonAsc": "Saison A→Z"
+    },
     "form": {
       "season": "Saison *",
       "year": "Année *",
@@ -391,6 +396,10 @@
     "confirmDelete": "Supprimer cette chambre ?",
     "noItems": "Aucune chambre",
     "countSuffix": "chambre(s)",
+    "sort": {
+      "pricePerNightAsc": "Prix/nuit ↑",
+      "pricePerNightDesc": "Prix/nuit ↓"
+    },
     "extras": {
       "title": "Extras (petit-déjeuner, pension…)",
       "new": "Ajouter un extra",
@@ -885,6 +894,7 @@
     "countSuffix": "fichier(s)",
     "gridCountSuffix": "média(s)",
     "sizeUnit": "Ko",
+    "size": "Taille",
     "uploading": "Upload en cours...",
     "siteAssets": "Assets du site (lecture seule)",
     "uploadHint": "Max 10 Mo. JPEG, PNG, WebP, GIF, SVG, PDF.",
@@ -1193,6 +1203,9 @@
     "confirmDelete": "Supprimer ce partenaire ?",
     "noItems": "Aucun partenaire",
     "countSuffix": "partenaire(s)",
+    "sort": {
+      "orderAsc": "Ordre ↑"
+    },
     "form": {
       "name": "Nom *",
       "url": "URL du site",
@@ -1374,6 +1387,14 @@
     "average": "Note moyenne",
     "helpful": "Utile",
     "noReviews": "Aucun avis pour le moment.",
+    "table": {
+      "rating": "Note",
+      "review": "Avis",
+      "target": "Cible",
+      "date": "Date",
+      "user": "Utilisateur",
+      "reviewId": "Identifiant de l'avis"
+    },
     "form": {
       "title": "Laisser un avis",
       "rating": "Note",

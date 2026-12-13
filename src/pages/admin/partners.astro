@@ -1,32 +1,64 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t } from '@/lib/i18n';
-import { HotelAdminPartnerList } from '@/modules/hotel/components/admin';
+import { hotelLoaders } from '@/modules/hotel/loaders';
+import { DEFAULT_PARTNER_LOGOS } from '@/lib/default-media';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const sort = Astro.url.searchParams.get('sort') ?? 'name:asc';
+const result = await hotelLoaders.listAdminPartners({ page, search, sort, limit: 20 });
+
+function imageUrl(value = '') {
+  const url = String(value || '').trim();
+  return url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://') ? url : '';
+}
+function websiteUrl(value = '') {
+  const url = String(value || '').trim();
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(url)) return `https://${url}`;
+  return '';
+}
+function logoFor(row: { logoUrl?: string | null; slug: string; name: string }) {
+  return imageUrl(row.logoUrl ?? '') || DEFAULT_PARTNER_LOGOS[row.slug] || '';
+}
+
+const columns = [
+  { key: 'logo', label: t('partners.table.logo', lang) },
+  { key: 'name', label: t('partners.table.name', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'url', label: t('partners.table.url', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const rows: Record<string, string>[] = result.items.map((row) => ({
+  id: row.id,
+  logo: logoFor(row) || '—',
+  name: row.name,
+  slug: row.slug,
+  url: websiteUrl(row.websiteUrl ?? '') || '—',
+  status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const filters = [{
+  param: 'sort',
+  label: t('common.sortBy', lang),
+  options: [
+    { value: 'name:asc', label: t('common.sortNameAsc', lang) },
+    { value: 'name:desc', label: t('common.sortNameDesc', lang) },
+    { value: 'sortOrder:asc', label: t('partners.sort.orderAsc', lang) },
+  ],
+}];
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  title: t('partners.title', lang),
-  subtitle: t('partners.adminSubtitle', lang),
-  new: t('partners.new', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  active: t('common.active', lang),
-  inactive: t('common.inactive', lang),
   newTitle: t('partners.newTitle', lang),
   editTitle: t('partners.editTitle', lang),
   confirmDelete: t('partners.confirmDelete', lang),
-  noItems: t('partners.noItems', lang),
-  logo: t('partners.table.logo', lang),
-  url: t('partners.table.url', lang),
-  name: t('common.name', lang),
-  slug: t('common.slug', lang),
-  status: t('common.status', lang),
-  actions: t('common.actions', lang),
-  results: t('common.results', lang),
-  formName: t('partners.form.name', lang),
-  formUrl: t('partners.form.url', lang),
-  formLogoUrl: t('partners.form.logoUrl', lang),
-  formSortOrder: t('partners.form.sortOrder', lang),
 };
 ---
 
@@ -40,21 +72,19 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('partners.new', lang)}</button>
     </div>
 
-    <!-- Search + Sort -->
-    <div class="flex flex-col sm:flex-row gap-3">
-      <div class="relative flex-1">
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="search-input" type="search" placeholder={t('common.searchPlaceholder', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground" />
-      </div>
-      <select id="sort-select" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
-        <option value="name:asc">{t('common.sortNameAsc', lang)}</option>
-        <option value="name:desc">{t('common.sortNameDesc', lang)}</option>
-        <option value="sortOrder:asc">{t('common.sortBy', lang)} — Ordre ↑</option>
-      </select>
-    </div>
-    <p id="count-label" class="text-sm text-muted-foreground"></p>
-
-    <HotelAdminPartnerList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/partners"
+      search={search}
+      filters={filters}
+      activeFilters={{ sort }}
+      rowActions={rowActions}
+    />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -104,7 +134,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, partners: result.items }}>
     const API = (a, b) => fetch(`/_actions/${a}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b) }).then(r=>r.json());
     function openD() { document.getElementById('edit-dialog')?.classList.remove('hidden'); }
     function closeD() { document.getElementById('edit-dialog')?.classList.add('hidden'); }
@@ -154,40 +184,24 @@ const i18n = {
     }
     document.querySelectorAll('[data-close-media]').forEach(el => el.addEventListener('click', () => document.getElementById('media-dialog')?.classList.add('hidden')));
 
-    let data = [], filtered = [];
-    async function load() { const r = await API('listPartners', {}); data = r.data ?? r ?? []; applyFilters(); }
-
-    function applyFilters() {
-      const q = document.getElementById('search-input')?.value.trim().toLowerCase() || '';
-      let arr = data.slice();
-      if (q) arr = arr.filter(p => p.name?.toLowerCase().includes(q) || p.slug?.toLowerCase().includes(q));
-      const sortVal = document.getElementById('sort-select')?.value || 'name:asc';
-      const [sk, sd] = sortVal.split(':');
-      arr.sort((a, b) => {
-        const va = (a[sk] ?? '').toString().toLowerCase();
-        const vb = (b[sk] ?? '').toString().toLowerCase();
-        return sd === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
-      });
-      filtered = arr;
-      window.renderHotelAdminPartners(filtered);
-    }
-    AdminKit.initSearch(document.getElementById('search-input'), () => applyFilters(), 250);
-    AdminKit.initSort(document.getElementById('sort-select'), () => applyFilters());
-
     document.getElementById('btn-add')?.addEventListener('click', () => { document.getElementById('edit-form').reset(); document.getElementById('edit-form').querySelector('[name=id]').value=''; document.getElementById('dialog-title').textContent=i18n.newTitle; openD(); });
     window.edit = function(id) {
-      const r = data.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');
+      const r = partners.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id; f.name.value=r.name; f.slug.value=r.slug;
       f.websiteUrl.value=r.websiteUrl||''; f.logoUrl.value=r.logoUrl||''; f.sortOrder.value=r.sortOrder||0;
       f.querySelector('[name=isActive]').checked=r.isActive;
       document.getElementById('dialog-title').textContent=i18n.editTitle; openD();
     };
+    window.addEventListener('admin-table-action', (event) => {
+      const id = event.detail.id;
+      if (event.detail.kind === 'edit') { window.edit(id); return; }
+      window.del(id);
+    });
     document.getElementById('edit-form')?.addEventListener('submit', async e => {
       e.preventDefault(); const f=e.target; const id=f.querySelector('[name=id]').value||undefined;
       await API('savePartner', { id, name:f.name.value, slug:f.slug.value, websiteUrl:f.websiteUrl.value||undefined, logoUrl:f.logoUrl.value||undefined, isActive:f.querySelector('[name=isActive]').checked, sortOrder:parseInt(f.sortOrder.value)||0 });
-      closeD(); load();
+      closeD(); window.location.reload();
     });
-    window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deletePartner',{id}); load(); };
-    load();
+    window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deletePartner',{id}); window.location.reload(); };
   </script>
 </AdminLayout>

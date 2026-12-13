@@ -1,50 +1,82 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t, LOCALES } from '@/lib/i18n';
-import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
 import { Input } from '@/components/starwind/input';
-import { BlogAdminPostList, BlogAdminViewToggle } from '@/modules/blog/components/admin';
-import { PRESENTATIONS, bindViewChangeScript } from '@/core/presentation';
+import { blogLoaders } from '@/modules/blog/loaders';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const rawPublished = Astro.url.searchParams.get('published') ?? '';
+const published = rawPublished === 'true' || rawPublished === 'false' ? rawPublished : '';
+const category = Astro.url.searchParams.get('category') ?? '';
+const result = await blogLoaders.listAdminPosts({
+  page,
+  search,
+  publishedOnly: published === '' ? undefined : published === 'true',
+  categoryId: category,
+  limit: 20,
+});
+const categories = await blogLoaders.listAdminCategories();
+
+const columns = [
+  { key: 'title', label: `${t('blog.table.title', lang)} (FR)` },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'status', label: t('common.status', lang) },
+  { key: 'views', label: t('blog.table.views', lang) },
+  { key: 'date', label: t('blog.table.date', lang) },
+];
+const rows = result.items.map((post) => ({
+  id: post.id,
+  title: post.title || t('blog.untitled', lang),
+  slug: post.slug,
+  status: post.isPublished ? t('blog.publishedLabel', lang) : t('blog.draft', lang),
+  views: String(post.viewsCount ?? 0),
+  date: post.publishedAt ? new Date(post.publishedAt).toLocaleDateString('fr-FR') : '—',
+}));
+const filters = [
+  {
+    param: 'published',
+    label: t('common.status', lang),
+    options: [
+      { value: '', label: t('blog.filterAll', lang) },
+      { value: 'true', label: t('blog.filterPublished', lang) },
+      { value: 'false', label: t('blog.filterDraft', lang) },
+    ],
+  },
+  {
+    param: 'category',
+    label: t('blog.table.categories', lang),
+    options: [
+      { value: '', label: t('blog.filterAll', lang) },
+      ...categories
+        .filter((item) => item.isActive)
+        .map((item) => ({
+          value: item.id,
+          label: item.translations?.find((tr) => tr.locale === 'fr')?.name || item.slug,
+        })),
+    ],
+  },
+];
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  all: t('blog.filterAll', lang),
-  actions: t('common.actions', lang),
-  publishedFilter: t('blog.filterPublished', lang),
-  draftFilter: t('blog.filterDraft', lang),
-  titleFr: `${t('blog.table.title', lang)} (FR)`,
-  slug: t('common.slug', lang),
-  status: t('common.status', lang),
-  views: t('blog.table.views', lang),
-  date: t('blog.table.date', lang),
-  author: t('blog.table.author', lang),
   categories: t('blog.table.categories', lang),
   publishedAtLabel: t('blog.form.publishedAt', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
-  countSuffix: t('blog.countSuffix', lang),
-  untitled: t('blog.untitled', lang),
-  published: t('blog.publishedLabel', lang),
-  draft: t('blog.draft', lang),
   newTitle: t('blog.newTitle', lang),
   editTitle: t('blog.editTitle', lang),
   confirmDelete: t('blog.confirmDelete', lang),
-  imageUrl: t('blog.form.imageUrl', lang),
-  selectImage: t('blog.selectImage', lang),
-  markdownBold: t('blog.markdown.bold', lang),
-  markdownItalic: t('blog.markdown.italic', lang),
-  markdownLink: t('blog.markdown.link', lang),
-  markdownImage: t('blog.markdown.image', lang),
   seoPreview: t('blog.seo.previewTitle', lang),
   seoTitleHint: t('blog.seo.titleHint', lang),
   seoDescriptionHint: t('blog.seo.descriptionHint', lang),
   seoMissingTitle: t('blog.seo.missingTitle', lang),
   seoMissingDescription: t('blog.seo.missingDescription', lang),
-  noItems: t('blog.noItems', lang),
-  close: t('common.close', lang),
 };
 ---
 
@@ -58,25 +90,19 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">+ {t('blog.new', lang)}</button>
     </div>
 
-    <div class="flex gap-2" id="pub-filters">
-      <button data-pub="" class="rounded-full px-3 py-1 text-xs font-medium border border-input bg-primary text-primary-foreground">{t('blog.filterAll', lang)}</button>
-      <button data-pub="true" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('blog.filterPublished', lang)}</button>
-      <button data-pub="false" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('blog.filterDraft', lang)}</button>
-    </div>
-
-    <BlogAdminViewToggle lang={lang} />
-
-    <div class="flex flex-col sm:flex-row gap-3">
-      <div class="relative flex-1">
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="blog-search" type="search" placeholder={t('common.searchPlaceholder', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground" />
-      </div>
-      <NativeSelect id="category-filter" aria-label={i18n.categories}>
-        <NativeSelectOption value="">{i18n.categories}</NativeSelectOption>
-      </NativeSelect>
-    </div>
-
-    <BlogAdminPostList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/blog"
+      search={search}
+      filters={filters}
+      activeFilters={{ published, category }}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Blog Post Dialog -->
@@ -187,8 +213,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline set:html={bindViewChangeScript} />
-  <script is:inline define:vars={{ locales, i18n, viewKey: PRESENTATIONS['admin-blog'].storageKey, initialView: PRESENTATIONS['admin-blog'].fallback }}>
+  <script is:inline define:vars={{ locales, i18n, posts: result.items }}>
     const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')}function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
@@ -247,23 +272,13 @@ const i18n = {
 
     initSeoPreviews();
 
-    let currentPage=1,publishedOnly=null,searchTerm='';
-    AdminKit.initSearch(document.getElementById('blog-search'), (v) => { searchTerm = v; currentPage = 1; load(); }, 350);
-    document.getElementById('blog-search')?.addEventListener('search', () => { searchTerm = ''; currentPage = 1; load(); });
-    let result={items:[],total:0,totalPages:0};
-    let blogCategories=[],categoryId='';
-
     async function loadCategories(){
       const r=await API('listBlogCategories',{});
-      blogCategories=(r.data??r).filter(c=>c.isActive);
-      const select=document.getElementById('category-filter');
-      select.querySelectorAll('option[value]').forEach(o=>{if(o.value)o.remove()});
+      const blogCategories=(r.data??r).filter(c=>c.isActive);
       const container=document.getElementById('post-categories');
       container.innerHTML='';
       blogCategories.forEach(category=>{
         const fr=category.translations?.find(t=>t.locale==='fr');
-        const option=document.createElement('option');
-        option.value=category.id;option.textContent=fr?.name||category.slug;select.appendChild(option);
         const label=document.createElement('label');label.className='flex items-center gap-1 text-xs';
         const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='category';checkbox.value=category.id;checkbox.className='rounded border-input';
         label.appendChild(checkbox);label.appendChild(document.createTextNode(fr?.name||category.slug));container.appendChild(label);
@@ -346,30 +361,6 @@ const i18n = {
       });
     }
 
-    document.querySelectorAll('#pub-filters button').forEach(btn=>{
-      btn.addEventListener('click',()=>{
-        document.querySelectorAll('#pub-filters button').forEach(b=>{b.classList.remove('bg-primary','text-primary-foreground');b.classList.add('hover:bg-muted')});
-        btn.classList.add('bg-primary','text-primary-foreground');btn.classList.remove('hover:bg-muted');
-        publishedOnly=btn.dataset.pub===''?null:btn.dataset.pub==='true';currentPage=1;load();
-      });
-    });
-
-    async function load(){
-      const p={page:currentPage,limit:20};
-      if(publishedOnly!==null)p.publishedOnly=publishedOnly;
-      if(searchTerm)p.search=searchTerm;
-      if(categoryId)p.categoryId=categoryId;
-      const r=await API('listBlogPosts',p);result=r.data??r;render();
-    }
-    document.getElementById('category-filter')?.addEventListener('change',e=>{categoryId=e.target.value;currentPage=1;load()});
-    // The shared toggle publishes the stored preference; bindViewChange owns
-    // the current view, so this page never reads storage or tracks it.
-    const render = window.bindViewChange(viewKey, initialView, view => {
-      window.renderBlogAdminItems(result.items||[],view);
-      window.renderBlogAdminPagination(result,currentPage);
-    });
-    window.goPage=p=>{currentPage=p;load()};
-
     document.getElementById('btn-add')?.addEventListener('click',()=>{
       const f=document.getElementById('edit-form');f.reset();f.querySelector('[name=id]').value='';
       document.getElementById('dialog-title').textContent=i18n.newTitle;openD();
@@ -413,7 +404,7 @@ const i18n = {
     });
 
     window.edit=function(id){
-      const r=(result.items||[]).find(x=>x.id===id);if(!r)return;
+      const r=posts.find(x=>x.id===id);if(!r)return;
       const f=document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id;f.slug.value=r.slug;
       f.imageUrl.value=r.imageUrl||'';f.querySelector('[name=isPublished]').checked=r.isPublished;
@@ -434,11 +425,17 @@ const i18n = {
       const id=f.querySelector('[name=id]').value||undefined;
       const translations=locales.map(l=>({locale:l,title:f.querySelector(`[name=title_${l}]`)?.value||'',excerpt:f.querySelector(`[name=excerpt_${l}]`)?.value||'',content:f.querySelector(`[name=content_${l}]`)?.value||'',metaTitle:f.querySelector(`[name=metaTitle_${l}]`)?.value||'',metaDescription:f.querySelector(`[name=metaDescription_${l}]`)?.value||''})).filter(t=>t.title);
       await API('saveBlogPost',{id,slug:f.slug.value,imageUrl:f.imageUrl.value||undefined,isPublished:f.querySelector('[name=isPublished]').checked,translations});
-      closeD();load();
+      closeD();window.location.reload();
     });
 
-    window.del=async id=>{if(!confirm(i18n.confirmDelete))return;await API('deleteBlogPost',{id});load()};
+    window.del=async id=>{if(!confirm(i18n.confirmDelete))return;await API('deleteBlogPost',{id});window.location.reload()};
+
+    window.addEventListener('admin-table-action', event => {
+      const { kind, id } = event.detail;
+      if (kind === 'edit') window.edit(id);
+      else if (kind === 'delete') window.del(id);
+    });
+
     await loadCategories();
-    load();
   </script>
 </AdminLayout>

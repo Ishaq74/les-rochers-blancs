@@ -1,13 +1,66 @@
 ---
 export const prerender = false;
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t } from '../../lib/i18n';
-import { MediaAdminMediaList } from '@/modules/media/components/admin';
+import { mediaLoaders } from '@/modules/media/loaders';
 
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const folder = Astro.url.searchParams.get('folder') ?? '';
+const sort = Astro.url.searchParams.get('sort') ?? 'createdAt_desc';
+const result = await mediaLoaders.listAdminMedia({ page, search, folder, sort, limit: 30 });
+
+const columns = [
+  { key: 'filename', label: t('media.filename', lang) },
+  { key: 'folder', label: t('media.folder', lang) },
+  { key: 'size', label: t('media.size', lang) },
+  { key: 'createdAt', label: t('common.date', lang) },
+];
+const rows: Record<string, string>[] = result.items.map((item) => ({
+  id: item.id,
+  filename: item.originalFilename,
+  folder: item.folder || '—',
+  size: `${(item.fileSize / 1024).toFixed(0)} ${t('media.sizeUnit', lang)}`,
+  createdAt: new Date(item.createdAt).toLocaleDateString(lang),
+}));
+const filters = [
+  {
+    param: 'folder',
+    label: t('media.folder', lang),
+    options: [
+      { value: '', label: t('media.allFolders', lang) },
+      { value: 'general', label: t('media.filter.general', lang) },
+      { value: 'rooms', label: t('media.filter.rooms', lang) },
+      { value: 'restaurant', label: t('media.filter.restaurant', lang) },
+      { value: 'blog', label: t('media.filter.blog', lang) },
+      { value: 'partners', label: t('media.filter.partners', lang) },
+    ],
+  },
+  {
+    param: 'sort',
+    label: t('common.sortBy', lang),
+    options: [
+      { value: 'createdAt_desc', label: t('media.newestFirst', lang) },
+      { value: 'createdAt_asc', label: t('media.oldestFirst', lang) },
+      { value: 'originalFilename_asc', label: t('media.nameAZ', lang) },
+      { value: 'originalFilename_desc', label: t('media.nameZA', lang) },
+      { value: 'fileSize_desc', label: t('media.largestFirst', lang) },
+      { value: 'fileSize_asc', label: t('media.smallestFirst', lang) },
+    ],
+  },
+];
+const rowActions = [
+  { kind: 'edit' as const, label: t('media.mediaDetails', lang) },
+  { kind: 'delete' as const, label: t('media.delete', lang) },
+];
+
 const i18n = {
-  mediaLibrary: t('media.title', lang),
+  title: t('media.title', lang),
   admin: 'Admin',
+  mediaLibrary: t('media.title', lang),
   mediaLibraryDescription: t('media.subtitle', lang),
   upload: t('media.upload', lang),
   uploadMedia: t('media.upload', lang),
@@ -84,29 +137,19 @@ const staticAssets = Object.entries(staticAssetsModules)
       </button>
     </div>
 
-    <!-- Filters and Search -->
-    <div class="flex flex-col sm:flex-row gap-4">
-      <div class="flex-1">
-        <input type="text" id="search-input" placeholder={i18n.searchMedia} class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-      </div>
-      <select id="folder-filter" class="rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-        <option value="">{i18n.allFolders}</option>
-        <option value="general">{i18n.general}</option>
-        <option value="rooms">{i18n.rooms}</option>
-        <option value="restaurant">{i18n.restaurant}</option>
-        <option value="blog">{i18n.blog}</option>
-      </select>
-      <select id="sort-select" class="rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-        <option value="createdAt_desc">{i18n.newestFirst}</option>
-        <option value="createdAt_asc">{i18n.oldestFirst}</option>
-        <option value="originalFilename_asc">{i18n.nameAZ}</option>
-        <option value="originalFilename_desc">{i18n.nameZA}</option>
-        <option value="fileSize_desc">{i18n.largestFirst}</option>
-        <option value="fileSize_asc">{i18n.smallestFirst}</option>
-      </select>
-    </div>
-
-    <MediaAdminMediaList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/media"
+      search={search}
+      filters={filters}
+      activeFilters={{ folder, sort }}
+      rowActions={rowActions}
+    />
 
     <!-- Static Assets Section -->
     <div class="border-t pt-6">
@@ -217,7 +260,7 @@ const staticAssets = Object.entries(staticAssetsModules)
   </div>
 </AdminLayout>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, mediaItems: result.items }}>
     async function API(action, body) {
       const response = await fetch(`/_actions/${action}`, {
         method: 'POST',
@@ -257,12 +300,12 @@ const staticAssets = Object.entries(staticAssetsModules)
       document.getElementById('detail-alt').value = altText;
       const preview = document.getElementById('detail-preview');
       const isImage = fileType?.startsWith('image/');
-      preview.innerHTML = isImage 
+      preview.innerHTML = isImage
         ? `<img src="${escapeHtml(fileUrl)}" alt="${escapeHtml(altText||filename)}" class="w-full h-full object-cover rounded" />`
         : `<div class="flex items-center justify-center h-full text-4xl">📄</div>`;
       document.getElementById('detail-dialog').classList.remove('hidden');
     };
-    
+
     function closeDetail() {
       document.getElementById('detail-dialog').classList.add('hidden');
       currentDetailId = '';
@@ -272,31 +315,17 @@ const staticAssets = Object.entries(staticAssetsModules)
     function closeU() { document.getElementById('upload-dialog')?.classList.add('hidden'); }
     document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeU));
 
-    let currentPage = 1, currentFolder = '', searchQuery = '', currentSort = 'createdAt_desc';
-    let result={items:[],total:0,totalPages:0};
+    window.addEventListener('admin-table-action', (event) => {
+      const item = mediaItems.find(entry => entry.id === event.detail.id);
+      if (!item) return;
+      if (event.detail.kind === 'edit') {
+        window.showDetail(item.id, item.originalFilename, item.fileUrl, item.altText || '', item.fileType);
+        return;
+      }
+      window.del(item.id);
+    });
 
-    // Event listeners
-    document.getElementById('folder-filter')?.addEventListener('change',e=>{
-      currentFolder=e.target.value;currentPage=1;load();
-    });
-    document.getElementById('sort-select')?.addEventListener('change',e=>{
-      currentSort=e.target.value;currentPage=1;load();
-    });
-    document.getElementById('search-input')?.addEventListener('input',debounce(e=>{
-      searchQuery=e.target.value.trim();currentPage=1;load();
-    }, 300));
     document.getElementById('btn-upload')?.addEventListener('click',()=>{document.getElementById('upload-form')?.reset();openU()});
-    document.getElementById('btn-upload-empty')?.addEventListener('click',()=>{document.getElementById('upload-form')?.reset();openU()});
-    document.getElementById('media-grid')?.addEventListener('click', (event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      const card = target.closest('[data-media-card]');
-      if (!card) return;
-      if (target.closest('button')) return;
-      const { id, filename, fileurl, alt, filetype } = card.dataset;
-      if (!id) return;
-      showDetail(id, filename || '', fileurl || '', alt || '', filetype || '');
-    });
     document.querySelectorAll('[data-copy-static]').forEach((el)=>{
       el.addEventListener('click',()=>{
         const url=el.getAttribute('data-copy-static');
@@ -306,32 +335,6 @@ const staticAssets = Object.entries(staticAssetsModules)
           .catch(()=>{});
       });
     });
-
-    function debounce(func, wait) {
-      let timeout;
-      return function executedFunction(...args) {
-        const later = () => {
-          clearTimeout(timeout);
-          func(...args);
-        };
-        clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-      };
-    }
-
-    async function load() {
-      const p = { page: currentPage, limit: 30, sort: currentSort };
-      if (currentFolder) p.folder = currentFolder;
-      if (searchQuery) p.search = searchQuery;
-
-      try {
-        result = await API('listMedia', p);
-        window.renderMediaAdminItems(result, currentPage);
-      } catch (err) {
-        showError(err instanceof Error ? err.message : 'Erreur lors du chargement des médias');
-      }
-    }
-    window.goPage=p=>{currentPage=p;load()};
 
     window.copyUrl=function(url){
       navigator.clipboard?.writeText(window.location.origin+url).then(()=>{
@@ -350,7 +353,7 @@ const staticAssets = Object.entries(staticAssetsModules)
         const r=await fetch('/_actions/uploadMedia',{method:'POST',body:formData});
         const data=await r.json();
         if(data.error){showToast(i18n.errorUpload+': '+data.error.message, 'error');return;}
-        closeU();load();
+        closeU();window.location.reload();
       }catch(err){showToast(i18n.errorUpload, 'error');}finally{btn.textContent=i18n.upload;btn.disabled=false;}
     });
 
@@ -358,14 +361,13 @@ const staticAssets = Object.entries(staticAssetsModules)
       if (!confirm(i18n.confirmDelete)) return;
       try {
         await API('deleteMedia', { id });
-        load();
+        window.location.reload();
       } catch (err) {
         showError(err instanceof Error ? err.message : i18n.errorDelete);
       }
     };
 
-    document.getElementById('detail-form')?.addEventListener('submit', async e => {
-      e.preventDefault();
+    async function saveDetail() {
       const altText = document.getElementById('detail-alt').value;
       const btn = document.getElementById('detail-save-btn');
       btn.disabled = true;
@@ -373,20 +375,25 @@ const staticAssets = Object.entries(staticAssetsModules)
         await API('updateMedia', { id: currentDetailId, altText: altText || null });
         showToast('Média mis à jour avec succès', 'success');
         closeDetail();
-        load();
+        window.location.reload();
       } catch (err) {
         showError(err instanceof Error ? err.message : 'Erreur lors de la mise à jour');
       } finally {
         btn.disabled = false;
       }
+    }
+    document.getElementById('detail-save-btn')?.addEventListener('click', saveDetail);
+    document.getElementById('detail-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      await saveDetail();
     });
 
     window.delDetail = async () => {
       if (!confirm(i18n.confirmDelete)) return;
       try {
         await API('deleteMedia', { id: currentDetailId });
-        load();
         closeDetail();
+        window.location.reload();
       } catch (err) {
         showError(err instanceof Error ? err.message : i18n.errorDelete);
       }
@@ -398,7 +405,4 @@ const staticAssets = Object.entries(staticAssetsModules)
         else closeU();
       });
     });
-
-    load();
   </script>
-</AdminLayout>

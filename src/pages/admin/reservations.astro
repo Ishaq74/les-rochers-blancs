@@ -1,33 +1,61 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
-import { ReservationList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const rawStatus = Astro.url.searchParams.get('status') ?? '';
+const statuses = ['pending', 'confirmed', 'cancelled', 'completed'] as const;
+const status = statuses.find((value) => value === rawStatus) ?? '';
+const result = await guestRecordsLoaders.listAdminReservations({ page, search, status, limit: 20 });
+
+const formatDate = (value: unknown) => {
+  if (!value) return '—';
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+const columns = [
+  { key: 'type', label: t('reservations.table.type', lang) },
+  { key: 'dates', label: t('reservations.table.dates', lang) },
+  { key: 'guests', label: t('reservations.table.guests', lang) },
+  { key: 'amount', label: t('reservations.table.amount', lang) },
+  { key: 'status', label: t('reservations.table.status', lang) },
+];
+const rows = result.items.map((r) => ({
+  id: r.id,
+  type: t(`reservations.type.${r.type}`, lang),
+  dates: formatDate(r.startDate) + (r.endDate ? ` → ${formatDate(r.endDate)}` : ''),
+  guests: String(r.guestsCount ?? 1),
+  amount: r.totalAmount ? `${r.totalAmount} €` : '—',
+  status: t(`reservations.status.${r.status}`, lang),
+}));
+const filters = [
+  {
+    param: 'status',
+    label: t('reservations.table.status', lang),
+    options: [
+      { value: '', label: t('common.all', lang) },
+      ...statuses.map((value) => ({ value, label: t(`reservations.status.${value}`, lang) })),
+    ],
+  },
+];
+const activeFilters = { status };
+const rowActions = [
+  { kind: 'edit', label: t('common.edit', lang) },
+  { kind: 'delete', label: t('common.delete', lang) },
+] as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
+
 const i18n = {
-  all: t('common.all', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  results: t('common.results', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
   newTitle: t('reservations.newTitle', lang),
   editTitle: t('reservations.editTitle', lang),
   confirmDelete: t('reservations.confirmDelete', lang),
-  statusPending: t('reservations.status.pending', lang),
-  statusConfirmed: t('reservations.status.confirmed', lang),
-  statusCancelled: t('reservations.status.cancelled', lang),
-  statusCompleted: t('reservations.status.completed', lang),
-  typeRoom: t('reservations.type.room', lang),
-  typeRestaurant: t('reservations.type.restaurant', lang),
-  typeService: t('reservations.type.service', lang),
-  type: t('reservations.table.type', lang),
-  dates: t('reservations.table.dates', lang),
-  guests: t('reservations.table.guests', lang),
-  amount: t('reservations.table.amount', lang),
-  status: t('reservations.table.status', lang),
-  actions: t('common.actions', lang),
-  noItems: t('reservations.noItems', lang),
 };
 ---
 
@@ -41,17 +69,19 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('reservations.new', lang)}</button>
     </div>
 
-    <!-- Status filter -->
-    <div class="flex gap-2">
-      {['all', 'pending', 'confirmed', 'cancelled', 'completed'].map(s => (
-        <button data-filter={s} class:list={['rounded-full px-3 py-1 text-xs font-medium border transition-colors', s === 'all' ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted']}>
-          {s === 'all' ? t('common.all', lang) : t(`reservations.status.${s}`, lang)}
-        </button>
-      ))}
-    </div>
-
-    <ReservationList lang={lang} i18n={i18n} />
-    <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/reservations"
+      search={search}
+      filters={filters}
+      activeFilters={activeFilters}
+      rowActions={rowActions}
+    />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -89,41 +119,17 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, reservations: result.items }}>
     const API = (a,b) => fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')} function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
-
-    let currentFilter = 'all', currentPage = 1;
-    document.querySelectorAll('[data-filter]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-filter]').forEach(b => { b.classList.remove('border-primary','bg-primary/10','text-primary'); b.classList.add('border-border','text-muted-foreground'); });
-        btn.classList.add('border-primary','bg-primary/10','text-primary'); btn.classList.remove('border-border','text-muted-foreground');
-        currentFilter = btn.dataset.filter; currentPage = 1; load();
-      });
-    });
-
-    let result = { items:[], total:0, totalPages:0 };
-    async function load() {
-      const params = { page: currentPage, limit: 20 };
-      if (currentFilter !== 'all') params.status = currentFilter;
-      const r = await API('listReservations', params);
-      result = r.data ?? r; render();
-    }
-    function render() {
-      const items = result.items || [];
-      window.renderReservationAdminItems(items);
-      if (!items.length) return;
-      document.getElementById('pagination').innerHTML = `<span>${result.total||0} ${i18n.results}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
-    }
-    window.goPage = function(p) { currentPage=p; load(); };
 
     document.getElementById('btn-add')?.addEventListener('click', () => {
       const f = document.getElementById('edit-form'); f.reset(); f.querySelector('[name=id]').value='';
       document.getElementById('dialog-title').textContent = i18n.newTitle; openD();
     });
     window.edit = function(id) {
-      const items = result.items||[]; const r = items.find(x=>x.id===id); if(!r) return;
+      const r = reservations.find(x=>x.id===id); if(!r) return;
       const f = document.getElementById('edit-form'); f.querySelector('[name=id]').value=r.id;
       f.type.value=r.type; f.status.value=r.status;
       f.startDate.value = r.startDate ? new Date(r.startDate).toISOString().slice(0,16) : '';
@@ -137,9 +143,14 @@ const i18n = {
       const startDate = f.startDate.value ? new Date(f.startDate.value).toISOString() : undefined;
       const endDate = f.endDate.value ? new Date(f.endDate.value).toISOString() : null;
       await API('saveReservation', { id, type:f.type.value, status:f.status.value, startDate, endDate, guestsCount:parseInt(f.guestsCount.value)||1, totalAmount:f.totalAmount.value||null, specialRequests:f.specialRequests.value||undefined, notes:f.notes.value||undefined });
-      closeD(); load();
+      closeD(); window.location.reload();
     });
-    window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deleteReservation',{id}); load(); };
-    load();
+    window.addEventListener('admin-table-action', async (event) => {
+      const { kind, id } = event.detail;
+      if (kind === 'edit') { window.edit(id); return; }
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteReservation',{id});
+      window.location.reload();
+    });
   </script>
 </AdminLayout>

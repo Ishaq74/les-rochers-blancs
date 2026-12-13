@@ -54,6 +54,11 @@
     "noItems": "لا توجد فترات",
     "countSuffix": "فترة/فترات",
     "entryCountSuffix": "إدخالات",
+    "sort": {
+      "yearDesc": "السنة ↓",
+      "yearAsc": "السنة ↑",
+      "seasonAsc": "الموسم أ→ي"
+    },
     "form": {
       "season": "الموسم *",
       "year": "السنة *",
@@ -391,6 +396,10 @@
     "confirmDelete": "حذف هذه الغرفة؟",
     "noItems": "لا توجد غرف",
     "countSuffix": "غرفة/غرف",
+    "sort": {
+      "pricePerNightAsc": "السعر/ليلة ↑",
+      "pricePerNightDesc": "السعر/ليلة ↓"
+    },
     "extras": {
       "title": "إضافات (فطور، إقامة كاملة…)",
       "new": "إضافة",
@@ -885,6 +894,7 @@
     "countSuffix": "ملف/ملفات",
     "gridCountSuffix": "وسائط",
     "sizeUnit": "كيلوبايت",
+    "size": "الحجم",
     "uploading": "جار الرفع…",
     "siteAssets": "أصول الموقع (للقراءة فقط)",
     "uploadHint": "الحد الأقصى 10 ميغابايت. JPEG, PNG, WebP, GIF, SVG, PDF.",
@@ -1193,6 +1203,9 @@
     "confirmDelete": "حذف هذا الشريك؟",
     "noItems": "لا يوجد شركاء",
     "countSuffix": "شريك/شركاء",
+    "sort": {
+      "orderAsc": "الترتيب ↑"
+    },
     "form": {
       "name": "الاسم *",
       "url": "رابط الموقع",
@@ -1374,6 +1387,14 @@
     "average": "متوسط التقييم",
     "helpful": "مفيد",
     "noReviews": "لا توجد تقييمات بعد.",
+    "table": {
+      "rating": "الدرجة",
+      "review": "الرأي",
+      "target": "الهدف",
+      "date": "التاريخ",
+      "user": "المستخدم",
+      "reviewId": "معرّف التقييم"
+    },
     "form": {
       "title": "اترك تقييمًا",
       "rating": "التقييم",

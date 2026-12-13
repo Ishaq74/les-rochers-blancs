@@ -1,10 +1,21 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t, LOCALES } from '@/lib/i18n';
 import { AdminGalleryList } from '@/modules/gallery/components/admin';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+import { restaurantLoaders } from '@/modules/restaurant/loaders';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const [gallery, pricing] = await Promise.all([
+  galleryLoaders.listAdminGallery('restaurant'),
+  restaurantLoaders.listAdminPricingItems({ page, search, limit: 20 }),
+]);
+
 const i18n = {
   empty: t('adminGallery.empty', lang),
   photo: t('adminGallery.photo', lang),
@@ -13,7 +24,27 @@ const i18n = {
   moveDown: t('adminGallery.moveDown', lang),
   edit: t('common.edit', lang),
   delete: t('common.delete', lang),
+  pricingTitle: t('restaurant.pricingTitle', lang),
+  confirmDelete: t('common.confirm', lang),
 };
+
+const pricingColumns = [
+  { key: 'name', label: t('common.name', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'price', label: t('common.price', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const pricingRows: Record<string, string>[] = pricing.items.map((item) => ({
+  id: item.id,
+  name: item.translations.find((translation) => translation.locale === lang)?.name || '—',
+  slug: item.slug,
+  price: item.price ? `${item.price} €` : '—',
+  status: item.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
 
 const cmsFields = [
   { key: 'title',            label: 'Titre principal',              hint: 'Ex : Le Restaurant',                                              type: 'input',    required: true },
@@ -65,7 +96,7 @@ const cmsFields = [
           Modifications non sauvegardées
         </div>
         <button id="btn-save" type="button" class="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors">
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 1 1 1h7"/></svg>
           Sauvegarder
         </button>
       </div>
@@ -122,6 +153,25 @@ const cmsFields = [
         </div>
       </div>
 
+      <!-- Tarifs -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-semibold">{i18n.pricingTitle}</h2>
+          <button id="btn-add-pricing" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('common.create', lang)}</button>
+        </div>
+        <AdminTable
+          lang={lang}
+          columns={pricingColumns}
+          rows={pricingRows}
+          page={pricing.page}
+          totalPages={pricing.totalPages}
+          rowCount={pricing.total}
+          basePath="/admin/restaurant"
+          search={search}
+          rowActions={rowActions}
+        />
+      </div>
+
     </div><!-- /tab-content -->
 
     <!-- ============================================================
@@ -140,7 +190,7 @@ const cmsFields = [
         </button>
       </div>
 
-      <AdminGalleryList lang={lang} i18n={i18n} />
+      <AdminGalleryList lang={lang} i18n={i18n} images={gallery} />
 
     </div><!-- /tab-gallery -->
 
@@ -193,6 +243,28 @@ const cmsFields = [
     </div>
   </div>
 
+  <!-- Pricing dialog -->
+  <div id="pricing-dialog" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50" data-close-pricing></div>
+    <div class="fixed inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
+      <h2 id="pricing-dialog-title" class="text-lg font-semibold">{i18n.pricingTitle}</h2>
+      <form id="pricing-form" class="space-y-4" data-slug-form>
+        <input type="hidden" name="id" />
+        <div class="space-y-1"><label class="text-sm font-medium">{t('common.name', lang)}</label><input name="name" required data-slug-source class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+        <div class="space-y-1"><label class="text-sm font-medium">{t('common.slug', lang)}</label><input name="slug" required data-slug-target class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+        <div class="space-y-1"><label class="text-sm font-medium">{t('common.price', lang)}</label><input name="price" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+        <div class="space-y-1"><label class="text-sm font-medium">{t('common.sortOrder', lang)}</label><input name="sortOrder" type="number" value="0" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" name="isActive" id="pricing-active" checked class="rounded border-input" />
+          <label for="pricing-active" class="text-sm">{t('common.active', lang)}</label>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">{t('common.save', lang)}</button>
+          <button type="button" data-close-pricing class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">{t('common.cancel', lang)}</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Media picker -->
   <div id="media-dialog" class="fixed inset-0 z-60 hidden">
@@ -210,7 +282,7 @@ const cmsFields = [
     </div>
   </div>
 
-  <script is:inline define:vars={{ locales }}>
+  <script is:inline define:vars={{ locales, gallery, pricing: pricing.items }}>
     const API = (a, b) => fetch(`/_actions/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b ?? {}) }).then(r => r.json());
 
     // ──────────────────────────────────────────────
@@ -227,7 +299,6 @@ const cmsFields = [
         btn.classList.toggle('border-transparent', !active);
         btn.classList.toggle('text-muted-foreground', !active);
       });
-      if (tabName === 'gallery' && !galleryLoaded) loadGallery();
     }
     document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
 
@@ -296,32 +367,68 @@ const cmsFields = [
       fields.forEach(f => { cmsData[currentLocale][f.fieldKey] = f.content; });
       setDirty(false);
       btn.disabled = false;
-      btn.innerHTML = '<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg> Sauvegarder';
+      btn.innerHTML = '<svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Sauvegarder';
       showToast('Contenu sauvegardé ✓', 'success');
+    });
+
+    // ──────────────────────────────────────────────
+    // PRICING ITEMS
+    // ──────────────────────────────────────────────
+    function openPricingDialog() { document.getElementById('pricing-dialog')?.classList.remove('hidden'); }
+    function closePricingDialog() { document.getElementById('pricing-dialog')?.classList.add('hidden'); }
+    document.querySelectorAll('[data-close-pricing]').forEach(el => el.addEventListener('click', closePricingDialog));
+
+    document.getElementById('btn-add-pricing')?.addEventListener('click', () => {
+      document.getElementById('pricing-form').reset();
+      document.getElementById('pricing-form').querySelector('[name=id]').value = '';
+      openPricingDialog();
+    });
+    window.editPricing = function(id) {
+      const item = pricing.find(entry => entry.id === id);
+      if (!item) return;
+      const f = document.getElementById('pricing-form');
+      f.querySelector('[name=id]').value = item.id;
+      f.name.value = item.translations?.find(t => t.locale === 'fr')?.name || '';
+      f.slug.value = item.slug;
+      f.price.value = item.price || '';
+      f.sortOrder.value = item.sortOrder || 0;
+      f.querySelector('[name=isActive]').checked = item.isActive;
+      openPricingDialog();
+    };
+    window.delPricing = async function(id) {
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteRestaurantPricingItem', { id });
+      window.location.reload();
+    };
+    document.getElementById('pricing-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target;
+      const id = f.querySelector('[name=id]').value || undefined;
+      await API('saveRestaurantPricingItem', {
+        id,
+        slug: f.slug.value,
+        price: f.price.value || null,
+        isActive: f.querySelector('[name=isActive]').checked,
+        sortOrder: parseInt(f.sortOrder.value) || 0,
+        translations: locales.map(loc => ({ locale: loc, name: f.name.value })),
+      });
+      closePricingDialog();
+      window.location.reload();
     });
 
     // ──────────────────────────────────────────────
     // GALLERY
     // ──────────────────────────────────────────────
-    let gallery = [];
-    let galleryLoaded = false;
-
-    async function loadGallery() {
-      const r = await API('listGallery', { sectionKey: 'restaurant' });
-      gallery = r.data ?? r ?? [];
-      galleryLoaded = true;
-      window.renderAdminGallery(gallery);
-    }
-
     window['movePhoto'] = async (id, dir) => {
-      const idx = gallery.findIndex(g => g.id === id);
-      if (dir === 'up' && idx > 0) [gallery[idx - 1], gallery[idx]] = [gallery[idx], gallery[idx - 1]];
-      else if (dir === 'down' && idx < gallery.length - 1) [gallery[idx], gallery[idx + 1]] = [gallery[idx + 1], gallery[idx]];
+      const ordered = [...gallery];
+      const idx = ordered.findIndex(g => g.id === id);
+      if (dir === 'up' && idx > 0) [ordered[idx - 1], ordered[idx]] = [ordered[idx], ordered[idx - 1]];
+      else if (dir === 'down' && idx < ordered.length - 1) [ordered[idx], ordered[idx + 1]] = [ordered[idx + 1], ordered[idx]];
       else return;
-      await Promise.all(gallery.map((img, i) =>
+      await Promise.all(ordered.map((img, i) =>
         API('saveGalleryImage', { id: img.id, sectionKey: 'restaurant', imageUrl: img.imageUrl, altText: img.altText || '', caption: img.caption || '', sortOrder: i, isActive: img.isActive !== false })
       ));
-      await loadGallery();
+      window.location.reload();
     };
 
     window['editPhoto'] = (id) => {
@@ -340,7 +447,7 @@ const cmsFields = [
     window['deletePhoto'] = async (id) => {
       if (!confirm('Supprimer cette photo de la galerie ?')) return;
       await API('deleteGalleryImage', { id });
-      loadGallery();
+      window.location.reload();
     };
 
     function openPhotoDrawer() { document.getElementById('photo-drawer')?.classList.remove('hidden'); }
@@ -374,9 +481,15 @@ const cmsFields = [
       const existingSortOrder = id ? (gallery.find(g => g.id === id)?.sortOrder ?? gallery.length) : gallery.length;
       await API('saveGalleryImage', { id, sectionKey: 'restaurant', imageUrl, altText: document.getElementById('photo-alt').value.trim(), caption: document.getElementById('photo-caption').value.trim(), sortOrder: existingSortOrder, isActive: true });
       closePhotoDrawer();
-      loadGallery();
+      window.location.reload();
     });
 
+    window.addEventListener('admin-table-action', (event) => {
+      const id = event.detail.id;
+      if (!pricing.some(entry => entry.id === id)) return;
+      if (event.detail.kind === 'edit') window.editPricing(id);
+      else window.delPricing(id);
+    });
 
     // ──────────────────────────────────────────────
     // MEDIA PICKER
@@ -418,6 +531,20 @@ const cmsFields = [
       });
     }
     document.querySelectorAll('[data-close-media]').forEach(el => el.addEventListener('click', () => document.getElementById('media-dialog')?.classList.add('hidden')));
+
+    function escapeHtml(text) {
+      const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+      return text.replace(/[&<>"']/g, ch => map[ch]);
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-destructive text-destructive-foreground' : 'bg-green-600 text-white';
+      toast.className = `fixed top-4 right-4 z-50 ${bgClass} px-4 py-3 rounded-md shadow-lg max-w-sm`;
+      toast.innerHTML = `<p class="text-sm font-medium">${message}</p>`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 5000);
+    }
 
     // Init
     loadContent();

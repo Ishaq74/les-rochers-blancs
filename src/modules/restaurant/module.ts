@@ -24,4 +24,5 @@ assertModuleCapabilityProviders(restaurantModule);
 
 export const restaurantExports = {
   actions: restaurantImplementation.actions,
+  loaders: restaurantImplementation.loaders,
 } as const;

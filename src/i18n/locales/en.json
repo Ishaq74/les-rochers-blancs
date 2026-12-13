@@ -54,6 +54,11 @@
     "noItems": "No periods",
     "countSuffix": "period(s)",
     "entryCountSuffix": "entry(ies)",
+    "sort": {
+      "yearDesc": "Year ↓",
+      "yearAsc": "Year ↑",
+      "seasonAsc": "Season A→Z"
+    },
     "form": {
       "season": "Season *",
       "year": "Year *",
@@ -391,6 +396,10 @@
     "confirmDelete": "Delete this room?",
     "noItems": "No rooms",
     "countSuffix": "room(s)",
+    "sort": {
+      "pricePerNightAsc": "Price/night ↑",
+      "pricePerNightDesc": "Price/night ↓"
+    },
     "extras": {
       "title": "Extras (breakfast, board…)",
       "new": "Add an extra",
@@ -885,6 +894,7 @@
     "countSuffix": "file(s)",
     "gridCountSuffix": "media",
     "sizeUnit": "KB",
+    "size": "Size",
     "uploading": "Uploading…",
     "siteAssets": "Site assets (read-only)",
     "uploadHint": "Max 10 MB. JPEG, PNG, WebP, GIF, SVG, PDF.",
@@ -1193,6 +1203,9 @@
     "confirmDelete": "Delete this partner?",
     "noItems": "No partners",
     "countSuffix": "partner(s)",
+    "sort": {
+      "orderAsc": "Order ↑"
+    },
     "form": {
       "name": "Name *",
       "url": "Website URL",
@@ -1374,6 +1387,14 @@
     "average": "Average rating",
     "helpful": "Helpful",
     "noReviews": "No reviews yet.",
+    "table": {
+      "rating": "Rating",
+      "review": "Review",
+      "target": "Target",
+      "date": "Date",
+      "user": "User",
+      "reviewId": "Review ID"
+    },
     "form": {
       "title": "Leave a review",
       "rating": "Rating",

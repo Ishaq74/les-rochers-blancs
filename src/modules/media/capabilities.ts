@@ -5,9 +5,11 @@ import {
 } from '@/core/modules';
 import * as uploads from '@/lib/uploads';
 import { mediaActions } from './actions';
+import { mediaLoaders } from './loaders';
 
 export const mediaImplementation = {
   actions: mediaActions,
+  loaders: mediaLoaders,
   uploads,
 } as const satisfies ModuleImplementation;
 
@@ -21,7 +23,7 @@ export const mediaCapabilityProviders = defineModuleCapabilityProviders({
   comments: undefined,
   moderation: undefined,
   cache: undefined,
-  search: undefined,
+  search: 'loaders',
 });
 
 export const mediaCapabilities = deriveModuleCapabilities(mediaCapabilityProviders, mediaImplementation);

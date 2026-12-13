@@ -6,9 +6,11 @@ import {
 } from '@/core/modules';
 import * as uploads from '@/lib/uploads';
 import { restaurantActions } from './actions';
+import { restaurantLoaders } from './loaders';
 
 export const restaurantImplementation = {
   actions: restaurantActions,
+  loaders: restaurantLoaders,
   catalogue,
   uploads,
 } as const satisfies ModuleImplementation;
@@ -23,7 +25,7 @@ export const restaurantCapabilityProviders = defineModuleCapabilityProviders({
   comments: undefined,
   moderation: undefined,
   cache: undefined,
-  search: undefined,
+  search: 'loaders',
 });
 
 export const restaurantCapabilities = deriveModuleCapabilities(

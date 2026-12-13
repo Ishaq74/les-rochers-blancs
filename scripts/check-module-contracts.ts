@@ -82,9 +82,10 @@ walkFiles(path.join(root, 'src/pages/admin'), (full, name) => {
   if (buildsRows) {
     errors.push(`${path.relative(root, full)} builds list rows although it renders a module List component`);
   }
-  const usesModuleRenderer = /window\.render\w+\(/.test(source);
-  if (usesModuleRenderer && !/from\s*['"]@\/modules\//.test(source)) {
-    errors.push(`${path.relative(root, full)} calls a module render helper without importing a module component`);
+  const allowedRenderers = new Set(['window.renderCmsSectionRow(']);
+  const renderers = (source.match(/window\.render\w+\(/g) ?? []).filter((call) => !allowedRenderers.has(call));
+  if (renderers.length > 0) {
+    errors.push(`${path.relative(root, full)} still builds a list through a client render helper: ${renderers.join(', ')}`);
   }
 });
 

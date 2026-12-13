@@ -1,34 +1,109 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { t } from '@/lib/i18n';
+import { AdminTable } from '@/components/engagement';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
-import { ReviewAdminList } from '@/modules/reviews/components/admin';
+import { t } from '@/lib/i18n';
 
 export const prerender = false;
 const lang = 'fr';
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const [pending, helpfulVotes] = await Promise.all([
-  reviewsLoaders.listPendingReviews(),
-  reviewsLoaders.listHelpfulVotes(),
+  reviewsLoaders.listAdminPendingReviews({ page, search, limit: 20 }),
+  reviewsLoaders.listAdminHelpfulVotes({ page, search, limit: 20 }),
 ]);
-const i18n = {
-  title: t('reviews.title', lang),
-  pending: t('comments.pendingTitle', lang),
-  approve: t('comments.approve', lang),
-  reject: t('comments.reject', lang),
-  noItems: t('reviews.noReviews', lang),
-  delete: t('common.delete', lang),
-  helpful: t('reviews.helpful', lang),
-};
+
+const reviewColumns = [
+  { key: 'rating', label: t('reviews.table.rating', lang) },
+  { key: 'review', label: t('reviews.table.review', lang) },
+  { key: 'target', label: t('reviews.table.target', lang) },
+  { key: 'date', label: t('reviews.table.date', lang) },
+];
+const reviewRows = pending.items.map((item) => ({
+  id: JSON.stringify({ kind: 'review', id: item.id, targetType: item.kind, targetId: item.targetId }),
+  rating: '★'.repeat(item.rating),
+  review: item.body || '—',
+  target: item.kind,
+  date: new Date(item.createdAt).toLocaleDateString('fr-FR'),
+}));
+const reviewActions = [
+  { kind: 'edit' as const, label: t('comments.approve', lang) },
+  { kind: 'delete' as const, label: t('comments.reject', lang) },
+];
+
+const voteColumns = [
+  { key: 'user', label: t('reviews.table.user', lang) },
+  { key: 'target', label: t('reviews.table.target', lang) },
+  { key: 'reviewId', label: t('reviews.table.reviewId', lang) },
+];
+const voteRows = helpfulVotes.items.map((vote) => ({
+  id: JSON.stringify({
+    kind: 'vote', reviewId: vote.reviewId, userId: vote.userId, targetType: vote.kind,
+  }),
+  user: vote.userName,
+  target: vote.kind,
+  reviewId: vote.reviewId,
+}));
+const voteActions = [{ kind: 'delete' as const, label: t('common.delete', lang) }];
 ---
 
-<AdminLayout title={i18n.title} activeNav="reviews" lang={lang}>
+<AdminLayout title={t('reviews.title', lang)} activeNav="reviews" lang={lang}>
   <div class="space-y-6">
-    <h1 class="text-2xl font-bold tracking-tight">{i18n.pending}</h1>
-    <ReviewAdminList lang={lang} i18n={i18n} />
+    <h1 class="text-2xl font-bold tracking-tight">{t('comments.pendingTitle', lang)}</h1>
+
+    <AdminTable
+      lang={lang}
+      columns={reviewColumns}
+      rows={reviewRows}
+      page={pending.page}
+      totalPages={pending.totalPages}
+      rowCount={pending.total}
+      basePath="/admin/reviews"
+      search={search}
+      rowActions={reviewActions}
+    />
+
+    <h2 class="text-lg font-semibold">{t('reviews.helpful', lang)}</h2>
+
+    <AdminTable
+      lang={lang}
+      columns={voteColumns}
+      rows={voteRows}
+      page={helpfulVotes.page}
+      totalPages={helpfulVotes.totalPages}
+      rowCount={helpfulVotes.total}
+      basePath="/admin/reviews"
+      search={search}
+      rowActions={voteActions}
+    />
   </div>
 
-  <script is:inline define:vars={{ pending, helpfulVotes }}>
-    window.renderReviewAdminItems(pending);
-    window.renderReviewAdminVotes(helpfulVotes);
+  <script is:inline>
+    const API = (action, body) => fetch(`/_actions/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then((response) => response.json());
+
+    window.addEventListener('admin-table-action', async (event) => {
+      const payload = JSON.parse(event.detail.id);
+      if (payload.kind === 'vote') {
+        if (event.detail.kind !== 'delete') return;
+        await API('deleteHelpfulVote', {
+          targetType: payload.targetType,
+          reviewId: payload.reviewId,
+          userId: payload.userId,
+        });
+        window.location.reload();
+        return;
+      }
+      const action = event.detail.kind === 'edit' ? 'approveReview' : 'rejectReview';
+      await API(action, {
+        id: payload.id,
+        targetType: payload.targetType,
+        targetId: payload.targetId,
+      });
+      window.location.reload();
+    });
   </script>
 </AdminLayout>

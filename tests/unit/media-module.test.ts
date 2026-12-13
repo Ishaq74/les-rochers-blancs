@@ -27,7 +27,7 @@ describe('Media module boundaries', () => {
       comments: false,
       moderation: false,
       cache: false,
-      search: false,
+      search: true,
     });
   });
 
@@ -48,5 +48,6 @@ describe('Media module boundaries', () => {
     expect(source).not.toContain('defineModuleCapabilities');
     expect(source).not.toMatch(/\bcapabilities\s*:/);
     expect(mediaExports.actions).toBe(mediaImplementation.actions);
+    expect(mediaExports.loaders).toBe(mediaImplementation.loaders);
   });
 });

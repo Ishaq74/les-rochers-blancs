@@ -1,11 +1,59 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { CORE_THEME_FIELDS, settingsLoaders } from '@/modules/settings/loaders';
 import { t } from '@/lib/i18n';
-import { ThemeAdminCategories } from '@/modules/settings/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const category = Astro.url.searchParams.get('category') ?? '';
+const result = await settingsLoaders.listAdminThemeSettings({ page, search, category, limit: 20 });
+
+const typeLabel = (value: string) => {
+  if (value === 'color') return t('theme.types.color', lang);
+  if (value === 'text') return t('theme.types.text', lang);
+  if (value === 'number') return t('theme.types.number', lang);
+  if (value === 'font') return t('theme.types.font', lang);
+  return value;
+};
+
+const columns = [
+  { key: 'key', label: t('settings.form.key', lang) },
+  { key: 'value', label: t('settings.form.value', lang) },
+  { key: 'type', label: t('common.type', lang) },
+  { key: 'category', label: t('settings.form.category', lang) },
+];
+const rows = result.items.map((item) => ({
+  id: item.settingKey,
+  key: item.settingKey,
+  value: item.settingValue.length > 60 ? `${item.settingValue.slice(0, 60)}…` : item.settingValue,
+  type: typeLabel(item.settingType),
+  category: item.category,
+}));
+const categories = [...new Set([
+  ...CORE_THEME_FIELDS.map((field) => field.category),
+  ...result.items.map((item) => item.category),
+])].sort();
+const filters = [
+  {
+    param: 'category',
+    label: t('settings.form.category', lang),
+    options: [
+      { value: '', label: t('common.all', lang) },
+      ...categories.map((value) => ({ value, label: value })),
+    ],
+  },
+];
+const rowActions = [{ kind: 'edit' as const, label: t('common.edit', lang) }];
+
 const i18n = {
-  noSettings: t('settings.noSettings', lang),
+  key: t('settings.form.key', lang),
+  value: t('settings.form.value', lang),
+  type: t('common.type', lang),
+  category: t('settings.form.category', lang),
+  cancel: t('common.cancel', lang),
 };
 ---
 
@@ -25,15 +73,27 @@ const i18n = {
       </div>
     </div>
 
-    <div id="loading" class="p-8 text-center text-muted-foreground">{t('common.loading', lang)}</div>
+    <div id="loading" class="hidden p-8 text-center text-muted-foreground">{t('common.loading', lang)}</div>
 
-    <div id="theme-form" class="hidden space-y-6">
+    <div id="theme-form" class="space-y-6">
       <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
         <h2 class="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Variables essentielles</h2>
         <p class="mt-1 text-sm text-muted-foreground">Ces valeurs surchargent les couleurs du mode <strong>clair uniquement</strong>. Le mode sombre possède ses propres valeurs fixes dans le CSS. Les polices de caractères sont gérées séparément et ne sont pas modifiables ici.</p>
       </div>
 
-      <ThemeAdminCategories lang={lang} i18n={i18n} />
+      <AdminTable
+        lang={lang}
+        columns={columns}
+        rows={rows}
+        page={result.page}
+        totalPages={result.totalPages}
+        rowCount={result.total}
+        basePath="/admin/theme"
+        search={search}
+        filters={filters}
+        activeFilters={{ category }}
+        rowActions={rowActions}
+      />
 
       <div class="rounded-xl border border-border bg-card p-5 shadow-sm">
         <h3 class="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Apercu rapide</h3>
@@ -55,7 +115,7 @@ const i18n = {
           <input id="new-key" placeholder={t('settings.form.keyPlaceholder', lang)} class="flex h-9 rounded-md border border-input bg-background px-3 text-sm" />
           <input id="new-value" placeholder={t('settings.form.value', lang)} class="flex h-9 rounded-md border border-input bg-background px-3 text-sm" />
           <select id="new-type" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
-            <option value="color">Couleur</option><option value="text">Texte</option><option value="number">Nombre</option><option value="font">Police</option>
+            <option value="color">{t('theme.types.color', lang)}</option><option value="text">{t('theme.types.text', lang)}</option><option value="number">{t('theme.types.number', lang)}</option><option value="font">{t('theme.types.font', lang)}</option>
           </select>
           <input id="new-category" placeholder={t('settings.form.category', lang)} value="general" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm" />
         </div>
@@ -64,11 +124,24 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
-    /**
-     * Call an Astro action with proper error handling.
-     * Throws if response is not ok or if JSON parsing fails.
-     */
+  <!-- Theme edit dialog: list rows stay server-rendered, only the editor is client-side -->
+  <div id="theme-edit-dialog" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-black/50" data-close></div>
+    <div class="fixed inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
+      <h2 id="theme-dialog-title" class="text-lg font-semibold">{t('common.edit', lang)}</h2>
+      <div class="space-y-4">
+        <div class="space-y-1"><span class="text-sm font-medium">{i18n.key}</span><p id="edit-theme-key" class="font-mono text-sm text-muted-foreground"></p></div>
+        <div class="space-y-1"><label for="edit-theme-value" class="text-sm font-medium">{i18n.value}</label><input id="edit-theme-value" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+        <div class="space-y-1"><label for="edit-theme-type" class="text-sm font-medium">{i18n.type}</label><select id="edit-theme-type" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+          <option value="color">{t('theme.types.color', lang)}</option><option value="text">{t('theme.types.text', lang)}</option><option value="number">{t('theme.types.number', lang)}</option><option value="font">{t('theme.types.font', lang)}</option>
+        </select></div>
+        <div class="space-y-1"><label for="edit-theme-category" class="text-sm font-medium">{i18n.category}</label><input id="edit-theme-category" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+      </div>
+      <button type="button" data-close class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">{i18n.cancel}</button>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ i18n, settings: result.items }}>
     async function API(action, payload) {
       const res = await fetch(`/_actions/${action}`, {
         method: 'POST',
@@ -81,54 +154,16 @@ const i18n = {
       return data;
     }
 
-    // Keys must match CSS custom property names exactly (--key in :root).
-    // Dark mode values are hardcoded in .dark {} — overrides here apply to light mode only.
-    const CORE_THEME_FIELDS = [
-      // Colors — Primary
-      { key: 'primary', type: 'color', category: 'couleurs', label: 'Couleur primaire (forêt)' },
-      { key: 'primary-foreground', type: 'color', category: 'couleurs', label: 'Texte sur couleur primaire' },
-      // Colors — Accent
-      { key: 'accent', type: 'color', category: 'couleurs', label: 'Couleur accent (or)' },
-      { key: 'accent-foreground', type: 'color', category: 'couleurs', label: 'Texte sur accent' },
-      // Colors — Background / Surface
-      { key: 'background', type: 'color', category: 'couleurs', label: 'Fond global' },
-      { key: 'foreground', type: 'color', category: 'couleurs', label: 'Texte principal' },
-      { key: 'card', type: 'color', category: 'couleurs', label: 'Fond des cartes' },
-      { key: 'muted', type: 'color', category: 'couleurs', label: 'Surface atténuée' },
-      { key: 'muted-foreground', type: 'color', category: 'couleurs', label: 'Texte atténué' },
-      // Colors — Borders
-      { key: 'border', type: 'color', category: 'couleurs', label: 'Couleur des bordures' },
-      // Alpine brand colors
-      { key: 'gold', type: 'color', category: 'marque', label: 'Or (gold)' },
-      { key: 'forest', type: 'color', category: 'marque', label: 'Vert forêt' },
-      { key: 'wood', type: 'color', category: 'marque', label: 'Bois (wood)' },
-      { key: 'cream', type: 'color', category: 'marque', label: 'Crème' },
-      // Shape
-      { key: 'radius', type: 'text', category: 'forme', label: 'Rayon de base (ex: 0.5rem) — tous les autres en dérivent' },
-      // Shadows
-      { key: 'shadow-soft', type: 'text', category: 'effets', label: 'Ombre douce' },
-      { key: 'shadow-medium', type: 'text', category: 'effets', label: 'Ombre moyenne' },
-    ];
-
-    let settings = [];
     const pendingValues = new Map();
+    let activeKey = null;
 
-    /**
-     * Find a setting by its key.
-     */
-    function byKey(key) {
-      return settings.find(s => s.settingKey === key);
-    }
+    function byKey(key) { return settings.find((setting) => setting.settingKey === key); }
 
-    /**
-     * Update toolbar button states and pending changes badge.
-     */
     function updateToolbar() {
       const hasChanges = pendingValues.size > 0;
       const saveBtn = document.getElementById('btn-save-theme');
       const resetBtn = document.getElementById('btn-reset');
       const badge = document.getElementById('pending-badge');
-      
       if (saveBtn) saveBtn.disabled = !hasChanges;
       if (resetBtn) resetBtn.disabled = !hasChanges;
       if (badge) {
@@ -137,120 +172,95 @@ const i18n = {
       }
     }
 
-    /**
-     * Load theme settings from API and render form.
-     */
-    async function load() {
-      try {
-        const res = await API('listThemeSettings', {});
-        settings = res.data ?? res ?? [];
-        pendingValues.clear();
-        ensureCoreFields();
-        render();
-        updateToolbar();
-      } catch (err) {
-        showToast(`Erreur de chargement: ${err.message}`, 'destructive');
-      }
-    }
-
-    /**
-     * Ensure all core theme fields exist in settings array.
-     * Creates placeholder entries with default values if missing.
-     */
-    function ensureCoreFields() {
-      const existing = new Set(settings.map(s => s.settingKey));
-      CORE_THEME_FIELDS.forEach(f => {
-        if (existing.has(f.key)) return;
-        settings.push({
-          settingKey: f.key,
-          settingValue: f.type === 'color' ? '#000000' : '',
-          settingType: f.type,
-          category: f.category,
-        });
-      });
-    }
-
-    /**
-     * Apply pending theme variable overrides as inline CSS on the preview block.
-     * Only overrides values that are pending — already-set CSS vars come from :root.
-     */
     function applyPreview() {
       const preview = document.getElementById('theme-preview');
       if (!preview) return;
-
-      // Color/text vars applied directly to preview element
       const colorKeys = ['primary', 'primary-foreground', 'accent', 'accent-foreground',
         'background', 'foreground', 'card', 'muted', 'muted-foreground', 'border',
         'gold', 'forest', 'wood', 'cream'];
-
-      colorKeys.forEach(key => {
-        const val = pendingValues.get(key);
-        if (val) preview.style.setProperty(`--${key}`, val);
+      colorKeys.forEach((key) => {
+        const value = pendingValues.get(key)?.settingValue;
+        if (value) preview.style.setProperty(`--${key}`, value);
         else preview.style.removeProperty(`--${key}`);
       });
-
-      const radius = pendingValues.get('radius');
+      const radius = pendingValues.get('radius')?.settingValue;
       if (radius) preview.style.setProperty('--radius', radius);
       else preview.style.removeProperty('--radius');
-
-      const shadow = pendingValues.get('shadow-soft');
-      preview.style.boxShadow = shadow || '';
+      preview.style.boxShadow = pendingValues.get('shadow-soft')?.settingValue || '';
     }
 
-    /**
-     * Render theme settings into categorized cards with color pickers and text inputs.
-     */
-    function render() {
-      document.getElementById('loading')?.classList.add('hidden');
-      document.getElementById('theme-form')?.classList.remove('hidden');
-      window.renderThemeAdminCategories(settings);
-      applyPreview();
-    }
-
-    /**
-     * Track a theme value change and update UI state and preview.
-     */
-    window.setThemeValue = function (key, value) {
-      const setting = byKey(key);
-      if (!setting) return;
-      if ((setting.settingValue || '') === value) {
-        pendingValues.delete(key);
-      } else {
-        pendingValues.set(key, value);
-      }
+    window.setThemeValue = function (key, patch) {
+      const current = byKey(key);
+      if (!current) return;
+      const next = {
+        settingValue: patch.settingValue ?? current.settingValue,
+        settingType: patch.settingType ?? current.settingType,
+        category: patch.category ?? current.category,
+      };
+      const unchanged = next.settingValue === current.settingValue
+        && next.settingType === current.settingType
+        && next.category === current.category;
+      if (unchanged) pendingValues.delete(key);
+      else pendingValues.set(key, next);
       updateToolbar();
       applyPreview();
     };
 
-    /**
-     * Reset all changes and restore original state.
-     */
+    function openDialog(key) {
+      const setting = byKey(key);
+      if (!setting) return;
+      activeKey = key;
+      const pending = pendingValues.get(key);
+      const type = pending?.settingType ?? setting.settingType;
+      document.getElementById('edit-theme-key').textContent = key;
+      document.getElementById('edit-theme-type').value = type;
+      document.getElementById('edit-theme-value').type = type === 'color' ? 'color' : 'text';
+      document.getElementById('edit-theme-value').value = pending?.settingValue ?? setting.settingValue ?? '';
+      document.getElementById('edit-theme-category').value = pending?.category ?? setting.category;
+      document.getElementById('theme-edit-dialog')?.classList.remove('hidden');
+    }
+    function closeDialog() {
+      document.getElementById('theme-edit-dialog')?.classList.add('hidden');
+      activeKey = null;
+    }
+    document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeDialog));
+
+    ['edit-theme-value', 'edit-theme-type', 'edit-theme-category'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', function () {
+        if (!activeKey) return;
+        window.setThemeValue(activeKey, {
+          settingValue: document.getElementById('edit-theme-value').value,
+          settingType: document.getElementById('edit-theme-type').value,
+          category: document.getElementById('edit-theme-category').value,
+        });
+      });
+    });
+
+    window.addEventListener('admin-table-action', (event) => {
+      if (event.detail.kind === 'edit') openDialog(event.detail.id);
+    });
+
     document.getElementById('btn-reset')?.addEventListener('click', () => {
       pendingValues.clear();
-      render();
+      closeDialog();
+      applyPreview();
       updateToolbar();
     });
 
-    /**
-     * Save all pending theme changes via batch API call.
-     */
     document.getElementById('btn-save-theme')?.addEventListener('click', async () => {
       if (!pendingValues.size) return;
       const btn = document.getElementById('btn-save-theme');
       btn.disabled = true;
       btn.textContent = 'Sauvegarde...';
       try {
-        const updates = settings
-          .filter(s => pendingValues.has(s.settingKey))
-          .map(s => API('saveThemeSetting', {
-            settingKey: s.settingKey,
-            settingValue: pendingValues.get(s.settingKey),
-            settingType: s.settingType || 'text',
-            category: s.category || 'general',
-          }));
-        await Promise.all(updates);
+        await Promise.all([...pendingValues].map(([settingKey, value]) => API('saveThemeSetting', {
+          settingKey,
+          settingValue: value.settingValue,
+          settingType: value.settingType,
+          category: value.category,
+        })));
         showToast('Theme sauvegarde', 'success');
-        await load();
+        window.location.reload();
       } catch (err) {
         showToast(`Erreur: ${err.message}`, 'destructive');
         btn.disabled = false;
@@ -258,9 +268,6 @@ const i18n = {
       }
     });
 
-    /**
-     * Add a custom theme variable.
-     */
     document.getElementById('btn-add')?.addEventListener('click', async () => {
       const key = document.getElementById('new-key')?.value?.trim();
       const value = document.getElementById('new-value')?.value?.trim();
@@ -277,16 +284,11 @@ const i18n = {
           settingType: type,
           category,
         });
-        document.getElementById('new-key').value = '';
-        document.getElementById('new-value').value = '';
         showToast('Variable ajoutee', 'success');
-        await load();
+        window.location.reload();
       } catch (err) {
         showToast(`Erreur: ${err.message}`, 'destructive');
       }
     });
-
-    // Initialize on page load
-    load();
   </script>
 </AdminLayout>

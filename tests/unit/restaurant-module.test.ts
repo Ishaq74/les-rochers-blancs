@@ -27,7 +27,7 @@ describe('Restaurant module boundaries', () => {
       comments: false,
       moderation: false,
       cache: false,
-      search: false,
+      search: true,
     });
   });
 
@@ -48,5 +48,6 @@ describe('Restaurant module boundaries', () => {
     expect(source).not.toContain('defineModuleCapabilities');
     expect(source).not.toMatch(/\bcapabilities\s*:/);
     expect(restaurantExports.actions).toBe(restaurantImplementation.actions);
+    expect(restaurantExports.loaders).toBe(restaurantImplementation.loaders);
   });
 });

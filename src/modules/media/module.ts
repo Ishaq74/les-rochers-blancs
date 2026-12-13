@@ -24,4 +24,5 @@ assertModuleCapabilityProviders(mediaModule);
 
 export const mediaExports = {
   actions: mediaImplementation.actions,
+  loaders: mediaImplementation.loaders,
 } as const;

@@ -1,15 +1,69 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t, LOCALES } from '@/lib/i18n';
-import { RestaurantAdminMenuList } from '@/modules/restaurant/components/admin';
+import { restaurantLoaders } from '@/modules/restaurant/loaders';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const result = await restaurantLoaders.listAdminMenus({ page, search, limit: 20 });
+
+const nameOf = (translations: Array<{ locale: string; name: string }>) =>
+  translations.find((item) => item.locale === lang)?.name || '—';
+const menuById = new Map(result.items.map((menu) => [menu.id, nameOf(menu.translations)]));
+const categoryById = new Map(result.categories.map((category) => [category.id, nameOf(category.translations)]));
+
+const menuColumns = [
+  { key: 'name', label: t('common.name', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'price', label: t('menuManager.form.globalPrice', lang) },
+  { key: 'year', label: t('menuManager.form.year', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const menuRows: Record<string, string>[] = result.items.map((menu) => ({
+  id: menu.id,
+  name: nameOf(menu.translations),
+  slug: menu.slug,
+  price: menu.price ? `${menu.price} €` : t('menuManager.aLaCarte', lang),
+  year: menu.year ? String(menu.year) : '—',
+  status: menu.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const categoryColumns = [
+  { key: 'name', label: t('common.name', lang) },
+  { key: 'menu', label: t('menuManager.title', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const categoryRows: Record<string, string>[] = result.categories.map((category) => ({
+  id: category.id,
+  name: nameOf(category.translations),
+  menu: category.menuId ? menuById.get(category.menuId) || '—' : '—',
+  slug: category.slug,
+  status: category.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const itemColumns = [
+  { key: 'name', label: t('menuManager.form.itemName', lang) },
+  { key: 'category', label: t('menuManager.categoriesLabel', lang) },
+  { key: 'price', label: t('menuManager.form.itemPrice', lang) },
+  { key: 'flags', label: t('menuManager.form.isSignature', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const itemRows: Record<string, string>[] = result.menuItems.map((item) => ({
+  id: item.id,
+  name: nameOf(item.translations),
+  category: item.categoryId ? categoryById.get(item.categoryId) || '—' : '—',
+  price: `${item.price} €`,
+  flags: [item.isSignature && '⭐', item.isVegetarian && '🌿', item.isVegan && '🌱', item.isGlutenFree && '🌾'].filter(Boolean).join(' ') || '—',
+  status: item.isActive ? t('common.active', lang) : t('common.inactive', lang),
+}));
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  addCategory: t('menuManager.addCategory', lang),
-  addItem: t('menuManager.addItem', lang),
-  noCategories: t('menuManager.noCategories', lang),
   newMenuTitle: t('menuManager.newMenuTitle', lang),
   editMenuTitle: t('menuManager.editMenuTitle', lang),
   newCategoryTitle: t('menuManager.newCategoryTitle', lang),
@@ -19,10 +73,6 @@ const i18n = {
   confirmDeleteMenu: t('menuManager.confirmDeleteMenu', lang),
   confirmDeleteCategory: t('menuManager.confirmDeleteCategory', lang),
   confirmDeleteItem: t('menuManager.confirmDeleteItem', lang),
-  active: t('common.active', lang),
-  inactive: t('common.inactive', lang),
-  noMenus: t('menuManager.noMenus', lang),
-  aLaCarte: t('menuManager.aLaCarte', lang),
 };
 ---
 
@@ -36,7 +86,59 @@ const i18n = {
       <button id="btn-add-menu" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('menuManager.newMenu', lang)}</button>
     </div>
 
-    <RestaurantAdminMenuList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={menuColumns}
+      rows={menuRows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/menus"
+      search={search}
+      rowActions={rowActions}
+    />
+
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold">{t('menuManager.categoriesLabel', lang)}</h2>
+      <div class="flex items-center gap-2">
+        <select id="add-cat-menu" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
+          {result.items.map((menu) => <option value={menu.id}>{nameOf(menu.translations)}</option>)}
+        </select>
+        <button id="btn-add-cat" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('menuManager.addCategory', lang)}</button>
+      </div>
+    </div>
+    <AdminTable
+      lang={lang}
+      columns={categoryColumns}
+      rows={categoryRows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.categories.length}
+      basePath="/admin/menus"
+      search={search}
+      rowActions={rowActions}
+    />
+
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold">{t('menuManager.dishesSuffix', lang)}</h2>
+      <div class="flex items-center gap-2">
+        <select id="add-item-category" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
+          {result.categories.map((category) => <option value={category.id}>{nameOf(category.translations)}</option>)}
+        </select>
+        <button id="btn-add-item" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('menuManager.addItem', lang)}</button>
+      </div>
+    </div>
+    <AdminTable
+      lang={lang}
+      columns={itemColumns}
+      rows={itemRows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.menuItems.length}
+      basePath="/admin/menus"
+      search={search}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Menu Dialog -->
@@ -158,7 +260,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ locales: LOCALES, i18n }}>
+  <script is:inline define:vars={{ locales: LOCALES, i18n, menus: result.items, categories: result.categories, menuItems: result.menuItems }}>
     const API = (action, body) => fetch(`/_actions/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
     function setupTabs(id) {
@@ -181,19 +283,6 @@ const i18n = {
     document.querySelectorAll('[data-close-cat]').forEach(el => el.addEventListener('click', () => closeD('cat-dialog')));
     document.querySelectorAll('[data-close-item]').forEach(el => el.addEventListener('click', () => closeD('item-dialog')));
 
-    let menus = [], categories = [], items = [];
-
-    async function loadAll() {
-      const [mRes, cRes, iRes] = await Promise.all([API('listMenus', {}), API('listMenuCategories', {}), API('listMenuItems', {})]);
-      const mData = mRes?.data ?? mRes ?? [];
-      const cData = cRes?.data ?? cRes ?? [];
-      const iData = iRes?.data ?? iRes ?? [];
-      menus = Array.isArray(mData) ? mData.filter(Boolean) : [];
-      categories = Array.isArray(cData) ? cData.filter(Boolean) : [];
-      items = Array.isArray(iData) ? iData.filter(Boolean) : [];
-      window.renderRestaurantAdminMenus(menus, categories, items);
-    }
-
     // MENU CRUD
     document.getElementById('btn-add-menu')?.addEventListener('click', () => {
       document.getElementById('menu-form').reset();
@@ -215,11 +304,12 @@ const i18n = {
       e.preventDefault(); const f = e.target; const id = f.querySelector('[name=id]').value || undefined;
       const translations = locales.map(loc => ({ locale: loc, name: f.querySelector(`[name=trans_${loc}_name]`).value, description: f.querySelector(`[name=trans_${loc}_description]`).value || '' }));
       await API('saveMenu', { id, slug: f.slug.value, price: f.price.value || null, year: f.year.value ? parseInt(f.year.value) : null, startDate: f.startDate.value || null, endDate: f.endDate.value || null, isActive: f.querySelector('[name=isActive]').checked, sortOrder: parseInt(f.sortOrder.value) || 0, translations });
-      closeD('menu-dialog'); loadAll();
+      closeD('menu-dialog'); window.location.reload();
     });
-    window.delMenu = async id => { if (!confirm(i18n.confirmDeleteMenu)) return; await API('deleteMenu', { id }); loadAll(); };
+    window.delMenu = async id => { if (!confirm(i18n.confirmDeleteMenu)) return; await API('deleteMenu', { id }); window.location.reload(); };
 
     // CATEGORY CRUD
+    document.getElementById('btn-add-cat')?.addEventListener('click', () => window.addCat(document.getElementById('add-cat-menu')?.value));
     window.addCat = function(menuId) {
       const f = document.getElementById('cat-form'); f.reset(); f.querySelector('[name=id]').value = ''; f.querySelector('[name=menuId]').value = menuId;
       document.getElementById('cat-dialog-title').textContent = i18n.newCategoryTitle; openD('cat-dialog');
@@ -235,17 +325,18 @@ const i18n = {
       e.preventDefault(); const f = e.target; const id = f.querySelector('[name=id]').value || undefined;
       const translations = locales.map(loc => ({ locale: loc, name: f.querySelector(`[name=trans_${loc}_name]`).value, description: f.querySelector(`[name=trans_${loc}_description]`).value || '' }));
       await API('saveMenuCategory', { id, menuId: f.querySelector('[name=menuId]').value || null, slug: f.slug.value, isActive: f.querySelector('[name=isActive]').checked, sortOrder: parseInt(f.sortOrder.value) || 0, translations });
-      closeD('cat-dialog'); loadAll();
+      closeD('cat-dialog'); window.location.reload();
     });
-    window.delCat = async id => { if (!confirm(i18n.confirmDeleteCategory)) return; await API('deleteMenuCategory', { id }); loadAll(); };
+    window.delCat = async id => { if (!confirm(i18n.confirmDeleteCategory)) return; await API('deleteMenuCategory', { id }); window.location.reload(); };
 
     // ITEM CRUD
+    document.getElementById('btn-add-item')?.addEventListener('click', () => window.addItem(document.getElementById('add-item-category')?.value));
     window.addItem = function(categoryId) {
       const f = document.getElementById('item-form'); f.reset(); f.querySelector('[name=id]').value = ''; f.querySelector('[name=categoryId]').value = categoryId;
       document.getElementById('item-dialog-title').textContent = i18n.newItemTitle; openD('item-dialog');
     };
     window.editItem = function(id) {
-      const it = items.find(x => x.id === id); if (!it) return;
+      const it = menuItems.find(x => x.id === id); if (!it) return;
       const f = document.getElementById('item-form'); f.querySelector('[name=id]').value = it.id; f.querySelector('[name=categoryId]').value = it.categoryId;
       f.slug.value = it.slug; f.price.value = it.price; f.sortOrder.value = it.sortOrder || 0;
       f.querySelector('[name=isSignature]').checked = it.isSignature; f.querySelector('[name=isVegetarian]').checked = it.isVegetarian;
@@ -257,10 +348,20 @@ const i18n = {
       e.preventDefault(); const f = e.target; const id = f.querySelector('[name=id]').value || undefined;
       const translations = locales.map(loc => ({ locale: loc, name: f.querySelector(`[name=trans_${loc}_name]`).value, description: f.querySelector(`[name=trans_${loc}_description]`).value || '' }));
       await API('saveMenuItem', { id, categoryId: f.querySelector('[name=categoryId]').value, slug: f.slug.value, price: f.price.value, isSignature: f.querySelector('[name=isSignature]').checked, isVegetarian: f.querySelector('[name=isVegetarian]').checked, isVegan: f.querySelector('[name=isVegan]').checked, isGlutenFree: f.querySelector('[name=isGlutenFree]').checked, isActive: f.querySelector('[name=isActive]').checked, sortOrder: parseInt(f.sortOrder.value) || 0, translations });
-      closeD('item-dialog'); loadAll();
+      closeD('item-dialog'); window.location.reload();
     });
-    window.delItem = async id => { if (!confirm(i18n.confirmDeleteItem)) return; await API('deleteMenuItem', { id }); loadAll(); };
+    window.delItem = async id => { if (!confirm(i18n.confirmDeleteItem)) return; await API('deleteMenuItem', { id }); window.location.reload(); };
 
-    loadAll();
+    window.addEventListener('admin-table-action', (event) => {
+      const { kind, id } = event.detail;
+      const entities = [
+        { rows: menus, edit: window.editMenu, del: window.delMenu },
+        { rows: categories, edit: window.editCat, del: window.delCat },
+        { rows: menuItems, edit: window.editItem, del: window.delItem },
+      ];
+      const entity = entities.find(item => item.rows.some(row => row.id === id));
+      if (!entity) return;
+      (kind === 'edit' ? entity.edit : entity.del)(id);
+    });
   </script>
 </AdminLayout>

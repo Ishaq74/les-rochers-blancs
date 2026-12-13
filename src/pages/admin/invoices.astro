@@ -1,36 +1,56 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
-import { InvoiceList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const rawStatus = Astro.url.searchParams.get('status') ?? '';
+const statuses = ['draft', 'sent', 'paid', 'overdue', 'cancelled'] as const;
+const status = statuses.find((value) => value === rawStatus) ?? '';
+const result = await guestRecordsLoaders.listAdminInvoices({ page, search, status, limit: 20 });
+
+const columns = [
+  { key: 'number', label: t('invoices.table.number', lang) },
+  { key: 'client', label: t('invoices.table.client', lang) },
+  { key: 'status', label: t('invoices.table.status', lang) },
+  { key: 'date', label: t('invoices.table.date', lang) },
+  { key: 'dueDate', label: t('invoices.table.dueDate', lang) },
+  { key: 'total', label: t('invoices.table.total', lang) },
+];
+const rows = result.items.map((r) => ({
+  id: r.id,
+  number: r.invoiceNumber,
+  client: r.clientId || '—',
+  status: t(`invoices.status.${r.status}`, lang),
+  date: r.issueDate || '',
+  dueDate: r.dueDate || '',
+  total: `${r.total || '0'} €`,
+}));
+const filters = [
+  {
+    param: 'status',
+    label: t('invoices.table.status', lang),
+    options: [
+      { value: '', label: t('common.all', lang) },
+      ...statuses.map((value) => ({ value, label: t(`invoices.status.${value}`, lang) })),
+    ],
+  },
+];
+const activeFilters = { status };
+const rowActions = [
+  { kind: 'edit', label: t('common.edit', lang) },
+  { kind: 'delete', label: t('common.delete', lang) },
+] as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
+
 const i18n = {
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  status: t('common.status', lang),
-  actions: t('common.actions', lang),
-  noItems: t('invoices.noItems', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
-  notes: t('common.notes', lang),
   newTitle: t('invoices.newTitle', lang),
   editTitle: t('invoices.editTitle', lang),
   confirmDelete: t('invoices.confirmDelete', lang),
-  statusDraft: t('invoices.status.draft', lang),
-  statusSent: t('invoices.status.sent', lang),
-  statusPaid: t('invoices.status.paid', lang),
-  statusOverdue: t('invoices.status.overdue', lang),
-  statusCancelled: t('invoices.status.cancelled', lang),
-  number: t('invoices.table.number', lang),
-  client: t('invoices.table.client', lang),
-  date: t('invoices.table.date', lang),
-  dueDate: t('invoices.table.dueDate', lang),
-  total: t('invoices.table.total', lang),
-  countSuffix: t('invoices.table.number', lang),
   descPlaceholder: t('invoices.form.descriptionPlaceholder', lang),
-  lines: t('invoices.form.lines', lang),
-  addLine: t('invoices.form.addLine', lang),
-  subtotal: t('invoices.form.subtotal', lang),
 };
 ---
 
@@ -44,17 +64,19 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">+ {t('invoices.new', lang)}</button>
     </div>
 
-    <div class="flex gap-2 flex-wrap" id="status-filters">
-      <button data-status="" class="rounded-full px-3 py-1 text-xs font-medium border border-input bg-primary text-primary-foreground">{t('common.all', lang)}</button>
-      <button data-status="draft" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('invoices.status.draft', lang)}</button>
-      <button data-status="sent" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('invoices.status.sent', lang)}</button>
-      <button data-status="paid" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('invoices.status.paid', lang)}</button>
-      <button data-status="overdue" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('invoices.status.overdue', lang)}</button>
-      <button data-status="cancelled" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('invoices.status.cancelled', lang)}</button>
-    </div>
-
-    <InvoiceList lang={lang} i18n={i18n} />
-    <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/invoices"
+      search={search}
+      filters={filters}
+      activeFilters={activeFilters}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Invoice Dialog -->
@@ -104,34 +126,10 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, invoices: result.items }}>
     const API = (a,b) => fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')} function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
-
-    let currentPage=1, currentStatus='';
-    let result={items:[],total:0,totalPages:0};
-
-    document.querySelectorAll('#status-filters button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#status-filters button').forEach(b => { b.classList.remove('bg-primary','text-primary-foreground'); b.classList.add('hover:bg-muted'); });
-        btn.classList.add('bg-primary','text-primary-foreground'); btn.classList.remove('hover:bg-muted');
-        currentStatus = btn.dataset.status; currentPage=1; load();
-      });
-    });
-
-    async function load(){
-      const p={page:currentPage,limit:20};
-      if(currentStatus)p.status=currentStatus;
-      const r=await API('listInvoices',p);result=r.data??r;render();
-    }
-    function render(){
-      const items=result.items||[];
-      window.renderInvoiceAdminItems(items);
-      if(!items.length){document.getElementById('pagination').innerHTML='';return;}
-      document.getElementById('pagination').innerHTML=`<span>${result.total||0} facture(s)</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
-    }
-    window.goPage=p=>{currentPage=p;load()};
 
     // Line items
     let lineIdx=0;
@@ -170,7 +168,7 @@ const i18n = {
     });
 
     window.edit=async function(id){
-      const r=(result.items||[]).find(x=>x.id===id);if(!r)return;
+      const r=(invoices||[]).find(x=>x.id===id);if(!r)return;
       const f=document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id; f.invoiceNumber.value=r.invoiceNumber;
       f.status.value=r.status; f.clientId.value=r.clientId||'';
@@ -204,9 +202,15 @@ const i18n = {
       const rate=parseFloat(f.taxRate.value||'20');
       const tax=(sub*rate/100);
       await API('saveInvoice',{id,invoiceNumber:f.invoiceNumber.value,clientId:f.clientId.value||undefined,reservationId:f.reservationId.value||undefined,status:f.status.value,issueDate:f.issueDate.value,dueDate:f.dueDate.value,subtotal:sub.toFixed(2),taxRate:rate.toString(),taxAmount:tax.toFixed(2),total:(sub+tax).toFixed(2),notes:f.notes.value||undefined,items});
-      closeD();load();
+      closeD(); window.location.reload();
     });
-    window.del=async id=>{if(!confirm(i18n.confirmDelete))return;await API('deleteInvoice',{id});load()};
-    load();
+
+    window.addEventListener('admin-table-action', async (event) => {
+      const { kind, id } = event.detail;
+      if (kind === 'edit') { window.edit(id); return; }
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteInvoice',{id});
+      window.location.reload();
+    });
   </script>
 </AdminLayout>

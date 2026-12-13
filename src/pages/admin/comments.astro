@@ -1,29 +1,66 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { blogLoaders } from '@/modules/blog/loaders';
 import { t } from '@/lib/i18n';
-import { CommentAdminList } from '@/modules/blog/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const status = Astro.url.searchParams.get('status') ?? '';
+const result = await blogLoaders.listAdminComments({ page, search, status, limit: 20 });
+
+const statusLabel = (value: string) => t(`comments.status.${value}`, lang);
+const columns = [
+  { key: 'author', label: t('comments.table.author', lang) },
+  { key: 'email', label: t('contact.emailLabel', lang) },
+  { key: 'comment', label: t('comments.table.comment', lang) },
+  { key: 'article', label: t('comments.table.article', lang) },
+  { key: 'status', label: t('comments.table.status', lang) },
+  { key: 'date', label: t('comments.table.date', lang) },
+];
+const rows = result.items.map((item) => ({
+  id: item.id,
+  author: item.authorName,
+  email: item.authorEmail,
+  comment: item.content.length > 80 ? `${item.content.slice(0, 80)}…` : item.content,
+  article: item.postSlug || '—',
+  status: statusLabel(item.moderationState || 'pending'),
+  date: item.createdAt
+    ? new Date(item.createdAt).toLocaleString('fr-FR', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      })
+    : '—',
+}));
+const filters = [
+  {
+    param: 'status',
+    label: t('comments.table.status', lang),
+    options: [
+      { value: '', label: t('comments.filterAll', lang) },
+      { value: 'pending', label: t('comments.status.pending', lang) },
+      { value: 'approved', label: t('comments.status.approved', lang) },
+      { value: 'rejected', label: t('comments.status.rejected', lang) },
+    ],
+  },
+];
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.view', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  all: t('comments.filterAll', lang),
-  pending: t('comments.status.pending', lang),
-  approved: t('comments.status.approved', lang),
-  rejected: t('comments.status.rejected', lang),
   view: t('common.view', lang),
   approve: t('comments.approve', lang),
   reject: t('comments.reject', lang),
   delete: t('common.delete', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
-  countSuffix: t('comments.countSuffix', lang),
   close: t('common.close', lang),
   author: t('comments.table.author', lang),
   comment: t('comments.table.comment', lang),
   article: t('comments.table.article', lang),
   status: t('comments.table.status', lang),
   date: t('comments.table.date', lang),
-  actions: t('comments.table.actions', lang),
-  noProcessed: t('comments.noProcessed', lang),
   emailLabel: t('contact.emailLabel', lang),
   confirmDelete: t('comments.toast.confirmDelete', lang),
   toastApproved: t('comments.toast.approved', lang),
@@ -41,14 +78,19 @@ const i18n = {
       </div>
     </div>
 
-    <div class="flex gap-2" id="status-filters">
-      <button data-status="" class="rounded-full px-3 py-1 text-xs font-medium border border-input bg-primary text-primary-foreground">{t('comments.filterAll', lang)}</button>
-      <button data-status="pending" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('comments.status.pending', lang)}</button>
-      <button data-status="approved" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('comments.status.approved', lang)}</button>
-      <button data-status="rejected" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('comments.status.rejected', lang)}</button>
-    </div>
-
-    <CommentAdminList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/comments"
+      search={search}
+      filters={filters}
+      activeFilters={{ status }}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Comment Detail Dialog -->
@@ -67,56 +109,79 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
-    const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
-    function openD(){document.getElementById('detail-dialog')?.classList.remove('hidden')}function closeD(){document.getElementById('detail-dialog')?.classList.add('hidden')}
-    document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
+  <script is:inline define:vars={{ i18n, comments: result.items }}>
+    const API = (a, b) => fetch(`/_actions/${a}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(b),
+    }).then((r) => r.json());
 
-    let currentPage=1,statusFilter=null;
-    let result={items:[],total:0,totalPages:0};
+    function openD() { document.getElementById('detail-dialog')?.classList.remove('hidden'); }
+    function closeD() { document.getElementById('detail-dialog')?.classList.add('hidden'); }
+    document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeD));
 
-    document.querySelectorAll('#status-filters button').forEach(btn=>{
-      btn.addEventListener('click',()=>{
-        document.querySelectorAll('#status-filters button').forEach(b=>{b.classList.remove('bg-primary','text-primary-foreground');b.classList.add('hover:bg-muted')});
-        btn.classList.add('bg-primary','text-primary-foreground');btn.classList.remove('hover:bg-muted');
-        statusFilter=btn.dataset.status||null;currentPage=1;load();
-      });
-    });
+    function getStatus(row) { return row.moderationState || 'pending'; }
 
-    async function load(){
-      const p={page:currentPage,limit:20};
-      if(statusFilter)p.status=statusFilter;
-      const r=await API('listComments',p);result=r.data??r;render();
-    }
+    window.view = function (id) {
+      const row = comments.find((item) => item.id === id);
+      if (!row) return;
+      document.getElementById('det-author').textContent = row.authorName;
+      document.getElementById('det-email').textContent = row.authorEmail;
+      document.getElementById('det-post').textContent = row.postSlug || '—';
+      document.getElementById('det-date').textContent = row.createdAt
+        ? new Date(row.createdAt).toLocaleString('fr-FR', {
+            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+          })
+        : '';
+      document.getElementById('det-content').textContent = row.content;
 
-    function getStatus(r){
-      return r.moderationState || 'pending';
-    }
-
-    function render(){
-      window.renderBlogAdminComments(result, currentPage);
-    }
-    window.goPage=p=>{currentPage=p;load()};
-
-    window.view=function(id){
-      const r=(result.items||[]).find(x=>x.id===id);if(!r)return;
-      document.getElementById('det-author').textContent=r.authorName;
-      document.getElementById('det-email').textContent=r.authorEmail;
-      document.getElementById('det-post').textContent=r.postSlug||'—';
-      document.getElementById('det-date').textContent=r.createdAt?new Date(r.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-      document.getElementById('det-content').textContent=r.content;
-      const s=getStatus(r);
-      let btns=`<button type="button" data-close class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">${i18n.close}</button>`;
-      if(s!=='approved') btns=`<button type="button" onclick="approve('${escapeHtml(r.id)}');closeD()" class="inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700">Approuver</button>`+btns;
-      if(s!=='rejected') btns=`<button type="button" onclick="reject('${escapeHtml(r.id)}');closeD()" class="inline-flex items-center rounded-md bg-yellow-600 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-700">Rejeter</button>`+btns;
-      document.getElementById('det-actions').innerHTML=btns;
-      document.getElementById('det-actions').querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
+      const state = getStatus(row);
+      const actions = document.getElementById('det-actions');
+      actions.replaceChildren();
+      if (state !== 'approved') actions.append(moderationButton(i18n.approve, 'approve', row.id));
+      if (state !== 'rejected') actions.append(moderationButton(i18n.reject, 'reject', row.id));
+      actions.append(moderationButton(i18n.close, 'close', row.id));
       openD();
     };
 
-    window.approve=async function(id){await API('approveComment',{id});showToast(i18n.toastApproved,'success');load()};
-    window.reject=async function(id){await API('rejectComment',{id});showToast(i18n.toastRejected,'success');load()};
-    window.del=async function(id){if(!confirm(i18n.confirmDelete))return;await API('deleteComment',{id});showToast(i18n.toastDeleted,'success');load()};
-    load();
+    function moderationButton(label, kind, id) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.className = kind === 'close'
+        ? 'inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted'
+        : kind === 'approve'
+          ? 'inline-flex items-center rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700'
+          : 'inline-flex items-center rounded-md bg-yellow-600 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-700';
+      button.addEventListener('click', async () => {
+        closeD();
+        if (kind === 'approve') await window.approve(id);
+        else if (kind === 'reject') await window.reject(id);
+      });
+      return button;
+    }
+
+    window.approve = async function (id) {
+      await API('approveComment', { id });
+      showToast(i18n.toastApproved, 'success');
+      window.location.reload();
+    };
+    window.reject = async function (id) {
+      await API('rejectComment', { id });
+      showToast(i18n.toastRejected, 'success');
+      window.location.reload();
+    };
+    window.del = async function (id) {
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteComment', { id });
+      showToast(i18n.toastDeleted, 'success');
+      window.location.reload();
+    };
+
+    window.addEventListener('admin-table-action', function (event) {
+      const id = event.detail.id;
+      if (event.detail.kind === 'edit') window.view(id);
+      else if (event.detail.kind === 'delete') window.del(id);
+    });
   </script>
 </AdminLayout>

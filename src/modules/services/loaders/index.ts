@@ -1,10 +1,15 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { pickTranslation } from '@/core/localized-read';
+import { escapeLikePattern, pickTranslation } from '@/core/localized-read';
 import { readPublic } from '@/core/public-read';
 import { services, serviceTranslations } from '@/modules/services/schema';
 
 type Database = typeof defaultDb;
+type AdminServiceSort = 'name:asc' | 'name:desc' | 'sortOrder:asc';
+
+function adminServiceSort(value: string | undefined): AdminServiceSort {
+  return value === 'name:desc' || value === 'sortOrder:asc' ? value : 'name:asc';
+}
 
 export function createServicesLoaders(database: Database = defaultDb) {
   return {
@@ -15,6 +20,48 @@ export function createServicesLoaders(database: Database = defaultDb) {
         ...row,
         translations: translations.filter((item) => item.serviceId === row.id),
       }));
+    },
+
+    /**
+     * Liste d'administration des services : recherche et tri portés par l'URL.
+     * Les traductions restent sur la ligne pour l'éditeur.
+     */
+    async listAdminServices(options: { search?: string; sortOrder?: string } = {}) {
+      const query = escapeLikePattern(options.search?.trim() ?? '');
+      const sort = adminServiceSort(options.sortOrder);
+
+      let condition: SQL | undefined;
+      if (query) {
+        const matches = await database
+          .select({ serviceId: serviceTranslations.serviceId })
+          .from(serviceTranslations)
+          .where(ilike(serviceTranslations.name, `%${query}%`));
+        condition = or(
+          ilike(services.slug, `%${query}%`),
+          inArray(services.id, matches.map((row) => row.serviceId)),
+        );
+      }
+
+      const rows = await database.select().from(services).where(condition);
+      const translations = await database.select().from(serviceTranslations);
+      const items = rows.map((row) => {
+        const rowTranslations = translations.filter((item) => item.serviceId === row.id);
+        return {
+          ...row,
+          name: pickTranslation(rowTranslations, 'fr')?.name ?? '',
+          translations: rowTranslations,
+        };
+      });
+
+      if (sort === 'sortOrder:asc') {
+        items.sort((a, b) => a.sortOrder - b.sortOrder);
+      } else if (sort === 'name:desc') {
+        items.sort((a, b) => b.name.localeCompare(a.name));
+      } else {
+        items.sort((a, b) => a.name.localeCompare(b.name));
+      }
+
+      return { items };
     },
 
     async listPublicServices(locale: string, search?: string) {

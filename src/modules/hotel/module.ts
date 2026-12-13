@@ -24,4 +24,5 @@ assertModuleCapabilityProviders(hotelModule);
 
 export const hotelExports = {
   actions: hotelImplementation.actions,
+  loaders: hotelImplementation.loaders,
 } as const;

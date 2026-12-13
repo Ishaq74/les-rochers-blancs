@@ -27,7 +27,7 @@ describe('Hotel module boundaries', () => {
       comments: false,
       moderation: false,
       cache: true,
-      search: false,
+      search: true,
     });
   });
 
@@ -48,5 +48,6 @@ describe('Hotel module boundaries', () => {
     expect(source).not.toContain('defineModuleCapabilities');
     expect(source).not.toMatch(/\bcapabilities\s*:/);
     expect(hotelExports.actions).toBe(hotelImplementation.actions);
+    expect(hotelExports.loaders).toBe(hotelImplementation.loaders);
   });
 });

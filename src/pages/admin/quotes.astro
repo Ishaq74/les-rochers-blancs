@@ -1,54 +1,60 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
-import { QuoteList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const rawStatus = Astro.url.searchParams.get('status') ?? '';
+const statuses = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'] as const;
+const status = statuses.find((value) => value === rawStatus) ?? '';
+const result = await guestRecordsLoaders.listAdminQuotes({ page, search, status, limit: 20 });
+
+const columns = [
+  { key: 'number', label: t('quotes.table.number', lang) },
+  { key: 'client', label: t('quotes.table.client', lang) },
+  { key: 'status', label: t('quotes.table.status', lang) },
+  { key: 'date', label: t('quotes.table.date', lang) },
+  { key: 'validity', label: t('quotes.table.validity', lang) },
+  { key: 'total', label: t('quotes.table.total', lang) },
+];
+const rows = result.items.map((r) => ({
+  id: r.id,
+  number: r.quoteNumber,
+  client: r.clientId || '—',
+  status: t(`quotes.status.${r.status}`, lang),
+  date: r.issueDate || '',
+  validity: r.validUntil || '',
+  total: `${r.total || '0'} €`,
+}));
+const filters = [
+  {
+    param: 'status',
+    label: t('quotes.table.status', lang),
+    options: [
+      { value: '', label: t('common.all', lang) },
+      ...statuses.map((value) => ({ value, label: t(`quotes.status.${value}`, lang) })),
+    ],
+  },
+];
+// La table partagée transmet chaque `kind` dans l'événement : les actions
+// métier gardent leur dialogue sans modifier le composant commun.
+const rowActions = [
+  { kind: 'edit', label: t('common.edit', lang) },
+  { kind: 'convert', label: t('quotes.convert.toInvoice', lang) },
+  { kind: 'delete', label: t('common.delete', lang) },
+] as unknown as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
+const activeFilters = { status };
+
 const i18n = {
-  all: t('common.all', lang),
-  actions: t('common.actions', lang),
-  noItems: t('quotes.noItems', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
-  notes: t('common.notes', lang),
-  status: t('common.status', lang),
   newTitle: t('quotes.newTitle', lang),
   editTitle: t('quotes.editTitle', lang),
   confirmDelete: t('quotes.confirmDelete', lang),
-  countSuffix: t('quotes.countSuffix', lang),
-  statusDraft: t('quotes.status.draft', lang),
-  statusSent: t('quotes.status.sent', lang),
-  statusAccepted: t('quotes.status.accepted', lang),
-  statusRejected: t('quotes.status.rejected', lang),
-  statusExpired: t('quotes.status.expired', lang),
-  statusConverted: t('quotes.status.converted', lang),
-  convertTitle: t('quotes.convert.title', lang),
-  convertInvoiceNumber: t('quotes.convert.invoiceNumber', lang),
-  convertDueDate: t('quotes.convert.dueDate', lang),
-  convertSubmit: t('quotes.convert.submit', lang),
-  convertToInvoice: t('quotes.convert.toInvoice', lang),
-  tableNumber: t('quotes.table.number', lang),
-  tableClient: t('quotes.table.client', lang),
-  tableDate: t('quotes.table.date', lang),
-  tableValidity: t('quotes.table.validity', lang),
-  tableTotal: t('quotes.table.total', lang),
-  formNumber: t('quotes.form.number', lang),
-  formClient: t('quotes.form.client', lang),
-  formClientPlaceholder: t('quotes.form.clientPlaceholder', lang),
-  formStatus: t('quotes.form.status', lang),
-  formIssueDate: t('quotes.form.issueDate', lang),
-  formValidUntil: t('quotes.form.validUntil', lang),
-  formTaxRate: t('quotes.form.taxRate', lang),
-  formLines: t('quotes.form.lines', lang),
-  formAddLine: t('quotes.form.addLine', lang),
   formDescPlaceholder: t('quotes.form.descriptionPlaceholder', lang),
-  formQtyPlaceholder: t('quotes.form.qtyPlaceholder', lang),
   formPricePlaceholder: t('quotes.form.pricePlaceholder', lang),
-  formSubtotal: t('quotes.form.subtotal', lang),
-  formTax: t('quotes.form.tax', lang),
-  formTotalTtc: t('quotes.form.totalTTC', lang),
 };
 const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
 ---
@@ -63,18 +69,19 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">+ {t('quotes.new', lang)}</button>
     </div>
 
-    <div class="flex gap-2 flex-wrap" id="status-filters">
-      <button data-status="" class="rounded-full px-3 py-1 text-xs font-medium border border-input bg-primary text-primary-foreground">{t('common.all', lang)}</button>
-      <button data-status="draft" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('quotes.status.draft', lang)}</button>
-      <button data-status="sent" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('quotes.status.sent', lang)}</button>
-      <button data-status="accepted" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('quotes.status.accepted', lang)}</button>
-      <button data-status="rejected" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('quotes.status.rejected', lang)}</button>
-      <button data-status="expired" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('quotes.status.expired', lang)}</button>
-      <button data-status="converted" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('quotes.status.converted', lang)}</button>
-    </div>
-
-    <QuoteList lang={lang} i18n={i18n} />
-    <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/quotes"
+      search={search}
+      filters={filters}
+      activeFilters={activeFilters}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Convert to Invoice Dialog -->
@@ -139,34 +146,11 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, quotes: result.items }}>
     const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')}function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
     document.querySelectorAll('[data-close-convert]').forEach(el=>el.addEventListener('click',()=>document.getElementById('convert-dialog')?.classList.add('hidden')));
-
-    let currentPage=1,currentStatus='';
-    let result={items:[],total:0,totalPages:0};
-
-    document.querySelectorAll('#status-filters button').forEach(btn=>{
-      btn.addEventListener('click',()=>{
-        document.querySelectorAll('#status-filters button').forEach(b=>{b.classList.remove('bg-primary','text-primary-foreground');b.classList.add('hover:bg-muted')});
-        btn.classList.add('bg-primary','text-primary-foreground');btn.classList.remove('hover:bg-muted');
-        currentStatus=btn.dataset.status;currentPage=1;load();
-      });
-    });
-
-    async function load(){
-      const p={page:currentPage,limit:20};if(currentStatus)p.status=currentStatus;
-      const r=await API('listQuotes',p);result=r.data??r;render();
-    }
-    function render(){
-      const items=result.items||[];
-      window.renderQuoteAdminItems(items);
-      if(!items.length){document.getElementById('pagination').innerHTML='';return;}
-      document.getElementById('pagination').innerHTML=`<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
-    }
-    window.goPage=p=>{currentPage=p;load()};
 
     // Line items
     let lineIdx=0;
@@ -204,7 +188,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
     });
 
     window.edit=async function(id){
-      const r=(result.items||[]).find(x=>x.id===id);if(!r)return;
+      const r=(quotes||[]).find(x=>x.id===id);if(!r)return;
       const f=document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id;f.quoteNumber.value=r.quoteNumber;
       f.status.value=r.status;f.clientId.value=r.clientId||'';
@@ -236,7 +220,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
       const sub=items.reduce((s,i)=>s+parseFloat(i.total),0);
       const rate=parseFloat(f.taxRate.value||'20');const tax=sub*rate/100;
       await API('saveQuote',{id,quoteNumber:f.quoteNumber.value,clientId:f.clientId.value||undefined,status:f.status.value,issueDate:f.issueDate.value,validUntil:f.validUntil.value,subtotal:sub.toFixed(2),taxRate:rate.toString(),taxAmount:tax.toFixed(2),total:(sub+tax).toFixed(2),notes:f.notes.value||undefined,items});
-      closeD();load();
+      closeD();window.location.reload();
     });
 
     window.convertQ=function(id){
@@ -248,10 +232,20 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
     document.getElementById('convert-form')?.addEventListener('submit',async e=>{
       e.preventDefault();const f=e.target;
       await API('convertQuoteToInvoice',{quoteId:f.querySelector('[name=quoteId]').value,invoiceNumber:f.invoiceNumber.value,dueDate:f.dueDate.value});
-      document.getElementById('convert-dialog')?.classList.add('hidden');load();
+      document.getElementById('convert-dialog')?.classList.add('hidden');window.location.reload();
     });
 
-    window.del=async id=>{if(!confirm(i18n.confirmDelete))return;await API('deleteQuote',{id});load()};
-    load();
+    window.addEventListener('admin-table-action', async (event) => {
+      const { kind, id } = event.detail;
+      if (kind === 'edit') { window.edit(id); return; }
+      if (kind === 'convert') {
+        const quote = (quotes||[]).find(x=>x.id===id);
+        if (quote && quote.status !== 'converted') window.convertQ(id);
+        return;
+      }
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteQuote',{id});
+      window.location.reload();
+    });
   </script>
 </AdminLayout>

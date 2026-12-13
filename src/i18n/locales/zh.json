@@ -54,6 +54,11 @@
     "noItems": "暂无时间段",
     "countSuffix": "个时间段",
     "entryCountSuffix": "条记录",
+    "sort": {
+      "yearDesc": "年份 ↓",
+      "yearAsc": "年份 ↑",
+      "seasonAsc": "季节 A→Z"
+    },
     "form": {
       "season": "季节 *",
       "year": "年份 *",
@@ -391,6 +396,10 @@
     "confirmDelete": "删除此客房？",
     "noItems": "暂无客房",
     "countSuffix": "间客房",
+    "sort": {
+      "pricePerNightAsc": "每晚价格 ↑",
+      "pricePerNightDesc": "每晚价格 ↓"
+    },
     "extras": {
       "title": "附加服务（早餐、食宿…）",
       "new": "添加",
@@ -885,6 +894,7 @@
     "countSuffix": "个文件",
     "gridCountSuffix": "个媒体",
     "sizeUnit": "KB",
+    "size": "大小",
     "uploading": "上传中…",
     "siteAssets": "网站资源（只读）",
     "form": {
@@ -1193,6 +1203,9 @@
     "confirmDelete": "删除此合作伙伴？",
     "noItems": "暂无合作伙伴",
     "countSuffix": "个合作伙伴",
+    "sort": {
+      "orderAsc": "顺序 ↑"
+    },
     "form": {
       "name": "名称 *",
       "url": "网站链接",
@@ -1374,6 +1387,14 @@
     "average": "平均分",
     "helpful": "有用",
     "noReviews": "暂无评价。",
+    "table": {
+      "rating": "评分",
+      "review": "评价内容",
+      "target": "目标",
+      "date": "日期",
+      "user": "用户",
+      "reviewId": "评价 ID"
+    },
     "form": {
       "title": "发表评价",
       "rating": "评分",

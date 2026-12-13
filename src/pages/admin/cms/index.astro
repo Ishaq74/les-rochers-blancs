@@ -1,28 +1,52 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { contentLoaders } from '@/modules/content/loaders';
 import { t } from '@/lib/i18n';
-import { CmsPageList } from '@/modules/content/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const type = Astro.url.searchParams.get('type') ?? '';
+const result = await contentLoaders.listAdminPages({ page, search, type, limit: 20 });
+
+const columns = [
+  { key: 'title', label: t('contentManager.pageForm.title', lang) },
+  { key: 'slug', label: t('common.slug', lang) },
+  { key: 'type', label: t('common.type', lang) },
+  { key: 'modified', label: t('contentManager.table.modified', lang) },
+];
+const rows = result.items.map((item) => ({
+  id: item.slug,
+  title: item.title,
+  slug: `/${item.slug}`,
+  type: item.isSystem ? t('contentManager.system', lang) : t('contentManager.custom', lang),
+  modified: item.updatedAt
+    ? new Date(item.updatedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
+    : '—',
+}));
+const filters = [
+  {
+    param: 'type',
+    label: t('common.type', lang),
+    options: [
+      { value: '', label: t('contentManager.filterAll', lang) },
+      { value: 'system', label: t('contentManager.filterSystem', lang) },
+      { value: 'custom', label: t('contentManager.filterCustom', lang) },
+    ],
+  },
+];
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+const bootstrapAccueil = !search && !type && !result.items.some((item) => item.slug === 'accueil');
+
 const i18n = {
-  system: t('contentManager.system', lang),
-  custom: t('contentManager.custom', lang),
-  sectionsContent: t('contentManager.sectionsContent', lang),
-  loading: t('common.loading', lang),
-  noPages: t('contentManager.noPages', lang),
-  emptyHint: t('contentManager.emptyHint', lang),
-  pageTitle: t('contentManager.pageForm.title', lang),
-  pageType: t('common.type', lang),
-  modified: t('contentManager.table.modified', lang),
-  slug: t('common.slug', lang),
-  actions: t('common.actions', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  results: t('common.results', lang),
   confirmDeletePage: t('contentManager.confirmDeletePage', lang),
   pageDeleted: t('contentManager.pageToast.deleted', lang),
   deleteError: t('contentManager.pageToast.deleteError', lang),
-  loadError: t('contentManager.pageToast.loadError', lang),
   titleRequired: t('contentManager.pageToast.titleRequired', lang),
   slugInvalid: t('contentManager.pageToast.slugInvalid', lang),
   slugExists: t('contentManager.pageToast.slugExists', lang),
@@ -32,7 +56,6 @@ const i18n = {
 
 <AdminLayout title={t('contentManager.pagesTitle', lang)} activeNav="pages" lang={lang}>
   <div class="space-y-6">
-    <!-- Header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">{t('contentManager.pagesTitle', lang)}</h1>
@@ -44,44 +67,19 @@ const i18n = {
       </button>
     </div>
 
-    <!-- Toolbar: Search + View toggle + Filter -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-1 items-center gap-3">
-        <!-- Search -->
-        <div class="relative flex-1 max-w-sm">
-          <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="search-input" type="search" placeholder={t('contentManager.searchPages', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        </div>
-        <!-- Type filter -->
-        <select id="filter-type" class="h-9 rounded-md border border-input bg-background px-3 text-sm">
-          <option value="all">{t('contentManager.filterAll', lang)}</option>
-          <option value="system">{t('contentManager.filterSystem', lang)}</option>
-          <option value="custom">{t('contentManager.filterCustom', lang)}</option>
-        </select>
-      </div>
-      <!-- View mode toggle -->
-      <div class="flex items-center rounded-md border border-input p-0.5 bg-muted/30 self-start sm:self-auto">
-        <button type="button" data-view="cards" class="rounded px-2.5 py-1.5 text-xs font-medium transition-colors bg-background shadow-sm text-foreground" title="Vue cartes">
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        </button>
-        <button type="button" data-view="list" class="rounded px-2.5 py-1.5 text-xs font-medium transition-colors text-muted-foreground hover:text-foreground" title="Vue liste">
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3" cy="6" r="1" fill="currentColor"/><circle cx="3" cy="12" r="1" fill="currentColor"/><circle cx="3" cy="18" r="1" fill="currentColor"/></svg>
-        </button>
-        <button type="button" data-view="table" class="rounded px-2.5 py-1.5 text-xs font-medium transition-colors text-muted-foreground hover:text-foreground" title="Vue tableau">
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Stats bar -->
-    <div id="stats-bar" class="flex items-center gap-4 text-xs text-muted-foreground">
-      <span id="page-count">— pages</span>
-      <span class="text-border">|</span>
-      <span id="filtered-count"></span>
-    </div>
-
-    <!-- Content area -->
-    <CmsPageList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/cms"
+      search={search}
+      filters={filters}
+      activeFilters={{ type }}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- New page dialog -->
@@ -117,7 +115,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, pages: result.items, bootstrapAccueil }}>
     async function API(action, body) {
       var res = await fetch('/_actions/' + action, {
         method: 'POST',
@@ -127,103 +125,6 @@ const i18n = {
       return res.json();
     }
 
-    var pages = [];
-    var viewMode = localStorage.getItem('cms-view') || 'cards';
-    var searchQuery = '';
-    var filterType = 'all';
-
-    // ---- View mode toggle ----
-    document.querySelectorAll('[data-view]').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        viewMode = btn.dataset.view;
-        localStorage.setItem('cms-view', viewMode);
-        updateViewButtons();
-        render();
-      });
-    });
-
-    function updateViewButtons() {
-      document.querySelectorAll('[data-view]').forEach(function(btn) {
-        var isActive = btn.dataset.view === viewMode;
-        btn.className = 'rounded px-2.5 py-1.5 text-xs font-medium transition-colors ' +
-          (isActive ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground');
-      });
-    }
-    updateViewButtons();
-
-    // ---- Search ----
-    document.getElementById('search-input')?.addEventListener('input', function() {
-      searchQuery = this.value.toLowerCase().trim();
-      render();
-    });
-
-    // ---- Filter ----
-    document.getElementById('filter-type')?.addEventListener('change', function() {
-      filterType = this.value;
-      render();
-    });
-
-    function getFiltered() {
-      return pages.filter(function(p) {
-        if (filterType === 'system' && !p.isSystem) return false;
-        if (filterType === 'custom' && p.isSystem) return false;
-        if (searchQuery && p.title.toLowerCase().indexOf(searchQuery) === -1 && p.slug.toLowerCase().indexOf(searchQuery) === -1) return false;
-        return true;
-      });
-    }
-
-    // ---- Load ----
-    async function load() {
-      try {
-        var res = await API('listPages', {});
-        var data = res?.data ?? res;
-        pages = Array.isArray(data) ? data : [];
-      } catch (e) {
-        pages = [];
-        showToast(i18n.loadError, 'error');
-      }
-
-      if (!pages.find(function(p) { return p.slug === 'accueil'; })) {
-        await API('savePage', { slug: 'accueil', title: "Page d'accueil", isSystem: true, sortOrder: 0 });
-        return load();
-      }
-
-      document.getElementById('page-count').textContent = pages.length + ' page' + (pages.length > 1 ? 's' : '');
-      render();
-    }
-
-    // ---- Render ----
-    function render() {
-      var filteredCount = document.getElementById('filtered-count');
-      var filtered = getFiltered();
-
-      if (searchQuery || filterType !== 'all') {
-        filteredCount.textContent = filtered.length + ' ' + i18n.results;
-      } else {
-        filteredCount.textContent = '';
-      }
-
-      window.renderCmsPages(filtered, viewMode);
-    }
-
-    window.bindCmsDeleteButtons = function (container) {
-      container.querySelectorAll('[data-del]').forEach(function(btn) {
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          var slug = btn.dataset.del;
-          if (!confirm(i18n.confirmDeletePage + ' (' + slug + ')')) return;
-          API('deletePage', { slug: slug }).then(function() {
-            showToast(i18n.pageDeleted, 'success');
-            load();
-          }).catch(function() {
-            showToast(i18n.deleteError, 'error');
-          });
-        });
-      });
-    }
-
-    // ---- Dialog ----
     function openDialog() {
       document.getElementById('page-dialog')?.classList.remove('hidden');
       setTimeout(function() { document.getElementById('new-page-title')?.focus(); }, 100);
@@ -234,10 +135,24 @@ const i18n = {
 
     document.getElementById('btn-add-page')?.addEventListener('click', openDialog);
     document.querySelectorAll('[data-close-dialog]').forEach(function(el) { el.addEventListener('click', closeDialog); });
-
-    // Close dialog on Escape
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') closeDialog();
+    });
+
+    window.addEventListener('admin-table-action', async function(event) {
+      var slug = event.detail.id;
+      if (event.detail.kind === 'edit') {
+        window.location.href = '/admin/cms/' + encodeURIComponent(slug);
+        return;
+      }
+      if (!confirm(i18n.confirmDeletePage + ' (' + slug + ')')) return;
+      try {
+        await API('deletePage', { slug: slug });
+        showToast(i18n.pageDeleted, 'success');
+        window.location.reload();
+      } catch (err) {
+        showToast(i18n.deleteError, 'error');
+      }
     });
 
     document.getElementById('btn-create-page')?.addEventListener('click', async function() {
@@ -260,10 +175,8 @@ const i18n = {
       try {
         await API('savePage', { slug: slug, title: title, isSystem: false, sortOrder: pages.length });
         closeDialog();
-        document.getElementById('new-page-title').value = '';
-        document.getElementById('new-page-slug').value = '';
         showToast(i18n.pageCreated + ' : ' + title, 'success');
-        await load();
+        window.location.reload();
       } catch (err) {
         showToast('Erreur : ' + (err.message || 'Échec de la création'), 'error');
       } finally {
@@ -271,6 +184,9 @@ const i18n = {
       }
     });
 
-    load();
+    if (bootstrapAccueil) {
+      API('savePage', { slug: 'accueil', title: "Page d'accueil", isSystem: true, sortOrder: 0 })
+        .then(function() { window.location.reload(); });
+    }
   </script>
 </AdminLayout>

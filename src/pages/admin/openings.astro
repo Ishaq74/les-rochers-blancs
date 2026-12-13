@@ -1,30 +1,52 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
 import { t, LOCALES } from '@/lib/i18n';
-import { HotelAdminOpeningList } from '@/modules/hotel/components/admin';
+import { hotelLoaders } from '@/modules/hotel/loaders';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const sort = Astro.url.searchParams.get('sort') ?? 'year:desc';
+const result = await hotelLoaders.listAdminOpenings({ page, search, sort, limit: 20 });
+
+const columns = [
+  { key: 'season', label: t('openings.table.season', lang) },
+  { key: 'year', label: t('openings.table.year', lang) },
+  { key: 'restaurant', label: t('openings.table.restaurant', lang) },
+  { key: 'hotel', label: t('openings.table.hotel', lang) },
+  { key: 'status', label: t('common.status', lang) },
+];
+const rows: Record<string, string>[] = result.items.map((row) => {
+  const translation = row.translations.find((item) => item.locale === lang);
+  return {
+    id: row.id,
+    season: translation?.title || row.season,
+    year: String(row.year),
+    restaurant: `${row.restaurantStartDate} → ${row.restaurantEndDate}`,
+    hotel: `${row.hotelStartDate} → ${row.hotelEndDate}`,
+    status: row.isActive ? t('common.active', lang) : t('common.inactive', lang),
+  };
+});
+const filters = [{
+  param: 'sort',
+  label: t('common.sortBy', lang),
+  options: [
+    { value: 'year:desc', label: t('openings.sort.yearDesc', lang) },
+    { value: 'year:asc', label: t('openings.sort.yearAsc', lang) },
+    { value: 'season:asc', label: t('openings.sort.seasonAsc', lang) },
+  ],
+}];
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  title: t('openings.title', lang),
-  subtitle: t('openings.adminSubtitle', lang),
-  new: t('openings.new', lang),
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  active: t('common.active', lang),
-  inactive: t('common.inactive', lang),
   newTitle: t('openings.newTitle', lang),
   editTitle: t('openings.editTitle', lang),
   confirmDelete: t('openings.confirmDelete', lang),
-  noItems: t('openings.noItems', lang),
-  season: t('openings.table.season', lang),
-  year: t('openings.table.year', lang),
-  restaurant: t('openings.table.restaurant', lang),
-  hotel: t('openings.table.hotel', lang),
-  status: t('common.status', lang),
-  actions: t('common.actions', lang),
-  countSuffix: t('openings.entryCountSuffix', lang),
-  seasonSummer: t('openings.seasonOptions.summer', lang),
-  seasonWinter: t('openings.seasonOptions.winter', lang),
 };
 ---
 
@@ -38,20 +60,19 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('openings.new', lang)}</button>
     </div>
 
-    <div class="flex flex-col sm:flex-row gap-3">
-      <div class="relative flex-1">
-        <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input id="data-search" type="search" placeholder={t('common.searchPlaceholder', lang)} class="flex h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground" />
-      </div>
-      <select id="data-sort" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
-        <option value="year:desc">Année ↓</option>
-        <option value="year:asc">Année ↑</option>
-        <option value="season:asc">Saison A→Z</option>
-      </select>
-      <p id="count-label" class="self-center text-sm text-muted-foreground whitespace-nowrap"></p>
-    </div>
-
-    <HotelAdminOpeningList lang={lang} i18n={i18n} />
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/openings"
+      search={search}
+      filters={filters}
+      activeFilters={{ sort }}
+      rowActions={rowActions}
+    />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -78,7 +99,7 @@ const i18n = {
           <label for="is-active" class="text-sm">{t('common.active', lang)}</label>
         </div>
         <div>
-          <p class="text-sm font-medium mb-2">Traductions</p>
+          <p class="text-sm font-medium mb-2">{t('common.translations', lang)}</p>
           <div class="flex gap-1 border-b border-border" id="locale-tabs">
             {LOCALES.map((loc, i) => (
               <button type="button" data-locale={loc} class:list={['px-3 py-1.5 text-sm font-medium border-b-2 transition-colors', i === 0 ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground']}>{loc.toUpperCase()}</button>
@@ -103,7 +124,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ locales: LOCALES, i18n }}>
+  <script is:inline define:vars={{ locales: LOCALES, i18n, openings: result.items }}>
     const API = (a, b) => fetch(`/_actions/${a}`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(b) }).then(r => r.json());
     function setupTabs(id) { const c = document.getElementById(id); if (!c) return; c.querySelectorAll('button[data-locale]').forEach(btn => { btn.addEventListener('click', () => { const loc = btn.dataset.locale; const p = c.closest('.space-y-4') || c.parentElement; c.querySelectorAll('button[data-locale]').forEach(b => { b.classList.toggle('border-primary', b.dataset.locale===loc); b.classList.toggle('text-primary', b.dataset.locale===loc); b.classList.toggle('border-transparent', b.dataset.locale!==loc); b.classList.toggle('text-muted-foreground', b.dataset.locale!==loc); }); p.querySelectorAll('[data-locale-panel]').forEach(el => el.classList.toggle('hidden', el.dataset.localePanel!==loc)); }); }); }
     setupTabs('locale-tabs');
@@ -111,27 +132,9 @@ const i18n = {
     function closeD() { document.getElementById('edit-dialog')?.classList.add('hidden'); }
     document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeD));
 
-    let data = [], filtered = [];
-    function applyFilters() {
-      const q = document.getElementById('data-search')?.value.trim().toLowerCase() || '';
-      let arr = data.slice();
-      if (q) arr = arr.filter(r => {
-        const fr = r.translations?.find(t => t.locale === 'fr') || {};
-        return (fr.title || r.season || '').toLowerCase().includes(q) || String(r.year).includes(q);
-      });
-      const sv = document.getElementById('data-sort')?.value || 'year:desc';
-      const [sk, sd] = sv.split(':');
-      if (sk === 'year') arr.sort((a, b) => sd === 'asc' ? a.year - b.year : b.year - a.year);
-      else arr.sort((a, b) => { const va = a[sk] || ''; const vb = b[sk] || ''; return sd === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va); });
-      filtered = arr;
-      window.renderHotelAdminOpenings(filtered, data.length);
-    }
-    AdminKit.initSearch(document.getElementById('data-search'), () => applyFilters(), 250);
-    AdminKit.initSort(document.getElementById('data-sort'), () => applyFilters());
-    async function load() { const r = await API('listOpenings', {}); data = r.data ?? r ?? []; applyFilters(); }
     document.getElementById('btn-add')?.addEventListener('click', () => { document.getElementById('edit-form').reset(); document.getElementById('edit-form').querySelector('[name=id]').value=''; document.getElementById('dialog-title').textContent=i18n.newTitle; openD(); });
     window.edit = function(id) {
-      const r = data.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');
+      const r = openings.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');
       f.querySelector('[name=id]').value = r.id; f.season.value = r.season; f.year.value = r.year;
       f.restaurantStartDate.value = r.restaurantStartDate; f.restaurantEndDate.value = r.restaurantEndDate;
       f.hotelStartDate.value = r.hotelStartDate; f.hotelEndDate.value = r.hotelEndDate;
@@ -142,13 +145,18 @@ const i18n = {
       document.getElementById('dialog-title').textContent = i18n.editTitle; openD();
     };
 
+    window.addEventListener('admin-table-action', (event) => {
+      const id = event.detail.id;
+      if (event.detail.kind === 'edit') { window.edit(id); return; }
+      window.del(id);
+    });
+
     document.getElementById('edit-form')?.addEventListener('submit', async e => {
       e.preventDefault(); const f = e.target; const id = f.querySelector('[name=id]').value || undefined;
       const translations = locales.map(loc => ({ locale: loc, title: f.querySelector(`[name=trans_${loc}_title]`).value, restaurantLabel: f.querySelector(`[name=trans_${loc}_restaurantLabel]`).value || '', restaurantDates: f.querySelector(`[name=trans_${loc}_restaurantDates]`).value || '', hotelLabel: f.querySelector(`[name=trans_${loc}_hotelLabel]`).value || '', hotelDates: f.querySelector(`[name=trans_${loc}_hotelDates]`).value || '', closedDays: f.querySelector(`[name=trans_${loc}_closedDays]`).value || '' }));
       await API('saveOpening', { id, season: f.season.value, year: parseInt(f.year.value), restaurantStartDate: f.restaurantStartDate.value, restaurantEndDate: f.restaurantEndDate.value, hotelStartDate: f.hotelStartDate.value, hotelEndDate: f.hotelEndDate.value, isActive: f.querySelector('[name=isActive]').checked, sortOrder: parseInt(f.sortOrder.value)||0, translations });
-      closeD(); load();
+      closeD(); window.location.reload();
     });
-    window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deleteOpening', { id }); load(); };
-    load();
+    window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deleteOpening', { id }); window.location.reload(); };
   </script>
 </AdminLayout>

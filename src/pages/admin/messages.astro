@@ -1,27 +1,59 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
-import { MessageList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const unread = Astro.url.searchParams.get('unread') === 'true' ? 'true' : '';
+const result = await guestRecordsLoaders.listAdminMessages({
+  page, search, unreadOnly: unread === 'true', limit: 20,
+});
+
+const columns = [
+  { key: 'sender', label: t('messages.table.sender', lang) },
+  { key: 'message', label: t('messages.table.message', lang) },
+  { key: 'language', label: t('messages.table.language', lang) },
+  { key: 'date', label: t('messages.table.date', lang) },
+];
+const rows = result.items.map((m) => {
+  const created = m.createdAt ? new Date(String(m.createdAt)) : null;
+  const date = created && !Number.isNaN(created.getTime())
+    ? created.toLocaleDateString('fr-FR', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      })
+    : '';
+  return {
+    id: m.id,
+    sender: `${m.isRead ? '' : '● '}${m.name} · ${m.email}`,
+    message: m.message.length > 80 ? `${m.message.slice(0, 80)}…` : m.message,
+    language: m.locale || 'fr',
+    date,
+  };
+});
+const filters = [
+  {
+    param: 'unread',
+    label: t('messages.filterUnread', lang),
+    options: [
+      { value: '', label: t('messages.filterAll', lang) },
+      { value: 'true', label: t('messages.filterUnread', lang) },
+    ],
+  },
+];
+const activeFilters = { unread };
+// La table partagée transmet chaque `kind` dans l'événement : les actions
+// métier gardent leur dialogue sans modifier le composant commun.
+const rowActions = [
+  { kind: 'view', label: t('common.view', lang) },
+  { kind: 'toggleRead', label: `${t('messages.markRead', lang)} / ${t('messages.markUnread', lang)}` },
+  { kind: 'delete', label: t('common.delete', lang) },
+] as unknown as ReadonlyArray<{ kind: 'edit' | 'delete'; label: string }>;
+
 const i18n = {
-  all: t('messages.filterAll', lang),
-  sender: t('messages.table.sender', lang),
-  message: t('messages.table.message', lang),
-  language: t('messages.table.language', lang),
-  date: t('messages.table.date', lang),
-  actions: t('common.actions', lang),
-  noItems: t('messages.noItems', lang),
-  unread: t('messages.filterUnread', lang),
-  detail: t('messages.detail', lang),
-  close: t('common.close', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
-  view: t('common.view', lang),
-  delete: t('common.delete', lang),
-  countSuffix: t('messages.countSuffix', lang),
-  markRead: t('messages.markRead', lang),
-  markUnread: t('messages.markUnread', lang),
   confirmDelete: t('messages.confirmDelete', lang),
   toastDeleted: t('messages.toast.deleted', lang),
   toastMarkedRead: t('messages.toast.markedRead', lang),
@@ -38,13 +70,19 @@ const i18n = {
       </div>
     </div>
 
-    <div class="flex gap-2" id="read-filters">
-      <button data-unread="" class="rounded-full px-3 py-1 text-xs font-medium border border-input bg-primary text-primary-foreground">{t('messages.filterAll', lang)}</button>
-      <button data-unread="true" class="rounded-full px-3 py-1 text-xs font-medium border border-input hover:bg-muted">{t('messages.filterUnread', lang)}</button>
-    </div>
-
-    <MessageList lang={lang} i18n={i18n} />
-    <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/messages"
+      search={search}
+      filters={filters}
+      activeFilters={activeFilters}
+      rowActions={rowActions}
+    />
   </div>
 
   <!-- Message Detail Dialog -->
@@ -65,52 +103,48 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, messages: result.items }}>
     const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
-    function openD(){document.getElementById('detail-dialog')?.classList.remove('hidden')}function closeD(){document.getElementById('detail-dialog')?.classList.add('hidden')}
+    let markedReadOnView=false;
+    function openD(){document.getElementById('detail-dialog')?.classList.remove('hidden')}
+    function closeD(){
+      document.getElementById('detail-dialog')?.classList.add('hidden');
+      if(markedReadOnView){markedReadOnView=false;window.location.reload();}
+    }
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
 
-    let currentPage=1,unreadOnly=false;
-    let result={items:[],total:0,totalPages:0};
-
-    document.querySelectorAll('#read-filters button').forEach(btn=>{
-      btn.addEventListener('click',()=>{
-        document.querySelectorAll('#read-filters button').forEach(b=>{b.classList.remove('bg-primary','text-primary-foreground');b.classList.add('hover:bg-muted')});
-        btn.classList.add('bg-primary','text-primary-foreground');btn.classList.remove('hover:bg-muted');
-        unreadOnly=btn.dataset.unread==='true';currentPage=1;load();
-      });
-    });
-
-    async function load(){
-      const r=await API('listContactMessages',{page:currentPage,limit:20,unreadOnly});
-      result=r.data??r;render();
-    }
-
-    function render(){
-      const items=result.items||[];
-      window.renderMessageAdminItems(items);
-      if(!items.length){document.getElementById('pagination').innerHTML='';return;}
-      document.getElementById('pagination').innerHTML=`<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
-    }
-    window.goPage=p=>{currentPage=p;load()};
-
     window.view=async function(id){
-      const r=(result.items||[]).find(x=>x.id===id);if(!r)return;
+      const r=(messages||[]).find(x=>x.id===id);if(!r)return;
       document.getElementById('det-name').textContent=r.name;
       document.getElementById('det-email').textContent=r.email;
       document.getElementById('det-locale').textContent=r.locale||'fr';
       document.getElementById('det-date').textContent=r.createdAt?new Date(r.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
       document.getElementById('det-message').textContent=r.message;
-      if(!r.isRead){await API('markMessageRead',{id,isRead:true});r.isRead=true;render();}
+      if(!r.isRead){await API('markMessageRead',{id,isRead:true});r.isRead=true;markedReadOnView=true;}
       openD();
     };
 
-    window.toggleRead=async function(id,isRead){
-      await API('markMessageRead',{id,isRead:!isRead});
-      showToast(!isRead ? i18n.toastMarkedRead : i18n.toastMarkedUnread, 'success');
-      load();
+    window.toggleRead=async function(id){
+      const r=(messages||[]).find(x=>x.id===id);if(!r)return;
+      await API('markMessageRead',{id,isRead:!r.isRead});
+      showToast(!r.isRead ? i18n.toastMarkedRead : i18n.toastMarkedUnread, 'success');
+      window.location.reload();
     };
-    window.del=async id=>{if(!confirm(i18n.confirmDelete))return;await API('deleteContactMessage',{id});showToast(i18n.toastDeleted,'success');load()};
-    load();
+    window.del=async id=>{
+      if(!confirm(i18n.confirmDelete))return;
+      await API('deleteContactMessage',{id});
+      showToast(i18n.toastDeleted,'success');
+      window.location.reload();
+    };
+
+    window.addEventListener('admin-table-action', async (event) => {
+      const { kind, id } = event.detail;
+      if (kind === 'view') { window.view(id); return; }
+      if (kind === 'toggleRead') { window.toggleRead(id); return; }
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteContactMessage',{id});
+      showToast(i18n.toastDeleted,'success');
+      window.location.reload();
+    });
   </script>
 </AdminLayout>

@@ -7,9 +7,11 @@ import {
 import { freshness } from '@/core/freshness';
 import * as uploads from '@/lib/uploads';
 import { hotelActions } from './actions';
+import { hotelLoaders } from './loaders';
 
 export const hotelImplementation = {
   actions: hotelActions,
+  loaders: hotelLoaders,
   catalogue,
   uploads,
   freshness,
@@ -25,7 +27,7 @@ export const hotelCapabilityProviders = defineModuleCapabilityProviders({
   comments: undefined,
   moderation: undefined,
   cache: 'freshness',
-  search: undefined,
+  search: 'loaders',
 });
 
 export const hotelCapabilities = deriveModuleCapabilities(hotelCapabilityProviders, hotelImplementation);
