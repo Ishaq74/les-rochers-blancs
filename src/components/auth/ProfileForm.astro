@@ -1,0 +1,127 @@
+---
+import type { Locale } from '@/core/i18n';
+import { t } from '@/core/i18n';
+import { Button } from '@/components/starwind/button';
+import { Card, CardHeader, CardContent } from '@/components/starwind/card';
+import { Input } from '@/components/starwind/input';
+import { Label } from '@/components/starwind/label';
+
+interface Props {
+  lang: Locale;
+  user: {
+    name: string;
+    email: string;
+    image?: string | null;
+  };
+}
+
+const { lang, user } = Astro.props;
+---
+
+<Card>
+  <CardHeader>
+    <h2 class="font-heading text-xl leading-snug font-medium text-foreground">
+      {t('account.identity', lang)}
+    </h2>
+  </CardHeader>
+  <CardContent>
+    <form
+      data-auth-form="profile"
+      data-lang={lang}
+      data-error-generic={t('auth.errorGeneric', lang)}
+      data-success={t('account.saved', lang)}
+      class="space-y-5"
+      novalidate
+    >
+      <p
+        data-auth-error
+        class="hidden rounded-md border border-error/50 bg-error/10 px-3 py-2 text-sm text-error"
+        role="alert"
+      ></p>
+      <p
+        data-auth-success
+        class="hidden rounded-md border border-success/50 bg-success/10 px-3 py-2 text-sm text-success"
+        role="status"
+      ></p>
+
+      <div class="space-y-2">
+        <Label for="profile-name" size="sm">{t('account.fullName', lang)}</Label>
+        <Input
+          id="profile-name"
+          name="name"
+          type="text"
+          value={user.name}
+          required
+          autocomplete="name"
+          aria-label={t('account.fullName', lang)}
+        />
+      </div>
+
+      <div class="space-y-2">
+        <Label for="profile-email" size="sm">{t('account.email', lang)}</Label>
+        <Input
+          id="profile-email"
+          type="email"
+          value={user.email}
+          disabled
+          aria-label={t('account.email', lang)}
+        />
+      </div>
+
+      <Button type="submit" variant="primary" data-auth-submit>
+        {t('account.save', lang)}
+      </Button>
+    </form>
+  </CardContent>
+</Card>
+
+<script>
+  import { authClient } from '@/auth/client';
+
+  const form = document.querySelector<HTMLFormElement>('[data-auth-form="profile"]');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const errorEl = form.querySelector<HTMLElement>('[data-auth-error]');
+      const successEl = form.querySelector<HTMLElement>('[data-auth-success]');
+      const submitBtn = form.querySelector<HTMLButtonElement>('[data-auth-submit]');
+
+      const showError = (message: string | undefined) => {
+        if (!errorEl) return;
+        errorEl.textContent = message ?? '';
+        errorEl.classList.remove('hidden');
+      };
+      const reset = () => {
+        errorEl?.classList.add('hidden');
+        successEl?.classList.add('hidden');
+      };
+
+      reset();
+
+      const name = form.querySelector<HTMLInputElement>('[name="name"]')?.value.trim() ?? '';
+      if (!name) {
+        showError(form.dataset.errorGeneric);
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const { error } = await authClient.updateUser({ name });
+        if (error) {
+          showError(form.dataset.errorGeneric);
+          return;
+        }
+        if (successEl) {
+          successEl.textContent = form.dataset.success ?? '';
+          successEl.classList.remove('hidden');
+        }
+      } catch {
+        showError(form.dataset.errorGeneric);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+</script>

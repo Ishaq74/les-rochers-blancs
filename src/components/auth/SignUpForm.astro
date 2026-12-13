@@ -1,0 +1,149 @@
+---
+import type { Locale } from '@/core/i18n';
+import { t } from '@/core/i18n';
+import { authPath } from '@/core/auth-routes';
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { Label } from '@/components/starwind/label';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const signInHref = authPath(lang, 'signIn');
+---
+
+<form
+  data-auth-form="sign-up"
+  data-lang={lang}
+  data-error-generic={t('auth.errorGeneric', lang)}
+  data-error-email-taken={t('auth.errorEmailTaken', lang)}
+  data-error-password={t('auth.errorPassword', lang)}
+  data-label-sign-up={t('auth.signUp', lang)}
+  data-label-signing-up={t('auth.signingUp', lang)}
+  class="space-y-5"
+  novalidate
+>
+  <p
+    data-auth-error
+    class="hidden rounded-md border border-error/50 bg-error/10 px-3 py-2 text-sm text-error"
+    role="alert"
+  ></p>
+
+  <div class="space-y-2">
+    <Label for="sign-up-name" size="sm">{t('auth.name', lang)}</Label>
+    <Input
+      id="sign-up-name"
+      name="name"
+      type="text"
+      required
+      autocomplete="name"
+      aria-label={t('auth.name', lang)}
+    />
+  </div>
+
+  <div class="space-y-2">
+    <Label for="sign-up-email" size="sm">{t('auth.email', lang)}</Label>
+    <Input
+      id="sign-up-email"
+      name="email"
+      type="email"
+      required
+      autocomplete="email"
+      aria-label={t('auth.email', lang)}
+    />
+  </div>
+
+  <div class="space-y-2">
+    <Label for="sign-up-password" size="sm">{t('auth.password', lang)}</Label>
+    <Input
+      id="sign-up-password"
+      name="password"
+      type="password"
+      required
+      autocomplete="new-password"
+      aria-label={t('auth.password', lang)}
+    />
+  </div>
+
+  <Button type="submit" variant="primary" class="w-full" data-auth-submit>
+    {t('auth.signUp', lang)}
+  </Button>
+
+  <p class="text-center text-sm text-muted-foreground">
+    {t('auth.haveAccount', lang)}{' '}
+    <a href={signInHref} class="font-medium text-primary hover:underline">
+      {t('auth.signIn', lang)}
+    </a>
+  </p>
+</form>
+
+<script>
+  import type { Locale } from '@/core/i18n';
+  import { authClient } from '@/auth/client';
+  import { authPath } from '@/core/auth-routes';
+
+  const form = document.querySelector<HTMLFormElement>('[data-auth-form="sign-up"]');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const lang = form.dataset.lang as Locale;
+      const errorEl = form.querySelector<HTMLElement>('[data-auth-error]');
+      const submitBtn = form.querySelector<HTMLButtonElement>('[data-auth-submit]');
+      const label = form.dataset.labelSignUp ?? '';
+      const pendingLabel = form.dataset.labelSigningUp ?? label;
+
+      const showError = (message: string | undefined) => {
+        if (!errorEl) return;
+        errorEl.textContent = message ?? '';
+        errorEl.classList.remove('hidden');
+      };
+      const restore = () => {
+        errorEl?.classList.add('hidden');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = label;
+        }
+      };
+
+      restore();
+
+      const name = form.querySelector<HTMLInputElement>('[name="name"]')?.value.trim() ?? '';
+      const email = form.querySelector<HTMLInputElement>('[name="email"]')?.value.trim() ?? '';
+      const password = form.querySelector<HTMLInputElement>('[name="password"]')?.value ?? '';
+
+      if (!name || !email) {
+        showError(form.dataset.errorGeneric);
+        return;
+      }
+      if (password.length < 12) {
+        showError(form.dataset.errorPassword);
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = pendingLabel;
+      }
+
+      try {
+        const { error } = await authClient.signUp.email({ name, email, password });
+        if (error) {
+          const message = String((error as { message?: string } | null)?.message ?? '').toLowerCase();
+          const isTaken = /already|exist/.test(message);
+          showError(isTaken ? form.dataset.errorEmailTaken : form.dataset.errorGeneric);
+          restore();
+          return;
+        }
+
+        window.location.href = authPath(lang, 'signIn');
+      } catch (caught) {
+        const message = String((caught as { message?: string } | null)?.message ?? '').toLowerCase();
+        showError(/already|exist/.test(message) ? form.dataset.errorEmailTaken : form.dataset.errorGeneric);
+        restore();
+      }
+    });
+  }
+</script>

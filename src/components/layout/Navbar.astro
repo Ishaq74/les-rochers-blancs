@@ -6,6 +6,7 @@ import { Dropdown, DropdownTrigger, DropdownContent, DropdownItem } from '@/comp
 import { ThemeToggle } from '@/components/starwind/theme-toggle';
 import { Icon } from 'astro-icon/components';
 import { cms, getSetting } from '@/core/settings';
+import { authPath } from '@/core/auth-routes';
 
 interface Props {
   lang: Locale;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 const { lang, opaqueNavbar = false } = Astro.props;
+const authUser = Astro.locals.user;
 
 const [brandName, navHome, navHotel, navRestaurant, navMenu, navAccess] = await Promise.all([
   getSetting('brand_name', 'footer.brandName', lang),
@@ -103,6 +105,50 @@ const languages = [
         <!-- Theme Toggle -->
         <ThemeToggle class="navbar-action-btn text-snow hover:bg-snow/10 border-0" />
 
+        <!-- Account / sign in -->
+        {
+          authUser ? (
+            <Dropdown>
+              <DropdownTrigger class="navbar-action-btn text-snow hover:bg-snow/10 rounded-md size-11 inline-flex items-center justify-center" aria-label={authUser.name ?? t('auth.accountLink', lang)}>
+                <Icon name="mdi:account-circle" />
+              </DropdownTrigger>
+              <DropdownContent align="end" class="min-w-48">
+                <div class="border-b px-3 py-2 text-xs text-muted-foreground">
+                  <p class="truncate font-medium text-foreground">{authUser.name}</p>
+                  <p class="truncate">{authUser.email}</p>
+                </div>
+                <DropdownItem as="a" href={authPath(lang, 'account')} class="gap-2 text-sm">
+                  <Icon name="mdi:view-dashboard" class="size-4" />
+                  {t('auth.accountLink', lang)}
+                </DropdownItem>
+                <DropdownItem as="a" href={authPath(lang, 'profile')} class="gap-2 text-sm">
+                  <Icon name="mdi:account" class="size-4" />
+                  {t('auth.profileLink', lang)}
+                </DropdownItem>
+                {authUser.role === 'admin' && (
+                  <DropdownItem as="a" href="/admin" class="gap-2 text-sm">
+                    <Icon name="mdi:shield" class="size-4" />
+                    {t('auth.adminLink', lang)}
+                  </DropdownItem>
+                )}
+                <DropdownItem as="button" id="navbar-sign-out" class="gap-2 text-sm">
+                  <Icon name="mdi:logout" class="size-4" />
+                  {t('auth.signOut', lang)}
+                </DropdownItem>
+              </DropdownContent>
+            </Dropdown>
+          ) : (
+            <a
+              href={authPath(lang, 'signIn')}
+              class="navbar-action-btn text-snow hover:bg-snow/10 rounded-md inline-flex items-center gap-2 px-3"
+              aria-label={t('auth.signIn', lang)}
+            >
+              <Icon name="mdi:login" class="size-4" />
+              <span class="hidden text-sm font-medium xl:inline">{t('auth.signIn', lang)}</span>
+            </a>
+          )
+        }
+
         <!-- Mobile Menu Toggle -->
         <Sheet>
           <SheetTrigger class="lg:hidden navbar-action-btn text-snow hover:bg-snow/10 rounded-md size-11 inline-flex items-center justify-center" aria-label={t('nav.menuToggle', lang)}>
@@ -123,6 +169,13 @@ const languages = [
                   {item.label}
                 </a>
               ))}
+              <a
+                href={authUser ? authPath(lang, 'account') : authPath(lang, 'signIn')}
+                class="text-foreground font-medium py-2 hover:text-accent transition-colors"
+                data-sheet-nav-link
+              >
+                {authUser ? t('auth.accountLink', lang) : t('auth.signIn', lang)}
+              </a>
             </div>
           </SheetContent>
         </Sheet>
@@ -132,6 +185,15 @@ const languages = [
 </nav>
 
 <script>
+  import { authClient } from '@/auth/client';
+
+  const signOutButton = document.getElementById('navbar-sign-out');
+  signOutButton?.addEventListener('click', async () => {
+    await authClient.signOut();
+    const lang = document.documentElement.lang?.split('-')[0] ?? 'fr';
+    window.location.href = `/${lang}/`;
+  });
+
   // Handle navbar scroll state
   const navbar = document.getElementById('site-navbar');
   if (navbar) {

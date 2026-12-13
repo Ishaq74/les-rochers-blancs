@@ -58,6 +58,7 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
   const isAdminApi = url.pathname.startsWith('/api/admin');
   const isAuthApi = url.pathname.startsWith('/api/auth');
   const isAction = url.pathname.startsWith('/_actions');
+  const isPublicPage = url.pathname === '/' || /^\/(fr|en|ar|zh)(\/|$)/.test(url.pathname);
 
   // One policy for every public write target
   const scope = scopeForPath(url.pathname);
@@ -74,8 +75,9 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
     }
   }
 
-  // Only resolve session for routes that actually need it (SSR routes)
-  if (isAdminPage || isAdminApi || isAuthApi || isAction) {
+  // Session is resolved on every SSR route: public auth pages and the account
+  // area need it too, not just the admin back office.
+  if (isAdminPage || isAdminApi || isAuthApi || isAction || isPublicPage) {
     const sessionResult = await auth.api.getSession({
       headers: request.headers,
     });

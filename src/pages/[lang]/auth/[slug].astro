@@ -1,0 +1,101 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import {
+  AccountSidebar,
+  AuthShell,
+  ProfileForm,
+  SignInForm,
+  SignUpForm,
+} from '@/components/auth';
+import { AccountOverview } from '@/modules/account/components';
+import { accountLoaders } from '@/modules/account/loaders';
+import { authPageId, authPath } from '@/core/auth-routes';
+import { t, type Locale } from '@/core/i18n';
+
+export const prerender = false;
+
+const { lang, slug } = Astro.params as { lang: Locale; slug: string };
+const pageId = authPageId(lang, slug);
+if (!pageId) return Astro.redirect(authPath(lang, 'signIn'));
+
+const user = Astro.locals.user;
+const isProtected = pageId === 'account' || pageId === 'profile';
+if (isProtected && !user) return Astro.redirect(authPath(lang, 'signIn'));
+if (!isProtected && user) return Astro.redirect(authPath(lang, 'account'));
+
+const title =
+  pageId === 'signIn'
+    ? t('auth.signInTitle', lang)
+    : pageId === 'signUp'
+      ? t('auth.signUpTitle', lang)
+      : pageId === 'profile'
+        ? t('auth.profileLink', lang)
+        : t('account.title', lang);
+const description = pageId === 'signIn' || pageId === 'signUp'
+  ? t(`auth.${pageId}Subtitle`, lang)
+  : t('account.subtitle', lang);
+
+const data = pageId === 'account' && user
+  ? await accountLoaders.overview({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    })
+  : null;
+---
+
+<BaseLayout title={`${title} — Les Rochers Blancs`} description={description} lang={lang}>
+  <Navbar lang={lang} opaqueNavbar={true} />
+  <main class="pt-20">
+    {
+      pageId === 'signIn' && (
+        <div class="mx-auto max-w-md px-4 py-14 md:px-6">
+          <AuthShell lang={lang} title={t('auth.signInTitle', lang)} subtitle={t('auth.signInSubtitle', lang)}>
+            <SignInForm lang={lang} />
+          </AuthShell>
+        </div>
+      )
+    }
+
+    {
+      pageId === 'signUp' && (
+        <div class="mx-auto max-w-md px-4 py-14 md:px-6">
+          <AuthShell lang={lang} title={t('auth.signUpTitle', lang)} subtitle={t('auth.signUpSubtitle', lang)}>
+            <SignUpForm lang={lang} />
+          </AuthShell>
+        </div>
+      )
+    }
+
+    {
+      isProtected && user && (
+        <div class="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 md:px-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <AccountSidebar
+            lang={lang}
+            active={pageId === 'profile' ? 'profile' : 'overview'}
+            isAdmin={user.role === 'admin'}
+          />
+          <div class="min-w-0">
+            <h1 class="font-heading text-3xl font-bold">{title}</h1>
+            <p class="mt-2 text-sm text-muted-foreground">{t('account.subtitle', lang)}</p>
+            <div class="mt-8">
+              {
+                pageId === 'account' && data ? (
+                  <AccountOverview data={data} lang={lang} />
+                ) : (
+                  <ProfileForm
+                    lang={lang}
+                    user={{ name: user.name, email: user.email, image: user.image }}
+                  />
+                )
+              }
+            </div>
+          </div>
+        </div>
+      )
+    }
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

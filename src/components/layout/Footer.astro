@@ -3,6 +3,7 @@ import { Icon } from 'astro-icon/components';
 import { t } from '@/core/i18n';
 import type { Locale } from '@/core/i18n';
 import { getSetting } from '@/core/settings';
+import { authPath } from '@/core/auth-routes';
 
 interface Props {
   lang: Locale;
@@ -10,6 +11,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const currentYear = new Date().getFullYear();
+const footerUser = Astro.locals.user;
 
 // Fetch from DB site_settings with i18n fallback
 const [brandName, phone, email, address, instagramUrl, facebookUrl] = await Promise.all([
@@ -103,6 +105,14 @@ const isValidExternalUrl = (url: string) => /^https?:\/\//i.test(url);
           <li>
             <a href={`/${lang}/#access`} class="text-primary-foreground/80 hover:text-accent transition-colors">
               {t('nav.access', lang)}
+            </a>
+          </li>
+          <li>
+            <a
+              href={authPath(lang, footerUser ? 'account' : 'signIn')}
+              class="text-primary-foreground/80 hover:text-accent transition-colors"
+            >
+              {t(footerUser ? 'auth.accountLink' : 'auth.signIn', lang)}
             </a>
           </li>
         </ul>
