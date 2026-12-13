@@ -1,0 +1,30 @@
+---
+import { t, type Locale } from '@/core/i18n';
+
+interface Props {
+  average?: number | null;
+  count?: number | null;
+  lang: Locale;
+  class?: string;
+}
+
+const { average = 0, count = 0, lang, class: className = '' } = Astro.props;
+const value = Math.max(0, Math.min(5, average));
+const filled = Math.round(value);
+const label = `${t('services.rating', lang)} : ${value.toFixed(1)} / 5, ${count ?? 0} ${t('services.reviews', lang)}`;
+---
+
+{
+  (count ?? 0) > 0 && (
+    <span
+      class:list={['inline-flex items-center gap-1.5 text-sm text-muted-foreground', className]}
+      aria-label={label}
+    >
+      <span class="tracking-tight text-amber-500" aria-hidden="true">
+        {'★'.repeat(filled)}<span class="text-muted-foreground/60">{'☆'.repeat(5 - filled)}</span>
+      </span>
+      <strong class="font-semibold text-foreground">{value.toFixed(1)}</strong>
+      <span class="text-xs">({count})</span>
+    </span>
+  )
+}

@@ -12,10 +12,12 @@ export const prerender = false;
 
 const { lang } = Astro.params as { lang: Locale };
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
-const services = await servicesLoaders.listPublicServices(lang, search);
+const requestedPage = Number(Astro.url.searchParams.get('page') ?? '1');
+const page = Number.isFinite(requestedPage) && requestedPage >= 1 ? Math.floor(requestedPage) : 1;
+const { items: services, all, meta } = await servicesLoaders.listPublicServicesPage(lang, search, page);
 const view = resolvePresentation('services-list', cookieSource(Astro.cookies));
 const title = t('services.title', lang);
-const jsonLd = serviceListJsonLd(services, { title, lang });
+const jsonLd = serviceListJsonLd(all, { title, lang });
 ---
 
 <BaseLayout
@@ -32,6 +34,7 @@ const jsonLd = serviceListJsonLd(services, { title, lang });
       title={title}
       description={t('services.intro', lang)}
       services={services}
+      meta={meta}
       search={search}
       view={view}
       basePath={`/${lang}/services`}

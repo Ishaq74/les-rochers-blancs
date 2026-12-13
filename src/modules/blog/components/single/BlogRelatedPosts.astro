@@ -12,8 +12,10 @@ const { posts, lang } = Astro.props;
 ---
 
 {posts.length > 0 && (
-  <section class="mt-12 border-t pt-8" aria-labelledby="related-posts-heading">
-    <h2 id="related-posts-heading" class="font-heading text-2xl font-semibold">{t('blog.relatedPosts', lang)}</h2>
-    <BlogPostGrid posts={posts} lang={lang} view="grid" />
+  <section class="flex flex-col gap-2" aria-labelledby="related-posts-heading">
+    <h2 id="related-posts-heading" class="font-heading text-2xl font-semibold">
+      {t('blog.relatedPosts', lang)}
+    </h2>
+    <BlogPostGrid posts={posts} lang={lang} view="grid" columns={3} compact={true} />
   </section>
 )}

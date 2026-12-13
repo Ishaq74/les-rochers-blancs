@@ -1,0 +1,131 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
+import { Badge } from '@/components/starwind/badge';
+import { Prose } from '@/components/starwind/prose';
+import { Separator } from '@/components/starwind/separator';
+import { t, type Locale } from '@/core/i18n';
+import { renderSafeMarkdown } from '@/core/markdown';
+import { readingTimeMinutes } from '@/core/reading';
+import type { BlogPostListItem } from '../../domain';
+
+interface Props {
+  post: BlogPostListItem;
+  lang: Locale;
+  /** HTML des titres avec identifiants injectés pour le sommaire. */
+  contentHtml?: string;
+}
+
+const { post, lang, contentHtml } = Astro.props;
+
+const title = post.title || t('blog.untitled', lang);
+const author = post.author;
+const authorInitial = author?.name?.charAt(0).toUpperCase() || '?';
+const minutes = readingTimeMinutes(post.content);
+const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
+const updatedAt = post.updatedAt ? new Date(post.updatedAt) : null;
+const isUpdated = Boolean(
+  publishedAt && updatedAt && updatedAt.getTime() - publishedAt.getTime() > 60_000,
+);
+const formatDate = (date: Date) =>
+  date.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+const html = contentHtml ?? renderSafeMarkdown(post.content ?? '');
+---
+
+<article class="flex flex-col gap-8">
+  {
+    post.categories && post.categories.length > 0 && (
+      <div class="flex flex-wrap gap-2">
+        {post.categories.map((category) => (
+          <Badge
+            variant="primary"
+            size="sm"
+            href={`/${lang}/blog/category/${category.slug}`}
+          >
+            {category.name}
+          </Badge>
+        ))}
+      </div>
+    )
+  }
+
+  <header class="flex flex-col gap-4">
+    <h1 class="font-heading text-3xl font-bold leading-tight tracking-tight md:text-4xl lg:text-5xl">
+      {title}
+    </h1>
+
+    {
+      post.excerpt && (
+        <p class="text-lg leading-relaxed text-pretty text-muted-foreground">{post.excerpt}</p>
+      )
+    }
+
+    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border bg-card/60 px-5 py-4 shadow-sm backdrop-blur">
+      {
+        author && (
+          <div class="flex items-center gap-2.5">
+            <Avatar size="sm">
+              {author.image && <AvatarImage src={author.image} alt={author.name} />}
+              <AvatarFallback>{authorInitial}</AvatarFallback>
+            </Avatar>
+            <span class="text-sm font-medium">{author.name}</span>
+          </div>
+        )
+      }
+
+      {author && publishedAt && <Separator orientation="vertical" class="h-5!" />}
+
+      {
+        publishedAt && (
+          <time class="text-sm text-muted-foreground" datetime={publishedAt.toISOString()}>
+            {formatDate(publishedAt)}
+          </time>
+        )
+      }
+
+      {
+        isUpdated && updatedAt && (
+          <>
+            <Separator orientation="vertical" class="h-5!" />
+            <span class="text-sm text-muted-foreground">
+              {t('blog.updatedOn', lang)}{" "}
+              <time datetime={updatedAt.toISOString()}>{formatDate(updatedAt)}</time>
+            </span>
+          </>
+        )
+      }
+
+      <Separator orientation="vertical" class="h-5!" />
+
+      <span class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Icon name="mdi:clock-outline" class="size-4" aria-hidden="true" />
+        {minutes} {t('common.readingTime', lang)}
+      </span>
+
+      <span class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Icon name="mdi:eye-outline" class="size-4" aria-hidden="true" />
+        {(post.viewsCount ?? 0).toLocaleString(lang)}
+      </span>
+    </div>
+  </header>
+
+  <div class="aspect-video w-full overflow-hidden rounded-xl border bg-muted md:aspect-21/9">
+    <img
+      src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
+      alt={title}
+      loading="eager"
+      class="size-full object-cover"
+    />
+  </div>
+
+  <Prose class="max-w-none"><div set:html={html} /></Prose>
+</article>
+
+<style>
+  /* Les ancres du sommaire ne doivent pas passer sous l'en-tête collant. */
+  :global(.sw-prose h2[id]),
+  :global(.sw-prose h3[id]),
+  :global(.sw-prose h4[id]) {
+    scroll-margin-top: 5.5rem;
+  }
+</style>

@@ -1,13 +1,14 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { PresentationToggle } from '@/components/engagement';
 import { t, type Locale } from '@/core/i18n';
 import type { BlogPostListItem } from '../../domain';
 import BlogCategoryNav from './BlogCategoryNav.astro';
 import BlogPagination from './BlogPagination.astro';
 import BlogPostGrid from './BlogPostGrid.astro';
-import { SearchForm } from '@/components/engagement';
 import BlogSidebar from './BlogSidebar.astro';
-import { PresentationToggle } from '@/components/engagement';
 import BlogPostCard from '../cards/BlogPostCard.astro';
 
 interface Props {
@@ -42,60 +43,153 @@ const {
 
 const featured = !search && page === 1 && posts.length > 1 ? posts[0] : null;
 const items = featured ? posts.slice(1) : posts;
+const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArticles', lang);
 ---
 
 <section class="mx-auto w-full max-w-7xl">
-  <header class="relative overflow-hidden border-b bg-muted/30 px-4 py-10 md:px-6 md:py-12">
-    <img src="/images/fallback/hero-mountain.jpg" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover object-center opacity-20" />
+  <header class="relative overflow-hidden border-b bg-muted/30 px-4 py-10 md:px-6 md:py-14">
+    <img
+      src="/images/fallback/hero-mountain.jpg"
+      alt=""
+      aria-hidden="true"
+      class="absolute inset-0 size-full object-cover object-center opacity-20"
+    />
     <div class="absolute inset-0 bg-linear-to-b from-background/30 to-background" aria-hidden="true"></div>
+
     <div class="relative">
-    {isCategory && (
-      <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground" aria-label="Breadcrumb">
-        <a href={basePath} class="hover:text-foreground">{t('blog.title', lang)}</a>
-        <Icon name="mdi:chevron-right" class="size-3.5" aria-hidden="true" />
-        <span class="font-medium text-foreground">{title}</span>
-      </nav>
-    )}
-    <div class="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-      <div class="flex-1">
-        <h1 class="font-heading text-4xl font-extrabold tracking-tight md:text-5xl lg:text-6xl">{title}</h1>
-        <p class="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">{description}</p>
-        {total > 0 && (
-          <p class="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-            <Icon name="mdi:file-document-multiple-outline" class="size-4" aria-hidden="true" />
-            <strong class="font-semibold text-foreground">{total}</strong>
-            {t('common.results', lang)}
+      {
+        isCategory && (
+          <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground" aria-label="Breadcrumb">
+            <a href={basePath} class="transition-colors hover:text-foreground">{t('blog.title', lang)}</a>
+            <Icon name="mdi:chevron-right" class="size-3.5" aria-hidden="true" />
+            <span class="font-medium text-foreground">{title}</span>
+          </nav>
+        )
+      }
+
+      <div class="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+        <div class="flex-1">
+          <h1 class="font-heading text-4xl font-extrabold tracking-tight md:text-5xl lg:text-6xl">
+            {title}
+          </h1>
+          <p class="mt-3 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            {description}
           </p>
-        )}
+          {
+            total > 0 && (
+              <div class="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                <Icon name="mdi:file-document-multiple-outline" class="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  <strong class="font-semibold text-foreground">{total}</strong>{" "}
+                  {t('blog.articles', lang)}
+                </span>
+              </div>
+            )
+          }
+        </div>
+
+        <form
+          method="get"
+          action={Astro.url.pathname}
+          class="flex w-full items-center gap-2 md:w-72 lg:w-96"
+          role="search"
+        >
+          <div class="relative flex-1">
+            <Icon
+              name="mdi:magnify"
+              class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              name="q"
+              value={search}
+              placeholder={t('common.searchPlaceholder', lang)}
+              aria-label={t('common.search', lang)}
+              class="bg-background/80 ps-9 backdrop-blur"
+            />
+          </div>
+          <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
+            <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
+          </Button>
+          {
+            search && (
+              <Button href={basePath} variant="outline" size="icon" aria-label={t('common.reset', lang)}>
+                <Icon name="mdi:close" class="size-4" aria-hidden="true" />
+              </Button>
+            )
+          }
+        </form>
       </div>
-      <SearchForm lang={lang} search={search} basePath={basePath} />
-      </div>
+
+      {
+        search && (
+          <div class="mt-4 flex items-center gap-2 rounded-lg bg-primary/10 px-4 py-2.5 text-sm text-primary">
+            <Icon name="mdi:magnify" class="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              {t('common.search', lang)} : <strong>« {search} »</strong>
+            </span>
+            <a
+              href={basePath}
+              class="ms-auto inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+            >
+              {t('common.reset', lang)}
+              <Icon name="mdi:close" class="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        )
+      }
     </div>
   </header>
 
-  <div class="sticky top-0 z-10 border-b bg-background/95 px-4 py-3 shadow-sm backdrop-blur md:px-6">
-    <BlogCategoryNav categories={categories} lang={lang} />
-  </div>
+  {
+    categories.length > 0 && (
+      <div class="sticky top-0 z-10 border-b bg-background/95 px-4 py-3 shadow-sm backdrop-blur md:px-6">
+        <BlogCategoryNav categories={categories} lang={lang} />
+      </div>
+    )
+  }
 
-  <div class="grid gap-10 px-4 py-8 md:px-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+  <div class="grid gap-10 px-4 py-8 md:px-6 md:py-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
     <div class="min-w-0">
-      {featured && (
-        <section class="mb-10" aria-labelledby="featured-heading">
-          <h2 id="featured-heading" class="font-heading text-xl font-semibold">{t('common.featured', lang)}</h2>
-          <div class="mt-4 overflow-hidden rounded-xl ring-2 ring-primary/40">
-            <BlogPostCard post={featured} lang={lang} variant="horizontal" />
-          </div>
-        </section>
-      )}
-      <PresentationToggle kind="blog-list" lang={lang} />
-      {search && <p class="mt-4 text-sm text-muted-foreground" aria-live="polite">{total} {t('common.results', lang)}</p>}
+      <div class="mb-6 flex items-center justify-between gap-3">
+        <p class="text-sm text-muted-foreground">
+          {listLabel}
+          {total > 0 && <span class="ms-1.5 tabular-nums">({total})</span>}
+        </p>
+        <PresentationToggle kind="blog-list" lang={lang} />
+      </div>
+
       {
-        items.length === 0
-          ? <p class="mt-10 text-muted-foreground">{t('blog.noItems', lang)}</p>
-          : <BlogPostGrid posts={items} lang={lang} view={view} />
+        featured && (
+          <section class="mb-8" aria-labelledby="featured-heading">
+            <h2 id="featured-heading" class="font-heading text-xl font-semibold">
+              {t('common.featured', lang)}
+            </h2>
+            <div class="mt-4">
+              <BlogPostCard post={featured} lang={lang} variant="horizontal" />
+            </div>
+          </section>
+        )
       }
-      <BlogPagination page={page} totalPages={totalPages} basePath={basePath} search={search} />
+
+      {
+        items.length === 0 ? (
+          <p class="mt-10 text-muted-foreground">{t('blog.noItems', lang)}</p>
+        ) : (
+          <BlogPostGrid posts={items} lang={lang} view={view} />
+        )
+      }
+
+      <BlogPagination
+        page={page}
+        totalPages={totalPages}
+        basePath={basePath}
+        search={search}
+        lang={lang}
+      />
     </div>
+
     <BlogSidebar lang={lang} categories={categories} basePath={basePath} recent={items.slice(0, 3)} />
   </div>
 </section>

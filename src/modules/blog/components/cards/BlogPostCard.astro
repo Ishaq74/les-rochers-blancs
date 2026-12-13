@@ -1,9 +1,11 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
 import { Badge } from '@/components/starwind/badge';
+import { Button } from '@/components/starwind/button';
 import { t, type Locale } from '@/core/i18n';
 import { readingTimeMinutes } from '@/core/reading';
-import type { BlogPostListItem } from '../../domain';
+import { blogExcerpt, type BlogPostListItem } from '../../domain';
 
 export type BlogPostCardVariant = 'default' | 'compact' | 'featured' | 'horizontal' | 'dense';
 
@@ -14,69 +16,196 @@ interface Props {
 }
 
 const { post, lang, variant = 'default' } = Astro.props;
+
 const href = `/${lang}/blog/${post.slug}`;
-const published = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(lang) : null;
+const title = post.title || t('blog.untitled', lang);
+const imageUrl = post.imageUrl || '/images/fallback/hero-mountain.jpg';
+const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
+const published = publishedAt
+  ? publishedAt.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+  : null;
+const isoDate = publishedAt?.toISOString();
 const minutes = readingTimeMinutes(post.content);
+const excerpt = blogExcerpt(post.excerpt || post.content || '', 160);
+const primaryCategory = post.categories?.[0];
+const author = post.author;
+const authorInitial = author?.name?.charAt(0).toUpperCase() || '?';
+const rating = post.rating ?? null;
+const ratingValue = rating ?? 0;
+
 const horizontal = variant === 'horizontal';
 const dense = variant === 'dense';
+const compact = variant === 'compact';
 ---
 
 <article
   class:list={[
-    'w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm ring-1 ring-border transition-all',
-    horizontal && 'md:flex md:items-stretch',
-    variant === 'featured' && 'ring-2 ring-primary/40',
+    'group relative isolate flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+    horizontal && 'sm:flex-row',
+    dense && 'gap-3 p-3 hover:-translate-y-0',
   ]}
 >
-  {!dense && (
-    <div
+  <a
+    {href}
+    class="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    aria-label={title}
+  >
+    <span class="sr-only">{title}</span>
+  </a>
+
+  {
+    dense ? (
+      <div class="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted">
+        <img src={imageUrl} alt="" loading="lazy" class="size-full object-cover" />
+      </div>
+    ) : (
+      <div
+        class:list={[
+          'relative shrink-0 overflow-hidden bg-muted',
+          horizontal
+            ? 'aspect-video sm:w-52 md:w-64'
+            : 'aspect-video',
+        ]}
+      >
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      </div>
+    )
+  }
+
+  <div
+    class:list={[
+      'flex min-w-0 flex-1 flex-col gap-2.5 p-4',
+      dense && 'gap-1 p-0',
+      horizontal && 'sm:p-5',
+    ]}
+  >
+    {
+      !dense && (
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          {primaryCategory ? (
+            <Badge
+              variant="ghost"
+              size="sm"
+              class="relative z-10 rounded-md"
+              href={`/${lang}/blog/category/${primaryCategory.slug}`}
+            >
+              {primaryCategory.name}
+            </Badge>
+          ) : (
+            <span />
+          )}
+          {published && (
+            <time class="text-xs text-muted-foreground" datetime={isoDate}>
+              {published}
+            </time>
+          )}
+        </div>
+      )
+    }
+
+    <h3
       class:list={[
-        'relative shrink-0 overflow-hidden bg-muted',
-        horizontal ? 'aspect-video md:aspect-auto md:w-2/5' : 'aspect-video',
+        'line-clamp-2 font-heading font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary',
+        dense || compact ? 'text-base' : 'text-lg',
       ]}
     >
-      <img
-        src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
-        alt=""
-        loading="lazy"
-        class="absolute inset-0 h-full w-full object-cover"
-      />
-    </div>
-  )}
+      {title}
+    </h3>
 
-  <div class:list={['flex min-w-0 flex-col gap-2 p-5', dense && 'p-3', horizontal && 'md:flex-1']}>
-    <div class="flex flex-wrap items-center gap-2">
-      {published && <Badge variant="secondary" size="sm" class="w-fit">{published}</Badge>}
-      <Badge variant="outline" size="sm" class="w-fit">
-        {minutes} {t('common.readingTime', lang)}
-      </Badge>
-      {post.categories?.map((category) => (
-        <Badge variant="secondary" size="sm" class="w-fit">{category.name}</Badge>
-      ))}
-      {(post.viewsCount ?? 0) > 0 && (
-        <span class="text-xs text-muted-foreground">{post.viewsCount} {t('common.views', lang)}</span>
-      )}
-      {(post.commentsCount ?? 0) > 0 && (
-        <span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <Icon name="mdi:comment-outline" class="size-3.5" aria-hidden="true" />
-          <span class="sr-only">{t('comments.title', lang)} : </span>{post.commentsCount}
+    {
+      !dense && !compact && excerpt && (
+        <p class="line-clamp-2 text-sm leading-relaxed text-muted-foreground">{excerpt}</p>
+      )
+    }
+
+    {
+      rating != null && (
+        <div class="flex items-center gap-1.5">
+          <div
+            class="flex items-center gap-0.5"
+            role="img"
+            aria-label={`${rating.toFixed(1)} / 5`}
+          >
+            {Array.from({ length: 5 }, (_, index) => {
+              const position = index + 1;
+              const full = ratingValue >= position;
+              const half = !full && ratingValue >= position - 0.5;
+              return full ? (
+                <Icon name="mdi:star" class="size-3.5 shrink-0 text-warning" />
+              ) : half ? (
+                <Icon name="mdi:star-half-full" class="size-3.5 shrink-0 text-warning" />
+              ) : (
+                <Icon name="mdi:star-outline" class="size-3.5 shrink-0 text-muted-foreground/40" />
+              );
+            })}
+          </div>
+          {!dense && <span class="text-xs font-medium">{rating.toFixed(1)}</span>}
+          {!dense && post.reviewCount != null && (
+            <span class="text-xs text-muted-foreground">({post.reviewCount})</span>
+          )}
+        </div>
+      )
+    }
+
+    <div
+      class:list={[
+        'flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-3 text-xs text-muted-foreground',
+        dense && 'mt-1 border-t-0 pt-0',
+      ]}
+    >
+      {
+        author ? (
+          <div class="flex min-w-0 items-center gap-2">
+            <Avatar size="sm">
+              {author.image && <AvatarImage src={author.image} alt={author.name} />}
+              <AvatarFallback>{authorInitial}</AvatarFallback>
+            </Avatar>
+            <span class="truncate text-xs font-medium">{author.name}</span>
+          </div>
+        ) : (
+          <span />
+        )
+      }
+
+      <div class="flex shrink-0 items-center gap-2.5">
+        <span class="flex items-center gap-1">
+          <Icon name="mdi:clock-outline" class="size-3 shrink-0" aria-hidden="true" />
+          {minutes} {t('common.readingTime', lang)}
         </span>
-      )}
+        {(post.viewsCount ?? 0) > 0 && (
+          <span class="flex items-center gap-1">
+            <Icon name="mdi:eye-outline" class="size-3 shrink-0" aria-hidden="true" />
+            {post.viewsCount?.toLocaleString(lang)}
+          </span>
+        )}
+        {(post.commentsCount ?? 0) > 0 && (
+          <span class="flex items-center gap-1">
+            <Icon name="mdi:comment-outline" class="size-3 shrink-0" aria-hidden="true" />
+            <span class="sr-only">{t('comments.title', lang)} : </span>
+            {post.commentsCount}
+          </span>
+        )}
+      </div>
     </div>
 
-    <h2 class:list={['font-heading leading-snug', dense || variant === 'compact' ? 'text-lg' : 'text-2xl']}>
-      <a
-        href={href}
-        class="break-words text-left text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        {post.title || t('blog.untitled', lang)}
-      </a>
-    </h2>
-
-    {post.excerpt && (
-      <p class:list={['text-sm leading-relaxed text-muted-foreground', (dense || variant === 'compact') && 'line-clamp-2']}>
-        {post.excerpt}
-      </p>
-    )}
+    {
+      !dense && variant === 'featured' && (
+        <Button
+          href={href}
+          variant="ghost"
+          size="sm"
+          class="relative z-10 mt-1 w-fit p-0"
+        >
+          {t('blog.readMore', lang)}
+          <Icon name="mdi:arrow-right" class="size-4" aria-hidden="true" />
+        </Button>
+      )
+    }
   </div>
 </article>

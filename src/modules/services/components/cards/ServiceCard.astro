@@ -1,10 +1,9 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { AspectRatio } from '@/components/starwind/aspect-ratio';
-import { Badge } from '@/components/starwind/badge';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/core/i18n';
+import { readingTimeMinutes } from '@/core/reading';
 import type { ServiceListItem } from '../../domain';
+import { ServiceRating } from '../ui';
 
 export type ServiceCardVariant = 'default' | 'compact' | 'featured' | 'horizontal';
 
@@ -15,50 +14,106 @@ interface Props {
 }
 
 const { service, lang, variant = 'default' } = Astro.props;
+const title = service.name || t('services.title', lang);
+const href = `/${lang}/services/${service.slug}`;
+const minutes = readingTimeMinutes(service.content);
+const compact = variant === 'compact';
+const horizontal = variant === 'horizontal';
+const isActive = Boolean(service.isActive);
+const categoryLabel = service.icon || t('services.label', lang);
 ---
 
-<Card
+<article
   class:list={[
-    'w-full overflow-hidden transition-all',
+    'group relative grid overflow-hidden rounded-lg border bg-background shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-within:ring-2 focus-within:ring-primary/60',
     {
-      'ring-2 ring-primary/40': variant === 'featured',
-      'md:flex md:items-stretch': variant === 'horizontal',
+      'md:grid-cols-[15rem_1fr]': horizontal,
+      'ring-2 ring-primary/50': variant === 'featured',
     },
   ]}
 >
-  <AspectRatio ratio={16 / 9} class="w-full overflow-hidden bg-muted">
+  <div
+    class:list={[
+      'relative min-h-44 overflow-hidden bg-muted',
+      { 'min-h-32': compact, 'md:min-h-full': horizontal },
+    ]}
+  >
     <img
       src={service.imageUrl || '/images/fallback/season-winter.jpg'}
-      alt=""
+      alt={title}
       loading="lazy"
-      class="h-full w-full object-cover"
+      class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
     />
-  </AspectRatio>
-  <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' }]}>
-    {service.icon && (
-      <Badge variant="secondary" size="sm" class="w-fit">
-        <Icon name={service.icon} class="size-3.5" aria-hidden="true" />
-        {service.icon}
-      </Badge>
-    )}
-    <CardTitle>
-      <a
-        href={`/${lang}/services/${service.slug}`}
-        class:list={[
-          'break-words text-left font-heading text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-          { 'text-lg': variant === 'compact', 'text-2xl': variant !== 'compact' },
-        ]}
+    <div class="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+      <span
+        class="rounded-md bg-background/95 px-2.5 py-1 text-xs font-semibold shadow-sm backdrop-blur"
+        aria-label={t('services.category', lang)}
       >
-        {service.name || t('services.title', lang)}
-      </a>
-    </CardTitle>
+        {categoryLabel}
+      </span>
+      {
+        isActive && (
+          <span class="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground shadow-sm">
+            <Icon name="mdi:check-circle-outline" class="size-3.5" aria-hidden="true" />
+            {t('services.activeLabel', lang)}
+          </span>
+        )
+      }
+    </div>
+  </div>
+
+  <div class:list={['flex min-w-0 flex-col', { 'gap-2 p-4': compact, 'gap-4 p-5': !compact }]}>
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <p class="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Icon name="mdi:compass-outline" class="size-3.5" aria-hidden="true" />
+          {t('services.label', lang)}
+        </p>
+        <h2
+          class:list={[
+            'font-heading font-bold leading-tight',
+            { 'text-base': compact, 'text-xl': !compact },
+          ]}
+        >
+          <a class="after:absolute after:inset-0 focus-visible:outline-none" href={href}>{title}</a>
+        </h2>
+      </div>
+      {
+        service.icon && (
+          <span class="shrink-0 rounded-md border bg-muted/40 px-2 py-1 text-xs text-muted-foreground">
+            {service.icon}
+          </span>
+        )
+      }
+    </div>
+
     {
       service.description && (
-        <CardDescription class={variant === 'compact' ? 'line-clamp-2' : ''}>
+        <p
+          class:list={[
+            'text-muted-foreground',
+            { 'line-clamp-2 text-xs': compact, 'line-clamp-3 text-sm leading-6': !compact },
+          ]}
+        >
           {service.description}
-        </CardDescription>
+        </p>
       )
     }
-    {variant === 'featured' && <Badge variant="secondary" size="sm" class="w-fit">{t('services.activeLabel', lang)}</Badge>}
-  </CardHeader>
-</Card>
+
+    <div class="mt-auto flex flex-wrap gap-x-4 gap-y-2 border-t pt-3 text-sm text-muted-foreground">
+      <span class="inline-flex items-center gap-1.5">
+        <Icon name="mdi:clock-outline" class="size-4 text-primary" aria-hidden="true" />
+        {minutes} {t('common.readingTime', lang)}
+      </span>
+      {
+        isActive && (
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="mdi:check-circle-outline" class="size-4 text-primary" aria-hidden="true" />
+            {t('services.activeLabel', lang)}
+          </span>
+        )
+      }
+      <ServiceRating average={service.ratingAverage} count={service.ratingCount} lang={lang} />
+    </div>
+  </div>
+</article>

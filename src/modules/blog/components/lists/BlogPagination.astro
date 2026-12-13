@@ -7,15 +7,17 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/starwind/pagination';
+import { t, type Locale } from '@/core/i18n';
 
 interface Props {
   page: number;
   totalPages: number;
   basePath: string;
   search?: string;
+  lang: Locale;
 }
 
-const { page, totalPages, basePath, search = '' } = Astro.props;
+const { page, totalPages, basePath, search = '', lang } = Astro.props;
 const urlFor = (target: number) =>
   `${basePath}?page=${target}${search ? `&q=${encodeURIComponent(search)}` : ''}`;
 ---
@@ -25,15 +27,23 @@ const urlFor = (target: number) =>
     <PaginationContent>
       {page > 1 && (
         <PaginationItem>
-          <PaginationPrevious href={urlFor(page - 1)} />
+          <PaginationPrevious href={urlFor(page - 1)}>
+            {t('common.previous', lang)}
+          </PaginationPrevious>
         </PaginationItem>
       )}
-      <PaginationItem>
-        <PaginationLink href={urlFor(page)} isActive>{page} / {totalPages}</PaginationLink>
-      </PaginationItem>
+      {Array.from({ length: totalPages }, (_, index) => index + 1).map((target) => (
+        <PaginationItem>
+          <PaginationLink href={urlFor(target)} isActive={target === page}>
+            {target}
+          </PaginationLink>
+        </PaginationItem>
+      ))}
       {page < totalPages && (
         <PaginationItem>
-          <PaginationNext href={urlFor(page + 1)} />
+          <PaginationNext href={urlFor(page + 1)}>
+            {t('common.next', lang)}
+          </PaginationNext>
         </PaginationItem>
       )}
     </PaginationContent>

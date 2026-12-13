@@ -39,15 +39,21 @@ const jsonLd = serviceJsonLd(service, { title, slug, lang });
   jsonLd={jsonLd}
 >
   <Navbar lang={lang} opaqueNavbar={true} />
-  <main class="mx-auto w-full max-w-5xl px-4 py-24">
-    <PresentationToggle kind="services-reader" lang={lang} />
+  <main class="w-full pt-20">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <PresentationToggle kind="services-reader" lang={lang} />
+    </div>
     {reader ? <ServiceReader service={service} lang={lang} /> : <ServiceDetail service={service} lang={lang} />}
     <ServiceCocoon services={related} articles={articles.items} lang={lang} />
-    <ReviewStats stats={reviewStats} lang={lang} />
-    <ReviewList reviews={reviews} targetType="service" lang={lang} />
-    {signedIn
-      ? <ReviewForm targetType="service" targetId={service.id} lang={lang} />
-      : <ReviewSignIn lang={lang} />}
+    <section class="border-t px-4 py-10 sm:px-6 md:px-8" aria-label={t('services.reviews', lang)}>
+      <div class="mx-auto max-w-6xl space-y-6">
+        <ReviewStats stats={reviewStats} lang={lang} />
+        <ReviewList reviews={reviews} targetType="service" lang={lang} />
+        {signedIn
+          ? <ReviewForm targetType="service" targetId={service.id} lang={lang} />
+          : <ReviewSignIn lang={lang} />}
+      </div>
+    </section>
   </main>
   <Footer lang={lang} />
 </BaseLayout>

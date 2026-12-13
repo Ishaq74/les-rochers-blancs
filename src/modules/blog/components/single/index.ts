@@ -1,4 +1,7 @@
 export { default as BlogPostDetail } from './BlogPostDetail.astro';
+export { default as BlogPostContent } from './BlogPostContent.astro';
+export { default as BlogAuthorCard } from './BlogAuthorCard.astro';
+export { default as BlogReadingProgress } from './BlogReadingProgress.astro';
 export { default as PostContent } from './PostContent.astro';
 export { default as PostShareBar } from './PostShareBar.astro';
 export { default as PostReactionBar } from './PostReactionBar.astro';

@@ -9,16 +9,29 @@ interface Props {
   posts: BlogPostListItem[];
   lang: Locale;
   view?: BlogPostView;
+  columns?: 2 | 3 | 4;
+  compact?: boolean;
 }
 
-const { posts, lang, view = 'grid' } = Astro.props;
-const variant: BlogPostCardVariant = view === 'horizontal' ? 'horizontal' : 'default';
+const { posts, lang, view = 'grid', columns = 3, compact = false } = Astro.props;
+
+const gridClasses = {
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+};
+
+const variant: BlogPostCardVariant = view === 'horizontal'
+  ? 'horizontal'
+  : compact
+    ? 'compact'
+    : 'default';
 ---
 
 <div
   class:list={[
     'mt-10',
-    view === 'horizontal' ? 'flex flex-col gap-4' : 'grid gap-6 md:grid-cols-2 lg:grid-cols-3',
+    view === 'horizontal' ? 'flex flex-col gap-4' : `grid gap-6 ${gridClasses[columns]}`,
   ]}
 >
   {posts.map((post) => <BlogPostCard post={post} lang={lang} variant={variant} />)}

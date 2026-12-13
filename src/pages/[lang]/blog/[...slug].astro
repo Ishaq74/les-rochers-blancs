@@ -2,7 +2,15 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { BlogPostDetail, BlogRelatedPosts, CommentForm, CommentThread, PostReactionBar, PostReader, PostShareBar } from '@/modules/blog/components';
+import {
+  BlogPostDetail,
+  BlogRelatedPosts,
+  CommentForm,
+  CommentThread,
+  PostReactionBar,
+  PostReader,
+  PostShareBar,
+} from '@/modules/blog/components';
 import { PresentationToggle } from '@/components/engagement';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { blogPostJsonLd } from '@/modules/blog/seo';
@@ -45,30 +53,53 @@ const jsonLd = blogPostJsonLd(post, { title, slug, lang });
   jsonLd={jsonLd}
 >
   <Navbar lang={lang} opaqueNavbar={true} />
-  <main class="mx-auto w-full max-w-3xl px-4 py-24">
-    <PresentationToggle kind="blog-reader" lang={lang} />
-    {reader ? <PostReader post={post} lang={lang} /> : <BlogPostDetail post={post} lang={lang} />}
-    <BlogRelatedPosts posts={related} lang={lang} />
-    <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post.metaTitle || title} lang={lang} />
-    {signedIn ? (
-      <div class="mt-4">
-        <PostReactionBar
-          postId={post.id}
-          activeReaction={activeReaction}
-          counts={reactionCounts}
-          lang={lang}
-        />
+  <main class="pt-20">
+    <div class="mx-auto w-full max-w-7xl px-4 md:px-6">
+      <PresentationToggle kind="blog-reader" lang={lang} />
+    </div>
+
+    {
+      reader ? (
+        <>
+          <PostReader post={post} lang={lang} />
+          <div class="mx-auto w-full max-w-4xl px-4 pb-10 md:px-6">
+            <BlogRelatedPosts posts={related} lang={lang} />
+          </div>
+        </>
+      ) : (
+        <BlogPostDetail post={post} lang={lang} related={related} />
+      )
+    }
+
+    <div class="mx-auto w-full max-w-4xl px-4 pb-14 md:px-6">
+      <div class="flex flex-col gap-4 rounded-2xl border bg-card/60 px-5 py-4 shadow-sm backdrop-blur lg:flex-row lg:items-center lg:justify-between">
+        <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post.metaTitle || title} lang={lang} />
+        {
+          signedIn ? (
+            <PostReactionBar
+              postId={post.id}
+              activeReaction={activeReaction}
+              counts={reactionCounts}
+              lang={lang}
+            />
+          ) : (
+            <p class="text-sm text-muted-foreground">{t('blog.reaction.signIn', lang)}</p>
+          )
+        }
       </div>
-    ) : (
-      <p class="mt-4 text-sm text-muted-foreground">{t('blog.reaction.signIn', lang)}</p>
-    )}
-    <CommentThread comments={comments} lang={lang} />
-    <CommentForm postId={post.id} lang={lang} />
-    <ReviewStats stats={reviewStats} lang={lang} />
-    <ReviewList reviews={reviews} targetType="post" lang={lang} />
-    {signedIn
-      ? <ReviewForm targetType="post" targetId={post.id} lang={lang} />
-      : <ReviewSignIn lang={lang} />}
+
+      <CommentThread comments={comments} lang={lang} />
+      <CommentForm postId={post.id} lang={lang} />
+      <ReviewStats stats={reviewStats} lang={lang} />
+      <ReviewList reviews={reviews} targetType="post" lang={lang} />
+      {
+        signedIn ? (
+          <ReviewForm targetType="post" targetId={post.id} lang={lang} />
+        ) : (
+          <ReviewSignIn lang={lang} />
+        )
+      }
+    </div>
   </main>
   <Footer lang={lang} />
 </BaseLayout>

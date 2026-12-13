@@ -1,0 +1,73 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
+import { Badge } from '@/components/starwind/badge';
+import { Card, CardContent } from '@/components/starwind/card';
+import { t, type Locale } from '@/core/i18n';
+import type { BlogPostListItem } from '../../domain';
+
+interface Props {
+  post: BlogPostListItem;
+  lang: Locale;
+}
+
+const { post, lang } = Astro.props;
+const author = post.author;
+if (!author) return null;
+
+const categories = post.categories ?? [];
+const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
+const initial = author.name.charAt(0).toUpperCase();
+---
+
+<Card class="overflow-hidden border bg-card/80 shadow-sm">
+  <CardContent class="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+    <Avatar size="lg" variant="primary" class="shrink-0">
+      {author.image && <AvatarImage src={author.image} alt={author.name} />}
+      <AvatarFallback>{initial}</AvatarFallback>
+    </Avatar>
+
+    <div class="min-w-0 flex-1 space-y-3">
+      <p class="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+        {t('blog.byAuthor', lang)}
+      </p>
+      <div class="space-y-2">
+        <h2 class="font-heading text-2xl font-semibold leading-none">{author.name}</h2>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          {
+            publishedAt && (
+              <span class="inline-flex items-center gap-1.5">
+                <Icon name="mdi:calendar" class="size-4" aria-hidden="true" />
+                {t('blog.publishedOn', lang)} {publishedAt.toLocaleDateString(lang)}
+              </span>
+            )
+          }
+          {
+            categories.length > 0 && (
+              <span class="inline-flex items-center gap-1.5">
+                <Icon name="mdi:folder-outline" class="size-4" aria-hidden="true" />
+                {categories.length} {t('blog.table.categories', lang)}
+              </span>
+            )
+          }
+        </div>
+      </div>
+
+      {
+        categories.length > 0 && (
+          <div class="flex flex-wrap gap-2">
+            {categories.map((category) => (
+              <Badge
+                variant="outline"
+                size="sm"
+                href={`/${lang}/blog/category/${category.slug}`}
+              >
+                {category.name}
+              </Badge>
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </CardContent>
+</Card>

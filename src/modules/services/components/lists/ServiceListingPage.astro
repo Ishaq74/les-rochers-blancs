@@ -1,59 +1,145 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { PresentationToggle, SearchForm } from '@/components/engagement';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/starwind/pagination';
 import { t, type Locale } from '@/core/i18n';
 import type { ServiceListItem } from '../../domain';
 import ServiceList from './ServiceList.astro';
-import { SearchForm } from '@/components/engagement';
-import { PresentationToggle } from '@/components/engagement';
 
 interface Props {
   lang: Locale;
   title: string;
   description: string;
   services: ServiceListItem[];
+  meta: { total: number; page: number; totalPages: number };
   search: string;
   view: 'grid' | 'list';
   basePath: string;
 }
 
-const { lang, title, description, services, search, view, basePath } = Astro.props;
+const { lang, title, description, services, meta, search, view, basePath } = Astro.props;
+
+const queryForPage = (page: number) => {
+  const params = new URLSearchParams(Astro.url.searchParams);
+  if (page === 1) params.delete('page');
+  else params.set('page', String(page));
+  const query = params.toString();
+  return query ? `?${query}` : '';
+};
+
+const pageNumbers = Array.from({ length: meta.totalPages }, (_, index) => index + 1)
+  .filter((page) => page === 1 || page === meta.totalPages || Math.abs(page - meta.page) <= 1);
 ---
 
 <section class="mx-auto w-full max-w-7xl pb-14" data-services-listing>
   <header class="relative overflow-hidden border-b bg-muted/30 px-4 py-12 sm:px-6 md:py-16">
+    <div
+      class="absolute inset-y-0 end-0 hidden w-1/3 border-s border-primary/15 bg-[repeating-linear-gradient(135deg,transparent_0,transparent_12px,hsl(var(--primary)/0.06)_12px,hsl(var(--primary)/0.06)_13px)] md:block"
+      aria-hidden="true"
+    ></div>
     <div class="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-      <div class="min-w-0 flex-1">
+      <div class="max-w-3xl">
+        <nav
+          class="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
+          aria-label="Breadcrumb"
+        >
+          <a href={`/${lang}`} class="transition-colors hover:text-foreground">{t('nav.home', lang)}</a>
+          <Icon name="mdi:chevron-right" class="size-4" aria-hidden="true" />
+          <span class="font-medium text-foreground">{t('services.title', lang)}</span>
+        </nav>
         <p class="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-primary">
           <Icon name="mdi:compass-outline" class="size-4" aria-hidden="true" />
           {t('services.title', lang)}
         </p>
         <h1 class="font-heading text-4xl font-extrabold leading-tight md:text-5xl">{title}</h1>
-        <p class="mt-4 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">{description}</p>
+        {description && (
+          <p class="mt-4 max-w-2xl text-base leading-7 text-muted-foreground md:text-lg">
+            {description}
+          </p>
+        )}
         <p class="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
           <Icon name="mdi:calendar-check-outline" class="size-4 text-primary" aria-hidden="true" />
-          <strong class="font-semibold text-foreground">{services.length}</strong>
-          {t('common.results', lang)}
+          <strong class="font-semibold text-foreground">{meta.total}</strong>
+          {meta.total === 1 ? t('services.label', lang) : t('services.title', lang)}
         </p>
       </div>
+
       <SearchForm lang={lang} search={search} basePath={basePath} />
     </div>
   </header>
 
   <div class="px-4 pt-8 sm:px-6">
     <PresentationToggle kind="services-list" lang={lang} />
+
     {
       services.length === 0 ? (
-        <div class="grid min-h-64 place-items-center border border-dashed p-8 text-center">
+        <div class="mt-10 grid min-h-64 place-items-center border border-dashed p-8 text-center">
           <div>
-            <Icon name="mdi:calendar-blank-outline" class="mx-auto size-9 text-muted-foreground" aria-hidden="true" />
+            <Icon
+              name="mdi:calendar-blank-outline"
+              class="mx-auto size-9 text-muted-foreground"
+              aria-hidden="true"
+            />
             <p class="mt-3 font-medium">{t('services.noItems', lang)}</p>
-            <a href={basePath} class="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+            <a
+              href={basePath}
+              class="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
+            >
               {t('common.reset', lang)}
             </a>
           </div>
         </div>
       ) : (
         <ServiceList services={services} lang={lang} view={view} />
+      )
+    }
+
+    {
+      meta.totalPages > 1 && (
+        <Pagination class="mt-10">
+          <PaginationContent>
+            {
+              meta.page > 1 && (
+                <PaginationItem>
+                  <PaginationPrevious
+                    href={queryForPage(meta.page - 1)}
+                    aria-label={t('common.previous', lang)}
+                  />
+                </PaginationItem>
+              )
+            }
+            {
+              pageNumbers.map((page) => (
+                <PaginationItem>
+                  <PaginationLink
+                    href={queryForPage(page)}
+                    isActive={page === meta.page}
+                    aria-current={page === meta.page ? 'page' : undefined}
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))
+            }
+            {
+              meta.page < meta.totalPages && (
+                <PaginationItem>
+                  <PaginationNext
+                    href={queryForPage(meta.page + 1)}
+                    aria-label={t('common.next', lang)}
+                  />
+                </PaginationItem>
+              )
+            }
+          </PaginationContent>
+        </Pagination>
       )
     }
   </div>

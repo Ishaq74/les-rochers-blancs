@@ -9,4 +9,8 @@ export interface ServiceListItem {
   imageUrl?: string | null;
   isActive?: boolean | null;
   sortOrder?: number | null;
+  /** Note moyenne (0–5) calculée à partir des avis approuvés. */
+  ratingAverage?: number | null;
+  /** Nombre d'avis approuvés. */
+  ratingCount?: number | null;
 }

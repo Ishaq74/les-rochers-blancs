@@ -18,8 +18,9 @@ const variant: ServiceCardVariant = view === 'list' ? 'horizontal' : 'default';
 <div
   class:list={[
     'mt-10',
-    view === 'list' ? 'flex flex-col gap-4' : 'grid gap-6 md:grid-cols-2 lg:grid-cols-3',
+    view === 'list' ? 'flex flex-col gap-4' : 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3',
   ]}
+  data-service-grid
 >
   {services.map((service) => <ServiceCard service={service} lang={lang} variant={variant} />)}
 </div>

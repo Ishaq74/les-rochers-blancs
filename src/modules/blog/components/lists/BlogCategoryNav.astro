@@ -10,7 +10,7 @@ interface Props {
 const { categories, lang } = Astro.props;
 ---
 
-<nav class="mt-6 flex flex-wrap gap-2" aria-label={t('blog.title', lang)}>
+<nav class="flex flex-wrap gap-2" aria-label={t('blog.title', lang)}>
   <Button href={`/${lang}/blog`} variant="outline" size="sm">{t('blog.filterAll', lang)}</Button>
   {categories.map((category) => (
     <Button href={`/${lang}/blog/category/${category.slug}`} variant="outline" size="sm">
