@@ -1,24 +1,37 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
+import { AdminTable } from '@/components/engagement';
+import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/lib/i18n';
-import { ClientList } from '@/modules/guest-records/components/admin';
 export const prerender = false;
 const lang = 'fr';
+
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+const result = await guestRecordsLoaders.listAdminClients({ page, search, limit: 20 });
+
+const columns = [
+  { key: 'client', label: t('clients.table.client', lang) },
+  { key: 'contact', label: t('clients.table.contact', lang) },
+  { key: 'company', label: t('clients.table.company', lang) },
+  { key: 'tags', label: t('clients.table.tags', lang) },
+];
+const rows = result.items.map((client) => ({
+  id: client.id,
+  client: `${client.firstName} ${client.lastName}`,
+  contact: client.email,
+  company: client.company || '—',
+  tags: (client.tags || []).join(', ') || '—',
+}));
+const rowActions = [
+  { kind: 'edit' as const, label: t('common.edit', lang) },
+  { kind: 'delete' as const, label: t('common.delete', lang) },
+];
+
 const i18n = {
-  edit: t('common.edit', lang),
-  delete: t('common.delete', lang),
-  previous: t('common.previous', lang),
-  next: t('common.next', lang),
   newTitle: t('clients.newTitle', lang),
   editTitle: t('clients.editTitle', lang),
   confirmDelete: t('clients.confirmDelete', lang),
-  countSuffix: t('clients.countSuffix', lang),
-  client: t('clients.table.client', lang),
-  contact: t('clients.table.contact', lang),
-  company: t('clients.table.company', lang),
-  tags: t('clients.table.tags', lang),
-  actions: t('common.actions', lang),
-  noItems: t('clients.noItems', lang),
 };
 ---
 
@@ -32,12 +45,17 @@ const i18n = {
       <button id="btn-add" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">+ {t('clients.new', lang)}</button>
     </div>
 
-    <div class="flex gap-4">
-      <input id="search-input" type="search" placeholder={t('clients.search', lang)} class="flex h-9 w-full max-w-xs rounded-md border border-input bg-background px-3 text-sm" />
-    </div>
-
-    <ClientList lang={lang} i18n={i18n} />
-    <div id="pagination" class="flex items-center justify-between text-sm text-muted-foreground"></div>
+    <AdminTable
+      lang={lang}
+      columns={columns}
+      rows={rows}
+      page={result.page}
+      totalPages={result.totalPages}
+      rowCount={result.total}
+      basePath="/admin/clients"
+      search={search}
+      rowActions={rowActions}
+    />
   </div>
 
   <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
@@ -75,38 +93,14 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ i18n }}>
+  <script is:inline define:vars={{ i18n, clients: result.items }}>
     const API = (a,b) => fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
-    function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')} function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
+    function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')}
+    function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
 
-    let currentPage = 1, searchTerm = '';
-    let result = { items:[], total:0, totalPages:0 };
-
-    let searchTimeout;
-    document.getElementById('search-input')?.addEventListener('input', e => {
-      clearTimeout(searchTimeout);
-      searchTimeout = setTimeout(() => { searchTerm = e.target.value; currentPage = 1; load(); }, 300);
-    });
-
-    async function load() {
-      const params = { page: currentPage, limit: 20 };
-      if (searchTerm) params.search = searchTerm;
-      const r = await API('listClients', params);
-      result = r.data ?? r; render();
-    }
-
-    function render() {
-      const items = result.items || [];
-      window.renderClientAdminItems(items);
-      if (!items.length) return;
-      document.getElementById('pagination').innerHTML = `<span>${result.total||0} ${i18n.countSuffix}</span><div class="flex gap-2">${currentPage>1?`<button onclick="goPage(${currentPage-1})" class="text-xs text-primary hover:underline">← ${i18n.previous}</button>`:''}${(result.totalPages||0)>currentPage?`<button onclick="goPage(${currentPage+1})" class="text-xs text-primary hover:underline">${i18n.next} →</button>`:''}</div>`;
-    }
-    window.goPage = p => { currentPage=p; load(); };
-
-    document.getElementById('btn-add')?.addEventListener('click', () => { document.getElementById('edit-form').reset(); document.getElementById('edit-form').querySelector('[name=id]').value=''; document.getElementById('dialog-title').textContent=i18n.newTitle; openD(); });
     window.edit = function(id) {
-      const r = (result.items||[]).find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');
+      const r = clients.find(x=>x.id===id); if(!r) return; const f = document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id; f.firstName.value=r.firstName; f.lastName.value=r.lastName; f.email.value=r.email;
       f.phone.value=r.phone||''; f.company.value=r.company||''; f.address.value=r.address||'';
       f.city.value=r.city||''; f.postalCode.value=r.postalCode||''; f.country.value=r.country||'France';
@@ -114,13 +108,25 @@ const i18n = {
       f.querySelector('[name=isActive]').checked=r.isActive!==false;
       document.getElementById('dialog-title').textContent=i18n.editTitle; openD();
     };
+
+    window.addEventListener('admin-table-action', async (event) => {
+      const id = event.detail.id;
+      if (event.detail.kind === 'edit') { window.edit(id); return; }
+      if (!confirm(i18n.confirmDelete)) return;
+      await API('deleteClient',{id});
+      window.location.reload();
+    });
+
+    document.getElementById('btn-add')?.addEventListener('click', () => {
+      document.getElementById('edit-form').reset();
+      document.getElementById('edit-form').querySelector('[name=id]').value='';
+      document.getElementById('dialog-title').textContent=i18n.newTitle; openD();
+    });
     document.getElementById('edit-form')?.addEventListener('submit', async e => {
       e.preventDefault(); const f=e.target; const id=f.querySelector('[name=id]').value||undefined;
       const tags = f.tags.value ? f.tags.value.split(',').map(t=>t.trim()).filter(Boolean) : [];
       await API('saveClient', { id, firstName:f.firstName.value, lastName:f.lastName.value, email:f.email.value, phone:f.phone.value||undefined, company:f.company.value||undefined, address:f.address.value||undefined, city:f.city.value||undefined, postalCode:f.postalCode.value||undefined, country:f.country.value||'France', tags, notes:f.notes.value||undefined, isActive:f.querySelector('[name=isActive]').checked });
-      closeD(); load();
+      closeD(); window.location.reload();
     });
-    window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deleteClient',{id}); load(); };
-    load();
   </script>
 </AdminLayout>

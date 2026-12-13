@@ -24,6 +24,7 @@ assertModuleCapabilityProviders(guestRecordsModule);
 
 export const guestRecordsExports = {
   actions: guestRecordImplementation.actions,
+  loaders: guestRecordImplementation.loaders,
   schema: guestRecordImplementation.schema,
   admin: guestRecordImplementation.admin,
   i18n: guestRecordImplementation.i18n,

@@ -7,10 +7,12 @@ import { freshness } from '@/core/freshness';
 import { guestRecordsActions } from './actions';
 import { guestRecordAdmin } from './admin';
 import { guestRecordI18n } from './i18n';
+import { guestRecordsLoaders } from './loaders';
 import * as schema from './schema';
 
 export const guestRecordImplementation = {
   actions: guestRecordsActions,
+  loaders: guestRecordsLoaders,
   schema,
   admin: guestRecordAdmin,
   i18n: guestRecordI18n,
@@ -27,7 +29,7 @@ export const guestRecordCapabilityProviders = defineModuleCapabilityProviders({
   comments: undefined,
   moderation: undefined,
   cache: 'freshness',
-  search: undefined,
+  search: 'loaders',
 });
 
 export const guestRecordCapabilities = deriveModuleCapabilities(

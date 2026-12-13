@@ -1,8 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { AspectRatio } from '@/components/starwind/aspect-ratio';
 import { Badge } from '@/components/starwind/badge';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/starwind/card';
 import { t, type Locale } from '@/lib/i18n';
 import { readingTimeMinutes } from '@/core/reading';
 import type { BlogPostListItem } from '../../domain';
@@ -19,26 +17,34 @@ const { post, lang, variant = 'default' } = Astro.props;
 const href = `/${lang}/blog/${post.slug}`;
 const published = post.publishedAt ? new Date(post.publishedAt).toLocaleDateString(lang) : null;
 const minutes = readingTimeMinutes(post.content);
+const horizontal = variant === 'horizontal';
+const dense = variant === 'dense';
 ---
 
-<Card
+<article
   class:list={[
-    'w-full overflow-hidden transition-all',
-    {
-      'ring-2 ring-primary/40': variant === 'featured',
-      'md:flex md:items-stretch': variant === 'horizontal',
-    },
+    'w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm ring-1 ring-border transition-all',
+    horizontal && 'md:flex md:items-stretch',
+    variant === 'featured' && 'ring-2 ring-primary/40',
   ]}
 >
-  <AspectRatio ratio={16 / 9} class="w-full overflow-hidden bg-muted">
-    <img
-      src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
-      alt=""
-      loading="lazy"
-      class="h-full w-full object-cover"
-    />
-  </AspectRatio>
-  <CardHeader class:list={['w-full gap-2', { 'p-4': variant === 'compact' || variant === 'dense' }]}>
+  {!dense && (
+    <div
+      class:list={[
+        'relative shrink-0 overflow-hidden bg-muted',
+        horizontal ? 'aspect-video md:aspect-auto md:w-2/5' : 'aspect-video',
+      ]}
+    >
+      <img
+        src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
+        alt=""
+        loading="lazy"
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+    </div>
+  )}
+
+  <div class:list={['flex min-w-0 flex-col gap-2 p-5', dense && 'p-3', horizontal && 'md:flex-1']}>
     <div class="flex flex-wrap items-center gap-2">
       {published && <Badge variant="secondary" size="sm" class="w-fit">{published}</Badge>}
       <Badge variant="outline" size="sm" class="w-fit">
@@ -57,23 +63,20 @@ const minutes = readingTimeMinutes(post.content);
         </span>
       )}
     </div>
-    <CardTitle>
+
+    <h2 class:list={['font-heading leading-snug', dense || variant === 'compact' ? 'text-lg' : 'text-2xl']}>
       <a
         href={href}
-        class:list={[
-          'break-words text-left font-heading text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-          { 'text-lg': variant === 'compact' || variant === 'dense', 'text-2xl': variant !== 'compact' && variant !== 'dense' },
-        ]}
+        class="break-words text-left text-foreground hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {post.title || t('blog.untitled', lang)}
       </a>
-    </CardTitle>
-    {
-      post.excerpt && (
-        <CardDescription class={variant === 'compact' ? 'line-clamp-2' : ''}>
-          {post.excerpt}
-        </CardDescription>
-      )
-    }
-  </CardHeader>
-</Card>
+    </h2>
+
+    {post.excerpt && (
+      <p class:list={['text-sm leading-relaxed text-muted-foreground', (dense || variant === 'compact') && 'line-clamp-2']}>
+        {post.excerpt}
+      </p>
+    )}
+  </div>
+</article>
