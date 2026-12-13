@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t } from '@/lib/i18n';
+import { t } from '@/core/i18n';
 import type { blogLoaders } from '@/modules/blog/loaders';
 
 type PostResult = Awaited<ReturnType<typeof blogLoaders.listAdminPosts>>;

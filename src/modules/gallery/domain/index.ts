@@ -1,4 +1,4 @@
-import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/lib/default-media';
+import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/modules/gallery/domain/default-media';
 
 export interface GalleryImage {
   id: string;

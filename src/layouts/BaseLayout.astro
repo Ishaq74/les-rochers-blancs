@@ -1,10 +1,10 @@
 ---
 import "@/styles/starwind.css";
 import { Font } from 'astro:assets';
-import { isRtl, type Locale } from '@/lib/i18n';
+import { isRtl, type Locale } from '@/core/i18n';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
-import { getThemeCssOverrides, getSetting } from '@/lib/settings';
+import { getThemeCssOverrides, getSetting } from '@/core/settings';
 import type { JsonLd as JsonLdDocument } from '@/core/seo';
 
 interface Props {

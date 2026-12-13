@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 import sharp from 'sharp';
-import { findStoredUploadAbsolutePath, normalizeUploadRelativePath } from '@/lib/uploads';
+import { findStoredUploadAbsolutePath, normalizeUploadRelativePath } from '@/core/uploads';
 
 export const prerender = false;
 

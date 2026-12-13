@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t, type Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/core/i18n';
 import { CORE_THEME_FIELDS } from '@/modules/settings/loaders';
 import type { settingsLoaders } from '@/modules/settings/loaders';
 

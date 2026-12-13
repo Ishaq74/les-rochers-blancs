@@ -4,7 +4,7 @@ import {
   deriveModuleCapabilities,
   type ModuleImplementation,
 } from '@/core/modules';
-import * as uploads from '@/lib/uploads';
+import * as uploads from '@/core/uploads';
 import { restaurantActions } from './actions';
 import { restaurantLoaders } from './loaders';
 

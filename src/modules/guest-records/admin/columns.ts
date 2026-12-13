@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t, type Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/core/i18n';
 import type { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 
 type Client = Awaited<ReturnType<typeof guestRecordsLoaders.listAdminClients>>['items'][number];

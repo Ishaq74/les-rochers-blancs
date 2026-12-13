@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { db } from '@/db';
 import { freshness } from '@/core/freshness';
-import { t, type Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/core/i18n';
 import {
   DEFAULT_BOOKING_URL,
   parseBookingSections,

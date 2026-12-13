@@ -1,6 +1,6 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { DEFAULT_PARTNER_LOGOS } from '@/lib/default-media';
-import { t, type Locale } from '@/lib/i18n';
+import { DEFAULT_PARTNER_LOGOS } from '@/modules/gallery/domain/default-media';
+import { t, type Locale } from '@/core/i18n';
 import type { hotelLoaders } from '@/modules/hotel/loaders';
 
 type Opening = Awaited<ReturnType<typeof hotelLoaders.listAdminOpenings>>['items'][number];

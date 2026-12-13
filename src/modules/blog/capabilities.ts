@@ -6,7 +6,7 @@ import {
 } from '@/core/modules';
 import { freshness } from '@/core/freshness';
 import * as moderation from '@/core/moderation';
-import * as uploads from '@/lib/uploads';
+import * as uploads from '@/core/uploads';
 import { blogActions } from './actions';
 import { postTable } from './admin';
 import { blogI18n } from './i18n';

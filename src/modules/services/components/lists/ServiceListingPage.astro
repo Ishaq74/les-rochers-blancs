@@ -1,10 +1,10 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { t, type Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/core/i18n';
 import type { ServiceListItem } from '../../domain';
 import ServiceList from './ServiceList.astro';
-import ServiceSearchForm from './ServiceSearchForm.astro';
-import ServiceViewToggle from './ServiceViewToggle.astro';
+import { SearchForm } from '@/components/engagement';
+import { PresentationToggle } from '@/components/engagement';
 
 interface Props {
   lang: Locale;
@@ -35,12 +35,12 @@ const { lang, title, description, services, search, view, basePath } = Astro.pro
           {t('common.results', lang)}
         </p>
       </div>
-      <ServiceSearchForm lang={lang} search={search} basePath={basePath} />
+      <SearchForm lang={lang} search={search} basePath={basePath} />
     </div>
   </header>
 
   <div class="px-4 pt-8 sm:px-6">
-    <ServiceViewToggle lang={lang} />
+    <PresentationToggle kind="services-list" lang={lang} />
     {
       services.length === 0 ? (
         <div class="grid min-h-64 place-items-center border border-dashed p-8 text-center">

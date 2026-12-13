@@ -1,6 +1,6 @@
 import { ActionError } from 'astro:actions';
 import { z } from 'astro/zod';
-import { LOCALES } from '@/lib/i18n';
+import { LOCALES } from '@/core/i18n';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
 
 export function adminGuard(ctx: { locals: App.Locals }) {

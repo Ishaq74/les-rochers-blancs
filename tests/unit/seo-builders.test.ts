@@ -15,7 +15,7 @@ import { blogPostJsonLd } from "@/modules/blog/seo";
 import { serviceJsonLd, serviceListJsonLd } from "@/modules/services/seo";
 import { galleryJsonLd } from "@/modules/gallery/seo";
 import { homeJsonLd } from "@/modules/content/seo";
-import { resolveAssetUrl } from "@/lib/urls";
+import { resolveAssetUrl } from "@/core/urls";
 
 const origin = "https://exemple.fr";
 

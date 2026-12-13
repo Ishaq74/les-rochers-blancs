@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, ilike, or } from 'drizzle-orm';
 import { db } from '@/db';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
 import { freshness } from '@/core/freshness';
-import { getSection, t, type Locale } from '@/lib/i18n';
+import { getSection, t, type Locale } from '@/core/i18n';
 import {
   cmsContent,
   openings,

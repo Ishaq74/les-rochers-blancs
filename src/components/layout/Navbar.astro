@@ -1,11 +1,11 @@
 ---
-import { t } from '@/lib/i18n';
-import type { Locale } from '@/lib/i18n';
+import { t } from '@/core/i18n';
+import type { Locale } from '@/core/i18n';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/starwind/sheet';
 import { Dropdown, DropdownTrigger, DropdownContent, DropdownItem } from '@/components/starwind/dropdown';
 import { ThemeToggle } from '@/components/starwind/theme-toggle';
 import { Icon } from 'astro-icon/components';
-import { cms, getSetting } from '@/lib/settings';
+import { cms, getSetting } from '@/core/settings';
 
 interface Props {
   lang: Locale;

@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t, type Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/core/i18n';
 import type { restaurantLoaders } from '@/modules/restaurant/loaders';
 
 type MenuResult = Awaited<ReturnType<typeof restaurantLoaders.listAdminMenus>>;

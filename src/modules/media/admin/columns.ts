@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t } from '@/lib/i18n';
+import { t } from '@/core/i18n';
 import type { mediaLoaders } from '@/modules/media/loaders';
 
 type MediaItem = Awaited<ReturnType<typeof mediaLoaders.listAdminMedia>>['items'][number];

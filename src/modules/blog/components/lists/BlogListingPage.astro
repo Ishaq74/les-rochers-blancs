@@ -1,13 +1,13 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { t, type Locale } from '@/lib/i18n';
+import { t, type Locale } from '@/core/i18n';
 import type { BlogPostListItem } from '../../domain';
 import BlogCategoryNav from './BlogCategoryNav.astro';
 import BlogPagination from './BlogPagination.astro';
 import BlogPostGrid from './BlogPostGrid.astro';
-import BlogSearchForm from './BlogSearchForm.astro';
+import { SearchForm } from '@/components/engagement';
 import BlogSidebar from './BlogSidebar.astro';
-import PostViewToggle from './PostViewToggle.astro';
+import { PresentationToggle } from '@/components/engagement';
 import BlogPostCard from '../cards/BlogPostCard.astro';
 
 interface Props {
@@ -68,7 +68,7 @@ const items = featured ? posts.slice(1) : posts;
           </p>
         )}
       </div>
-      <BlogSearchForm lang={lang} search={search} basePath={basePath} />
+      <SearchForm lang={lang} search={search} basePath={basePath} />
       </div>
     </div>
   </header>
@@ -87,7 +87,7 @@ const items = featured ? posts.slice(1) : posts;
           </div>
         </section>
       )}
-      <PostViewToggle lang={lang} />
+      <PresentationToggle kind="blog-list" lang={lang} />
       {search && <p class="mt-4 text-sm text-muted-foreground" aria-live="polite">{total} {t('common.results', lang)}</p>}
       {
         items.length === 0

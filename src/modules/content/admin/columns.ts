@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t } from '@/lib/i18n';
+import { t } from '@/core/i18n';
 import type { contentLoaders } from '@/modules/content/loaders';
 
 type CmsPage = Awaited<ReturnType<typeof contentLoaders.listAdminPages>>['items'][number];

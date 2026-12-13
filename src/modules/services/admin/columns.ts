@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t } from '@/lib/i18n';
+import { t } from '@/core/i18n';
 import type { servicesLoaders } from '@/modules/services/loaders';
 
 type Service = Awaited<ReturnType<typeof servicesLoaders.listAdminServices>>['items'][number];

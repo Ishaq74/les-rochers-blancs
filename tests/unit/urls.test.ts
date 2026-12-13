@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveAssetUrl } from "@/lib/urls";
+import { resolveAssetUrl } from "@/core/urls";
 
 describe("resolveAssetUrl", () => {
   it("préfixe les chemins locaux par l'origine", () => {

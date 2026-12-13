@@ -2,9 +2,9 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
-import { t, LOCALES } from '@/lib/i18n';
+import { t, LOCALES } from '@/core/i18n';
 import { roomExtraTable, roomTable } from '@/modules/hotel/admin';
-import { AdminGalleryPanel } from '@/modules/gallery/components';
+import { GalleryRoomEditor } from '@/modules/gallery/components';
 import { galleryLoaders } from '@/modules/gallery/loaders';
 import { contentLoaders } from '@/modules/content/loaders';
 import { hotelLoaders } from '@/modules/hotel/loaders';
@@ -190,7 +190,7 @@ const i18n = {
       </form>
     </div>
 
-    <AdminGalleryPanel sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
+    <GalleryRoomEditor sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
   </div>
 
   <script is:inline define:vars={{ locales: LOCALES, i18n, rooms: roomResult.items, extras: extraResult.items }}>

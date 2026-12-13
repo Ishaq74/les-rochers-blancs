@@ -4,7 +4,7 @@ import {
   type ModuleImplementation,
 } from '@/core/modules';
 import { freshness } from '@/core/freshness';
-import * as uploads from '@/lib/uploads';
+import * as uploads from '@/core/uploads';
 import { galleryActions } from './actions';
 import { galleryAdmin } from './admin';
 import { galleryI18n } from './i18n';

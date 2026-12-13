@@ -1,7 +1,7 @@
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
 import { pickTranslation } from '@/core/localized-read';
-import { DEFAULT_PARTNER_LOGOS, normalizeSlug } from '@/lib/default-media';
+import { DEFAULT_PARTNER_LOGOS, normalizeSlug } from '@/modules/gallery/domain/default-media';
 
 type Database = typeof defaultDb;
 

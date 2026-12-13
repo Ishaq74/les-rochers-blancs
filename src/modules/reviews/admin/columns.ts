@@ -1,5 +1,5 @@
 import type { AdminTableDescriptor } from '@/core/admin-table';
-import { t } from '@/lib/i18n';
+import { t } from '@/core/i18n';
 import type { reviewsLoaders } from '@/modules/reviews/loaders';
 
 type Review = Awaited<ReturnType<typeof reviewsLoaders.listAdminPendingReviews>>['items'][number];

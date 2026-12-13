@@ -6,7 +6,7 @@ import * as schema from '@/db/schema';
 import {
   adminGuard, escapeLikePattern, paginate, paginationInput, uuidField,
 } from '@/core/action-contract';
-import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/lib/uploads';
+import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/core/uploads';
 
 const ALLOWED_UPLOAD_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf',

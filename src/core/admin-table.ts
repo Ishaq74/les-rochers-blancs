@@ -1,5 +1,5 @@
 import { getTranslation } from '@/core/catalogue';
-import type { Locale } from '@/lib/i18n';
+import type { Locale } from '@/core/i18n';
 
 export interface AdminColumn {
   key: string;
