@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { AdminTable } from '@/components/admin';
+import { AdminTable, MediaPicker } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { postTable } from '@/modules/blog/admin';
 import { t, LOCALES } from '@/core/i18n';
@@ -70,11 +70,12 @@ const i18n = {
         <div class="grid grid-cols-2 gap-4">
           <div class="space-y-1"><label class="text-sm font-medium">Slug</label><input name="slug" required data-slug-target class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
           <div class="space-y-1">
-            <label class="text-sm font-medium">{t('blog.form.imageUrl', lang)}</label>
-            <div class="flex gap-2">
-              <input name="imageUrl" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
-              <button type="button" id="pick-cover-image" class="shrink-0 rounded-md border border-input px-3 text-xs hover:bg-muted">{t('blog.selectImage', lang)}</button>
-            </div>
+            <MediaPicker
+              locale={lang}
+              name="imageUrl"
+              label={t('blog.form.imageUrl', lang)}
+              pickerId="blog-cover"
+            />
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -154,19 +155,8 @@ const i18n = {
     </div>
   </div>
 
-  <!-- Media picker dialog -->
-  <div id="media-dialog" class="fixed inset-0 z-60 hidden">
-    <div class="fixed inset-0 bg-black/50" data-close-media></div>
-    <div class="fixed inset-0 flex items-center justify-center p-4">
-      <div class="bg-card rounded-xl border border-border shadow-xl p-6 space-y-4 w-full max-w-4xl max-h-[85vh] overflow-hidden">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-semibold">{t('blog.selectImage', lang)}</h3>
-          <button type="button" data-close-media class="text-sm text-muted-foreground hover:text-foreground">{t('common.close', lang)}</button>
-        </div>
-        <div id="media-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-y-auto max-h-[65vh]"></div>
-      </div>
-    </div>
-  </div>
+  <!-- Le sélecteur d'images Markdown réutilise le composant partagé. -->
+  <MediaPicker locale={lang} insertMarkdown pickerId="blog-markdown" />
 
   <script is:inline define:vars={{ locales, i18n, posts: result.items }}>
     const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
@@ -239,9 +229,6 @@ const i18n = {
         label.appendChild(checkbox);label.appendChild(document.createTextNode(fr?.name||category.slug));container.appendChild(label);
       });
     }
-    let mediaItems=[];
-    let mediaTarget='';
-
     function markdownToHtml(markdown=''){
       let html=escapeHtml(markdown);
       html=html.replace(/^###\s+(.+)$/gm,'<h3>$1</h3>');
@@ -267,61 +254,11 @@ const i18n = {
       textarea.dispatchEvent(new Event('input',{bubbles:true}));
     }
 
-    async function loadMediaItems(){
-      if(mediaItems.length>0) return;
-      const r=await API('listMedia',{page:1,limit:200});
-      const payload=r.data??r;
-      mediaItems=payload.items??[];
-    }
-
-    function openMediaDialog(target){
-      mediaTarget=target;
-      document.getElementById('media-dialog')?.classList.remove('hidden');
-      loadMediaItems().then(renderMediaPicker);
-    }
-
-    function closeMediaDialog(){
-      document.getElementById('media-dialog')?.classList.add('hidden');
-    }
-
-    function renderMediaPicker(){
-      const grid=document.getElementById('media-picker-grid');
-      if(!mediaItems.length){
-        grid.innerHTML='<p class="text-sm text-muted-foreground col-span-full">Aucune image en médiathèque.</p>';
-        return;
-      }
-      grid.innerHTML=mediaItems.map((m)=>{
-        const isImage=(m.fileType||'').startsWith('image/');
-        return `<button type="button" class="border border-border rounded-lg overflow-hidden text-left hover:border-primary" data-media-url="${escapeHtml(m.fileUrl)}" data-media-name="${escapeHtml((m.originalFilename||'').replaceAll('"','&quot;'))}">
-          <div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">
-            ${isImage?`<img src="${escapeHtml(m.fileUrl)}" alt="${escapeHtml(m.altText||m.originalFilename||'')}" class="w-full h-full object-cover" loading="lazy"/>`:'<span class="text-2xl">📄</span>'}
-          </div>
-          <div class="p-2 text-xs truncate">${escapeHtml(m.originalFilename||m.fileUrl)}</div>
-        </button>`;
-      }).join('');
-
-      grid.querySelectorAll('[data-media-url]').forEach((el)=>{
-        el.addEventListener('click',()=>{
-          const url=el.getAttribute('data-media-url')||'';
-          const name=el.getAttribute('data-media-name')||'image';
-          const form=document.getElementById('edit-form');
-          if(mediaTarget==='cover'){
-            form.imageUrl.value=url;
-          } else {
-            const textarea=form.querySelector(`[name="content_${mediaTarget}"]`);
-            if(textarea) insertAtCursor(textarea,`![${name}](${url})`);
-          }
-          closeMediaDialog();
-        });
-      });
-    }
-
     document.getElementById('btn-add')?.addEventListener('click',()=>{
       const f=document.getElementById('edit-form');f.reset();f.querySelector('[name=id]').value='';
+      f.querySelectorAll('#post-categories input[name="category"]').forEach(el=>{el.checked=false});
       document.getElementById('dialog-title').textContent=i18n.newTitle;openD();
     });
-    document.getElementById('pick-cover-image')?.addEventListener('click',()=>openMediaDialog('cover'));
-    document.querySelectorAll('[data-close-media]').forEach(el=>el.addEventListener('click',closeMediaDialog));
 
     document.querySelectorAll('[data-md-action]').forEach((btn)=>{
       btn.addEventListener('click',()=>{
@@ -335,7 +272,11 @@ const i18n = {
         if(action==='bold') insertAtCursor(textarea,'**texte**');
         if(action==='italic') insertAtCursor(textarea,'*texte*');
         if(action==='link') insertAtCursor(textarea,'[texte](https://)');
-        if(action==='image') openMediaDialog(locale||'fr');
+        if(action==='image'){
+          document.dispatchEvent(new CustomEvent('media-picker:open',{
+            detail:{ id:'blog-markdown', textarea },
+          }));
+        }
         if(action==='preview'){
           const isHidden=preview.classList.contains('hidden');
           if(isHidden){
@@ -358,11 +299,25 @@ const i18n = {
       });
     });
 
+    // Le tableau partagé publie le dernier payload de recherche live sur cet
+    // événement : un article surfacé seulement par la frappe n'est pas dans `posts`.
+    let lastLiveResults=null;
+    window.addEventListener('live-search-results', event => {
+      const payload=event.detail;
+      if(payload?.surface==='admin-blog' && Array.isArray(payload.items)) lastLiveResults=payload;
+    });
+    function findPost(id){
+      return posts.find(x=>x.id===id)
+        ?? (lastLiveResults?.items??[]).find(x=>x.id===id);
+    }
+
     window.edit=function(id){
-      const r=posts.find(x=>x.id===id);if(!r)return;
+      const r=findPost(id);if(!r)return;
       const f=document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id;f.slug.value=r.slug;
       f.imageUrl.value=r.imageUrl||'';f.querySelector('[name=isPublished]').checked=r.isPublished;
+      const selectedCategories=new Set(r.categoryIds??[]);
+      f.querySelectorAll('#post-categories input[name="category"]').forEach(el=>{el.checked=selectedCategories.has(el.value)});
       locales.forEach(l=>{
         const tr=(r.translations||[]).find(t=>t.locale===l);
         const title=f.querySelector(`[name=title_${l}]`);if(title)title.value=tr?.title||'';
@@ -379,7 +334,8 @@ const i18n = {
       e.preventDefault();const f=e.target;
       const id=f.querySelector('[name=id]').value||undefined;
       const translations=locales.map(l=>({locale:l,title:f.querySelector(`[name=title_${l}]`)?.value||'',excerpt:f.querySelector(`[name=excerpt_${l}]`)?.value||'',content:f.querySelector(`[name=content_${l}]`)?.value||'',metaTitle:f.querySelector(`[name=metaTitle_${l}]`)?.value||'',metaDescription:f.querySelector(`[name=metaDescription_${l}]`)?.value||''})).filter(t=>t.title);
-      await API('saveBlogPost',{id,slug:f.slug.value,imageUrl:f.imageUrl.value||undefined,isPublished:f.querySelector('[name=isPublished]').checked,translations});
+      const categoryIds=[...f.querySelectorAll('#post-categories input[name="category"]:checked')].map(el=>el.value);
+      await API('saveBlogPost',{id,slug:f.slug.value,imageUrl:f.imageUrl.value||undefined,isPublished:f.querySelector('[name=isPublished]').checked,categoryIds,translations});
       closeD();window.location.reload();
     });
 

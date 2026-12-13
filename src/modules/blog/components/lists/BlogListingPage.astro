@@ -1,8 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { Button } from '@/components/starwind/button';
-import { Input } from '@/components/starwind/input';
-import { PresentationToggle } from '@/components/engagement';
+import { PresentationToggle, SearchForm } from '@/components/engagement';
 import { t, type Locale } from '@/core/i18n';
 import type { BlogPostListItem } from '../../domain';
 import BlogCategoryNav from './BlogCategoryNav.astro';
@@ -84,57 +82,8 @@ const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArt
           }
         </div>
 
-        <form
-          method="get"
-          action={Astro.url.pathname}
-          class="flex w-full items-center gap-2 md:w-72 lg:w-96"
-          role="search"
-        >
-          <div class="relative flex-1">
-            <Icon
-              name="mdi:magnify"
-              class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
-              name="q"
-              value={search}
-              placeholder={t('common.searchPlaceholder', lang)}
-              aria-label={t('common.search', lang)}
-              class="bg-background/80 ps-9 backdrop-blur"
-            />
-          </div>
-          <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
-            <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
-          </Button>
-          {
-            search && (
-              <Button href={basePath} variant="outline" size="icon" aria-label={t('common.reset', lang)}>
-                <Icon name="mdi:close" class="size-4" aria-hidden="true" />
-              </Button>
-            )
-          }
-        </form>
+        <SearchForm lang={lang} search={search} basePath={basePath} />
       </div>
-
-      {
-        search && (
-          <div class="mt-4 flex items-center gap-2 rounded-lg bg-primary/10 px-4 py-2.5 text-sm text-primary">
-            <Icon name="mdi:magnify" class="size-4 shrink-0" aria-hidden="true" />
-            <span>
-              {t('common.search', lang)} : <strong>« {search} »</strong>
-            </span>
-            <a
-              href={basePath}
-              class="ms-auto inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
-            >
-              {t('common.reset', lang)}
-              <Icon name="mdi:close" class="size-3.5" aria-hidden="true" />
-            </a>
-          </div>
-        )
-      }
     </div>
   </header>
 
@@ -158,13 +107,24 @@ const listLabel = isCategory ? t('blog.categoryArticles', lang) : t('blog.allArt
 
       {featured && <BlogFeatured post={featured} lang={lang} />}
 
-      {
-        items.length === 0 ? (
-          <p class="mt-10 text-muted-foreground">{t('blog.noItems', lang)}</p>
-        ) : (
-          <BlogPostGrid posts={items} lang={lang} view={view} />
-        )
-      }
+      <div
+        data-search-results
+        data-surface="blog"
+        data-base-path={basePath}
+        data-lang={lang}
+        data-view={view}
+        data-results-label={t('common.results', lang)}
+        data-empty-label={t('blog.noItems', lang)}
+        aria-live="polite"
+      >
+        {
+          items.length === 0 ? (
+            <p class="mt-10 text-muted-foreground">{t('blog.noItems', lang)}</p>
+          ) : (
+            <BlogPostGrid posts={items} lang={lang} view={view} />
+          )
+        }
+      </div>
 
       <BlogPagination
         page={page}

@@ -24,6 +24,12 @@ const editAndDelete = (lang: Locale) => [
   { kind: 'delete', label: t('common.delete', lang) },
 ];
 
+/** Seules les URL d'image sûres alimentent la vignette de la liste. */
+const imageCellUrl = (value: string | null | undefined) => {
+  const url = String(value ?? '').trim();
+  return url.startsWith('/') || url.startsWith('http://') || url.startsWith('https://') ? url : '';
+};
+
 export const menuTable: AdminTableDescriptor<Menu, MenuResult> = {
   columns: ({ lang }) => [
     { key: 'name', label: t('common.name', lang) },
@@ -66,6 +72,7 @@ export const menuCategoryTable: AdminTableDescriptor<MenuCategory, MenuCategoryR
 export const menuItemTable: AdminTableDescriptor<MenuItem, MenuItemResult> = {
   columns: ({ lang }) => [
     { key: 'name', label: t('menuManager.form.itemName', lang) },
+    { key: 'image', label: t('common.imageUrl', lang) },
     { key: 'category', label: t('menuManager.categoriesLabel', lang) },
     { key: 'price', label: t('menuManager.form.itemPrice', lang) },
     { key: 'flags', label: t('menuManager.form.isSignature', lang) },
@@ -77,6 +84,7 @@ export const menuItemTable: AdminTableDescriptor<MenuItem, MenuItemResult> = {
     return {
       id: item.id,
       name: nameOf(item.translations, lang),
+      image: imageCellUrl(item.imageUrl) || '—',
       category: item.categoryId ? categories.get(item.categoryId) || '—' : '—',
       price: `${item.price} €`,
       flags: [item.isSignature && '⭐', item.isVegetarian && '🌿', item.isVegan && '🌱', item.isGlutenFree && '🌾'].filter(Boolean).join(' ') || '—',

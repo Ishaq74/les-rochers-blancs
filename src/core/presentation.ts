@@ -2,21 +2,20 @@
  * "Mode de vue" resolution (ADR 0003).
  *
  * One owner for the storage keys, the allowed values, the fallbacks and the
- * toggle metadata (labels, icons, spacing) used by every listing and reader.
- * The resolver is pure: a caller supplies a source that knows how to read a
- * stored string, and the module decides whether that string is trustworthy.
- * Two adapters provide that seam — cookies for public pages (read at render
- * time) and Web Storage for admin pages (read in the browser, with no value at
- * render time).
+ * toggle metadata (labels, icons, spacing) used by every public listing and
+ * reader. The resolver is pure: a caller supplies a source that knows how to
+ * read a stored string, and the module decides whether that string is
+ * trustworthy. Cookies are the only storage used by declared presentations,
+ * read at render time. Admin lists are server-rendered tables: their view
+ * kinds, storage keys and toggle helpers were retired with the admin view
+ * switches.
  */
 
 export type PresentationKind =
   | 'blog-list'
   | 'services-list'
   | 'blog-reader'
-  | 'services-reader'
-  | 'admin-blog'
-  | 'admin-services';
+  | 'services-reader';
 
 export type PresentationStorage = 'cookie' | 'local';
 
@@ -49,8 +48,6 @@ const VIEW_OPTIONS = {
   list: { value: 'list', labelKey: 'common.listView', icon: 'mdi:view-headline' },
   standard: { value: 'standard', labelKey: 'common.standardView', icon: 'mdi:file-document-outline' },
   reader: { value: 'reader', labelKey: 'common.readerView', icon: 'mdi:book-open-outline' },
-  cards: { value: 'cards', labelKey: 'common.cardsView', icon: 'mdi:view-grid' },
-  table: { value: 'table', labelKey: 'common.tableView', icon: 'mdi:table' },
 } as const;
 
 function definePresentation<const T extends string>(
@@ -82,12 +79,6 @@ export const PRESENTATIONS = {
   ),
   'services-reader': definePresentation(
     'services-reader', 'cookie', [VIEW_OPTIONS.standard, VIEW_OPTIONS.reader], 'standard', 'mt-4',
-  ),
-  'admin-blog': definePresentation(
-    'blog-admin-view', 'local', [VIEW_OPTIONS.cards, VIEW_OPTIONS.list, VIEW_OPTIONS.table], 'cards', '',
-  ),
-  'admin-services': definePresentation(
-    'services-admin-view', 'local', [VIEW_OPTIONS.cards, VIEW_OPTIONS.list, VIEW_OPTIONS.table], 'cards', '',
   ),
 } satisfies Record<PresentationKind, PresentationPreference<string>>;
 
@@ -125,38 +116,205 @@ export function cookieSource(
   return { read: (key) => cookies.get(key)?.value };
 }
 
-/** Adapter for admin pages: Web Storage. Omit the storage on the server. */
+/**
+ * Web Storage adapter used by the shared toggle component. No declared
+ * presentation uses local storage: admin lists are server-rendered tables.
+ */
 export function localStorageSource(
   storage?: { getItem(key: string): string | null } | null,
 ): StoredValueSource {
   return { read: (key) => storage?.getItem(key) ?? undefined };
 }
 
-/** Source for renderings where no preference is available (SSR admin pages). */
+/** Source for renderings where no stored preference is available. */
 export const noStoredValue: StoredValueSource = { read: () => undefined };
 
-/**
- * Shared `view-change` bookkeeping for the admin listings. The helper owns the
- * current view and returns a renderer bound to it, so callers never keep a
- * `currentView` variable or listen to the event themselves.
- */
-export function bindViewChange(
-  key: string,
-  initialView: string,
-  render: (view: string) => void,
-): () => void {
-  let currentView = initialView;
-  window.addEventListener('view-change', (event) => {
-    const detail = (event as CustomEvent<{ key: string; value?: string }>).detail;
-    if (!detail || detail.key !== key) return;
-    if (detail.value) currentView = detail.value;
-    render(currentView);
-  });
-  return () => render(currentView);
+/* ------------------------------------------------------------------------- *
+ * Recherche temps réel (décision #48, ticket #60).
+ *
+ * Le registre de présentation possède aussi le protocole de recherche : une
+ * seule description du endpoint, du délai de silence et des événements,
+ * partagée par le formulaire public et le tableau d'administration. Aucune
+ * logique de filtrage n'est dupliquée côté navigateur — seule la transition
+ * d'état (requête/page) et l'appel du contrat JSON vivent ici.
+ * ------------------------------------------------------------------------- */
+
+/** Surfaces dont le chargement est déjà possédé par un domaine. */
+export const SEARCH_SURFACES = [
+  'blog',
+  'services',
+  'admin-blog',
+  'admin-services',
+  'admin-comments',
+] as const;
+
+export type SearchSurface = (typeof SEARCH_SURFACES)[number];
+
+export interface SearchBehaviour {
+  /** Route JSON unique, partagée par le public et l'administration. */
+  readonly endpoint: string;
+  /** Silence avant la requête : une frappe n'envoie qu'une requête. */
+  readonly debounceMs: number;
+  readonly queryParam: string;
+  readonly pageParam: string;
+  readonly surfaceParam: string;
+  /** Événement publiable par les deux composants, consommable par les listes. */
+  readonly resultsEvent: string;
+}
+
+export const SEARCH_BEHAVIOUR: SearchBehaviour = {
+  endpoint: '/api/search',
+  debounceMs: 300,
+  queryParam: 'q',
+  pageParam: 'page',
+  surfaceParam: 'surface',
+  resultsEvent: 'live-search-results',
+};
+
+export function isSearchSurface(value: string | null | undefined): value is SearchSurface {
+  return typeof value === 'string' && (SEARCH_SURFACES as readonly string[]).includes(value);
 }
 
 /**
- * Admin pages use `is:inline` scripts, where imports are not resolved. Inject
- * the one implementation above as a global instead of copying the handler.
+ * Déduit la surface du chemin courant : `/fr/blog` → `blog`,
+ * `/admin/blog` → `admin-blog`. Le préfixe de langue est ignoré sans être
+ * dupliqué dans ce module (aucune dépendance vers le catalogue côté client).
  */
-export const bindViewChangeScript = `window.bindViewChange = ${bindViewChange.toString()};`;
+export function resolveSearchSurface(pathname: string): SearchSurface | undefined {
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments[0] === 'admin') {
+    const surface = `admin-${segments[1] ?? ''}`;
+    return isSearchSurface(surface) ? surface : undefined;
+  }
+  for (const candidate of segments.slice(0, 2)) {
+    if (isSearchSurface(candidate)) return candidate;
+  }
+  return undefined;
+}
+
+export interface SearchState {
+  readonly query: string;
+  readonly page: number;
+}
+
+export type SearchChange =
+  | { readonly type: 'query'; readonly value: string }
+  | { readonly type: 'page'; readonly value: number };
+
+/** Une requête vide, trop longue ou invalide redevient la vue non filtrée. */
+export function normalizeSearchQuery(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  return trimmed.length > 200 || /[\u0000-\u001f]/.test(trimmed) ? '' : trimmed;
+}
+
+export function normalizeSearchPage(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) && parsed >= 1 ? Math.floor(parsed) : 1;
+}
+
+/**
+ * Contrat de pagination : changer la requête ramène à la page une, changer
+ * de page conserve la requête. Les deux composants passent par cette fonction.
+ */
+export function applySearchChange(current: SearchState, change: SearchChange): SearchState {
+  if (change.type === 'query') {
+    return { query: normalizeSearchQuery(change.value), page: 1 };
+  }
+  return { query: current.query, page: normalizeSearchPage(change.value) };
+}
+
+export interface SearchUrlContext {
+  surface: SearchSurface;
+  basePath: string;
+  locale?: string;
+  /** Filtres déjà portés par l'URL (catégorie, publication, tri, statut…). */
+  extraParams?: Readonly<Record<string, string>>;
+}
+
+export interface LiveSearchDeps extends SearchUrlContext {
+  fetchJson: (url: string) => Promise<unknown>;
+  replaceUrl: (url: string) => void;
+  publish: (payload: unknown) => void;
+}
+
+function liveSearchParams(deps: SearchUrlContext, state: SearchState): URLSearchParams {
+  const params = new URLSearchParams();
+  params.set(SEARCH_BEHAVIOUR.queryParam, state.query);
+  params.set(SEARCH_BEHAVIOUR.pageParam, String(state.page));
+  params.set(SEARCH_BEHAVIOUR.surfaceParam, deps.surface);
+  if (deps.locale) params.set('lang', deps.locale);
+  for (const [key, value] of Object.entries(deps.extraParams ?? {})) {
+    if (value) params.set(key, value);
+  }
+  return params;
+}
+
+export function searchApiUrl(deps: SearchUrlContext, state: SearchState): string {
+  return `${SEARCH_BEHAVIOUR.endpoint}?${liveSearchParams(deps, state).toString()}`;
+}
+
+/** URL publiable : rechargeable et partageable, sans polluer l'historique. */
+export function searchPageUrl(deps: SearchUrlContext, state: SearchState): string {
+  const params = new URLSearchParams();
+  if (state.query) params.set('q', state.query);
+  if (state.page > 1) params.set('page', String(state.page));
+  for (const [key, value] of Object.entries(deps.extraParams ?? {})) {
+    if (value) params.set(key, value);
+  }
+  const query = params.toString();
+  return query ? `${deps.basePath}?${query}` : deps.basePath;
+}
+
+export interface LiveSearchController {
+  changeQuery(value: string): void;
+  changePage(value: number): void;
+  current(): SearchState;
+}
+
+/**
+ * Contrôleur DOM-indépendant : le débounce, l'appel JSON, le replaceState et
+ * la publication. Les composants ne font que fournir les adaptateurs DOM.
+ */
+export function createLiveSearchController(
+  deps: LiveSearchDeps,
+  initial: SearchState = { query: '', page: 1 },
+): LiveSearchController {
+  let state: SearchState = {
+    query: normalizeSearchQuery(initial.query),
+    page: normalizeSearchPage(initial.page),
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0;
+
+  const commit = async (next: SearchState) => {
+    state = next;
+    try {
+      const payload = await deps.fetchJson(searchApiUrl(deps, next));
+      deps.replaceUrl(searchPageUrl(deps, next));
+      deps.publish(payload);
+    } catch {
+      // Une requête qui échoue ne détruit pas la vue SSR déjà rendue.
+    }
+  };
+
+  return {
+    changeQuery(value) {
+      const next = applySearchChange(state, { type: 'query', value });
+      state = next;
+      if (timer) clearTimeout(timer);
+      const token = ++generation;
+      timer = setTimeout(() => {
+        if (token === generation) void commit(next);
+      }, SEARCH_BEHAVIOUR.debounceMs);
+    },
+    changePage(value) {
+      if (timer) clearTimeout(timer);
+      generation += 1;
+      void commit(applySearchChange(state, { type: 'page', value }));
+    },
+    current() {
+      return state;
+    },
+  };
+}

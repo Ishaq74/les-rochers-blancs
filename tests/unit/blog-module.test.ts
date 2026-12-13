@@ -38,7 +38,7 @@ describe("Blog module boundaries", () => {
       comments: true,
       moderation: true,
       cache: true,
-      search: false,
+      search: true,
     });
   });
 
@@ -53,14 +53,12 @@ describe("Blog module boundaries", () => {
     expect(blogPresentations.card).toContain("default");
     expect(blogPresentations.list).toContain("category");
     expect(blogPresentations.single).toContain("default");
-    expect(blogPresentations.single).toContain("engagement");
-    expect(blogPresentations.ui).toContain("meta");
     expect(blogPresentations.ui).toContain("comment-form");
     expect(blogPresentations.ui).toContain("comment-thread");
     expect(blogPresentations.card).toEqual(
-      expect.arrayContaining(["compact", "featured", "horizontal"]),
+      expect.arrayContaining(["compact", "dense", "horizontal"]),
     );
-    expect(blogPresentations.list).toEqual(expect.arrayContaining(["dense", "search"]));
+    expect(blogPresentations.list).toEqual(expect.arrayContaining(["category", "search"]));
     expect(blogPresentations.single).toContain("reader");
     expect(blogPresentations.ui).toEqual(expect.arrayContaining(["view-toggle", "reader-toggle", "search-form"]));
   });

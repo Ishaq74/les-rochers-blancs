@@ -78,28 +78,39 @@ const pageNumbers = Array.from({ length: meta.totalPages }, (_, index) => index 
   <div class="px-4 pt-8 sm:px-6">
     <PresentationToggle kind="services-list" lang={lang} />
 
-    {
-      services.length === 0 ? (
-        <div class="mt-10 grid min-h-64 place-items-center border border-dashed p-8 text-center">
-          <div>
-            <Icon
-              name="mdi:calendar-blank-outline"
-              class="mx-auto size-9 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <p class="mt-3 font-medium">{t('services.noItems', lang)}</p>
-            <a
-              href={basePath}
-              class="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
-            >
-              {t('common.reset', lang)}
-            </a>
+    <div
+      data-search-results
+      data-surface="services"
+      data-base-path={basePath}
+      data-lang={lang}
+      data-view={view}
+      data-results-label={t('common.results', lang)}
+      data-empty-label={t('services.noItems', lang)}
+      aria-live="polite"
+    >
+      {
+        services.length === 0 ? (
+          <div class="mt-10 grid min-h-64 place-items-center border border-dashed p-8 text-center">
+            <div>
+              <Icon
+                name="mdi:calendar-blank-outline"
+                class="mx-auto size-9 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <p class="mt-3 font-medium">{t('services.noItems', lang)}</p>
+              <a
+                href={basePath}
+                class="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
+              >
+                {t('common.reset', lang)}
+              </a>
+            </div>
           </div>
-        </div>
-      ) : (
-        <ServiceList services={services} lang={lang} view={view} />
-      )
-    }
+        ) : (
+          <ServiceList services={services} lang={lang} view={view} />
+        )
+      }
+    </div>
 
     {
       meta.totalPages > 1 && (

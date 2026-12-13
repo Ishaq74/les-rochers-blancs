@@ -1,0 +1,276 @@
+---
+import { t, type Locale } from '@/core/i18n';
+
+interface Props {
+  /** Locale used for the component's own labels. */
+  locale: Locale;
+  /** Current value of the URL field. */
+  value?: string | null;
+  /** Underlying form field name. When set the component renders that input. */
+  name?: string;
+  /** Id of the rendered input (keeps existing page scripts working). */
+  id?: string;
+  /** Bind to an existing input instead of rendering one (e.g. a hidden field). */
+  inputId?: string;
+  /** Optional label rendered above the control. */
+  label?: string;
+  placeholder?: string;
+  required?: boolean;
+  /** Stable id used by external buttons that open this picker. */
+  pickerId?: string;
+  /** Insert-mode: selecting an asset inserts Markdown into a textarea instead of setting a field. */
+  insertMarkdown?: boolean;
+}
+
+const {
+  locale,
+  value = '',
+  name,
+  id,
+  inputId,
+  label,
+  placeholder,
+  required = false,
+  pickerId,
+  insertMarkdown = false,
+} = Astro.props;
+
+const ownsField = !inputId && !insertMarkdown;
+const fieldName = name ?? (ownsField ? 'imageUrl' : undefined);
+const instanceId = pickerId ?? (name ? `media-${name}` : `media-${crypto.randomUUID()}`);
+const emptyLabel = t('media.noMediaFound', locale);
+---
+
+<div
+  class="space-y-1.5"
+  data-media-picker
+  data-media-picker-id={instanceId}
+  data-media-picker-empty-label={emptyLabel}
+  data-media-picker-input-id={inputId ?? ''}
+>
+  {ownsField && (
+    <>
+      {label && <label class="text-sm font-medium" for={id}>{label}</label>}
+      <div class="flex gap-2">
+        <input
+          type="text"
+          name={fieldName}
+          id={id}
+          value={value ?? ''}
+          placeholder={placeholder}
+          required={required}
+          data-media-picker-field
+          class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <button
+          type="button"
+          data-media-picker-open
+          class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm hover:bg-muted"
+          title={t('media.title', locale)}
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3-6 6"/></svg>
+          {t('media.title', locale)}
+        </button>
+        <button
+          type="button"
+          data-media-picker-clear
+          class="shrink-0 rounded-md border border-input px-3 text-sm hover:bg-muted"
+          title={t('common.reset', locale)}
+        >
+          {t('common.reset', locale)}
+        </button>
+      </div>
+      <img
+        data-media-picker-preview
+        alt=""
+        class={value ? 'mt-2 h-24 w-full rounded-md border border-border object-cover' : 'mt-2 hidden h-24 w-full rounded-md border border-border object-cover'}
+      />
+    </>
+  )}
+
+  <!-- Le dialogue appartient au composant : aucun état ni fonction globale. -->
+  <div data-media-picker-dialog class="fixed inset-0 z-60 hidden">
+    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-media-picker-dismiss></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+      <div class="bg-card rounded-xl border border-border shadow-2xl p-6 space-y-4 w-full max-w-4xl max-h-[85vh] overflow-hidden">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold">{t('media.title', locale)}</h3>
+          <button type="button" data-media-picker-dismiss class="rounded-md p-1 hover:bg-muted text-muted-foreground" aria-label={t('common.close', locale)}>
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div data-media-picker-grid class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 overflow-y-auto max-h-[65vh]"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface MediaAsset {
+    fileUrl?: string | null;
+    originalFilename?: string | null;
+    altText?: string | null;
+    fileType?: string | null;
+  }
+
+  interface OpenDetail {
+    id?: string;
+    textarea?: HTMLTextAreaElement | null;
+  }
+
+  const boundPickers = new WeakSet<HTMLElement>();
+  const assetCaches = new WeakMap<HTMLElement, MediaAsset[]>();
+  const activeTextareas = new WeakMap<HTMLElement, HTMLTextAreaElement | null>();
+
+  /** The media domain's existing read action (listMedia) is the only asset source. */
+  async function loadAssets(picker: HTMLElement): Promise<MediaAsset[]> {
+    const cached = assetCaches.get(picker);
+    if (cached) return cached;
+    try {
+      const response = await fetch('/_actions/listMedia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: 1, limit: 200 }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || json?.error) return [];
+      const payload = json.data ?? json;
+      const items: MediaAsset[] = Array.isArray(payload?.items) ? payload.items : [];
+      assetCaches.set(picker, items);
+      return items;
+    } catch {
+      return [];
+    }
+  }
+
+  function fieldOf(picker: HTMLElement): HTMLInputElement | null {
+    const own = picker.querySelector<HTMLInputElement>('[data-media-picker-field]');
+    if (own) return own;
+    const inputId = picker.dataset.mediaPickerInputId;
+    return inputId ? document.getElementById(inputId) as HTMLInputElement | null : null;
+  }
+
+  function syncPreview(picker: HTMLElement): void {
+    const preview = picker.querySelector<HTMLImageElement>('[data-media-picker-preview]');
+    if (!preview) return;
+    const url = fieldOf(picker)?.value?.trim() ?? '';
+    preview.classList.toggle('hidden', !url);
+    if (url) preview.src = url;
+    else preview.removeAttribute('src');
+  }
+
+  function setValue(picker: HTMLElement, url: string): void {
+    const field = fieldOf(picker);
+    if (!field) return;
+    field.value = url;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    syncPreview(picker);
+  }
+
+  function insertAtCursor(textarea: HTMLTextAreaElement, markdown: string): void {
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? textarea.value.length;
+    textarea.value = textarea.value.slice(0, start) + markdown + textarea.value.slice(end);
+    textarea.focus();
+    const caret = start + markdown.length;
+    textarea.setSelectionRange(caret, caret);
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function selectAsset(picker: HTMLElement, url: string, name: string): void {
+    const textarea = activeTextareas.get(picker);
+    if (textarea) insertAtCursor(textarea, `![${name}](${url})`);
+    else setValue(picker, url);
+    document.dispatchEvent(new CustomEvent('media-picker:select', {
+      detail: { id: picker.dataset.mediaPickerId, url, name },
+    }));
+    closePicker(picker);
+  }
+
+  function renderGrid(picker: HTMLElement, assets: MediaAsset[]): void {
+    const grid = picker.querySelector<HTMLElement>('[data-media-picker-grid]');
+    if (!grid) return;
+    grid.replaceChildren();
+
+    const images = assets.filter((asset) => typeof asset.fileUrl === 'string' && asset.fileUrl);
+    if (!images.length) {
+      const empty = document.createElement('p');
+      empty.className = 'col-span-full text-sm text-muted-foreground';
+      empty.textContent = picker.dataset.mediaPickerEmptyLabel || '';
+      grid.appendChild(empty);
+      return;
+    }
+
+    for (const asset of images) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'border border-border rounded-lg overflow-hidden hover:border-primary hover:shadow-md transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+
+      const thumb = document.createElement('div');
+      thumb.className = 'aspect-square bg-muted overflow-hidden flex items-center justify-center';
+      if (asset.fileType?.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.src = asset.fileUrl ?? '';
+        img.alt = asset.altText ?? asset.originalFilename ?? '';
+        img.className = 'w-full h-full object-cover';
+        img.loading = 'lazy';
+        thumb.appendChild(img);
+      } else {
+        const icon = document.createElement('span');
+        icon.className = 'text-2xl';
+        icon.textContent = '📄';
+        thumb.appendChild(icon);
+      }
+
+      const caption = document.createElement('div');
+      caption.className = 'p-1.5 text-[11px] truncate text-muted-foreground';
+      caption.textContent = asset.originalFilename || asset.fileUrl || '';
+
+      button.append(thumb, caption);
+      button.addEventListener('click', () => {
+        selectAsset(picker, asset.fileUrl ?? '', asset.originalFilename || 'image');
+      });
+      grid.appendChild(button);
+    }
+  }
+
+  function openPicker(picker: HTMLElement, textarea: HTMLTextAreaElement | null = null): void {
+    activeTextareas.set(picker, textarea);
+    picker.querySelector('[data-media-picker-dialog]')?.classList.remove('hidden');
+    void loadAssets(picker).then((assets) => renderGrid(picker, assets));
+  }
+
+  function closePicker(picker: HTMLElement): void {
+    picker.querySelector('[data-media-picker-dialog]')?.classList.add('hidden');
+    activeTextareas.set(picker, null);
+  }
+
+  function bindPicker(picker: HTMLElement): void {
+    if (boundPickers.has(picker)) return;
+    boundPickers.add(picker);
+
+    picker.querySelector('[data-media-picker-open]')?.addEventListener('click', () => openPicker(picker));
+    picker.querySelector('[data-media-picker-clear]')?.addEventListener('click', () => setValue(picker, ''));
+    picker.querySelectorAll('[data-media-picker-dismiss]').forEach((element) => {
+      element.addEventListener('click', () => closePicker(picker));
+    });
+    fieldOf(picker)?.addEventListener('input', () => syncPreview(picker));
+    syncPreview(picker);
+  }
+
+  function initMediaPickers(): void {
+    document.querySelectorAll<HTMLElement>('[data-media-picker]').forEach(bindPicker);
+  }
+
+  // Les boutons hors du composant (toolbar Markdown, éditeur CMS) ouvrent le
+  // sélecteur via un événement ciblé, sans exposer de fonction globale.
+  document.addEventListener('media-picker:open', (event) => {
+    const detail = (event as CustomEvent<OpenDetail>).detail ?? {};
+    const picker = Array.from(document.querySelectorAll<HTMLElement>('[data-media-picker]'))
+      .find((element) => element.dataset.mediaPickerId === detail.id);
+    if (picker) openPicker(picker, detail.textarea ?? null);
+  });
+
+  initMediaPickers();
+  document.addEventListener('astro:page-load', initMediaPickers);
+</script>

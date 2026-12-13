@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/core/i18n';
+import { MediaPicker } from '@/components/admin';
 import { serviceTable } from '@/modules/services/admin';
 import { servicesLoaders } from '@/modules/services/loaders';
 export const prerender = false;
@@ -72,8 +73,12 @@ const i18n = {
             <input name="icon" placeholder="star, heart, wifi…" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
           </div>
           <div class="space-y-1">
-            <label class="text-sm font-medium">{t('services.form.imageUrl', lang)}</label>
-            <input name="imageUrl" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" />
+            <MediaPicker
+              locale={lang}
+              name="imageUrl"
+              label={t('services.form.imageUrl', lang)}
+              pickerId="services-image"
+            />
           </div>
         </div>
 
@@ -153,8 +158,20 @@ const i18n = {
       openD();
     });
 
+    // Le tableau partagé publie le dernier payload de recherche live sur cet
+    // événement : une prestation surfacée seulement par la frappe n'est pas dans `services`.
+    let lastLiveResults = null;
+    window.addEventListener('live-search-results', event => {
+      const payload = event.detail;
+      if (payload?.surface === 'admin-services' && Array.isArray(payload.items)) lastLiveResults = payload;
+    });
+    function findService(id) {
+      return services.find(x => x.id === id)
+        ?? (lastLiveResults?.items ?? []).find(x => x.id === id);
+    }
+
     window.editItem = function(id) {
-      const s = services.find(x => x.id === id);
+      const s = findService(id);
       if (!s) return;
       const f = document.getElementById('edit-form');
       f.querySelector('[name=id]').value = s.id;

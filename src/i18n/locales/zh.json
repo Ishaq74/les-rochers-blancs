@@ -311,6 +311,7 @@
       "invoices": "发票",
       "quotes": "报价单",
       "media": "媒体库",
+      "gallery": "相册",
       "theme": "主题",
       "settings": "设置",
       "hotel": "酒店",
@@ -972,6 +973,8 @@
   "theme": {
     "title": "主题",
     "subtitle": "自定义网站外观",
+    "confirmDelete": "删除此主题变量？",
+    "coreFieldProtected": "此主题字段为应用所必需，无法删除",
     "save": "保存",
     "colors": {
       "title": "颜色",
@@ -1011,6 +1014,7 @@
   "settings": {
     "title": "设置",
     "subtitle": "配置网站设置",
+    "confirmDelete": "删除此设置？",
     "save": "保存",
     "backup": "备份",
     "addSetting": "添加设置",

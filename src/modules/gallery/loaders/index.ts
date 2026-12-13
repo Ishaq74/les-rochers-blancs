@@ -8,12 +8,17 @@ type Database = typeof defaultDb;
 
 export function createGalleryLoaders(database: Database = defaultDb) {
   return {
-    async listAdminGallery(sectionKey: string, entityId?: string) {
+    async listAdminGallery(sectionKey: string, entityId?: string, search = '') {
       const conditions = entityId
         ? and(eq(galleryImages.sectionKey, sectionKey), eq(galleryImages.entityId, entityId))
         : eq(galleryImages.sectionKey, sectionKey);
-      const rows = await database.select().from(galleryImages).where(conditions)
+      const fetched = await database.select().from(galleryImages).where(conditions)
         .orderBy(asc(galleryImages.sortOrder));
+      const needle = search.trim().toLowerCase();
+      const rows = needle
+        ? fetched.filter((row) => [row.imageUrl, row.altText, row.caption, row.sectionKey]
+            .some((value) => value?.toLowerCase().includes(needle)))
+        : fetched;
       if (rows.length === 0) return [];
       const translations = await database.select().from(galleryImageTranslations)
         .where(inArray(galleryImageTranslations.imageId, rows.map((row) => row.id)));

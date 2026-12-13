@@ -1,5 +1,8 @@
 import { DEFAULT_HOTEL_GALLERY, DEFAULT_RESTAURANT_GALLERY } from '@/modules/gallery/domain/default-media';
 
+/** Sections gérées par l'écran d'administration de la galerie. */
+export const GALLERY_SECTION_KEYS = ['hotel', 'restaurant', 'rooms'] as const;
+
 export interface GalleryImage {
   id: string;
   sectionKey: string;

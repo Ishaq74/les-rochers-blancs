@@ -6,6 +6,7 @@ import {
 } from '@/core/modules';
 import { freshness } from '@/core/freshness';
 import * as uploads from '@/core/uploads';
+import { serviceTable } from './admin';
 import { servicesActions } from './actions';
 import { servicesLoaders } from './loaders';
 import * as schema from './schema';
@@ -14,6 +15,7 @@ import * as seo from './seo';
 export const servicesImplementation = {
   actions: servicesActions,
   loaders: servicesLoaders,
+  admin: serviceTable,
   schema,
   seo,
   catalogue,
@@ -31,7 +33,7 @@ export const servicesCapabilityProviders = defineModuleCapabilityProviders({
   comments: undefined,
   moderation: undefined,
   cache: 'freshness',
-  search: undefined,
+  search: 'loaders',
 });
 
 export const servicesCapabilities = deriveModuleCapabilities(servicesCapabilityProviders, servicesImplementation);

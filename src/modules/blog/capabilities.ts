@@ -38,7 +38,7 @@ export const blogCapabilityProviders = defineModuleCapabilityProviders({
   comments: 'actions',
   moderation: 'moderation',
   cache: 'freshness',
-  search: undefined,
+  search: 'loaders',
 });
 
 export const blogCapabilities = deriveModuleCapabilities(blogCapabilityProviders, blogImplementation);

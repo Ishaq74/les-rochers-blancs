@@ -28,6 +28,9 @@ const i18n = {
   type: t('common.type', lang),
   category: t('settings.form.category', lang),
   cancel: t('common.cancel', lang),
+  confirmDelete: t('theme.confirmDelete', lang),
+  deleted: t('common.deleted', lang),
+  errorDelete: t('common.errorDelete', lang),
 };
 ---
 
@@ -198,8 +201,20 @@ const i18n = {
       });
     });
 
+    window.delItem = async function (settingKey) {
+      if (!confirm(i18n.confirmDelete)) return;
+      try {
+        await API('deleteThemeSetting', { settingKey });
+        showToast(i18n.deleted, 'success');
+        window.location.reload();
+      } catch (err) {
+        showToast(err.message || i18n.errorDelete, 'destructive');
+      }
+    };
+
     window.addEventListener('admin-table-action', (event) => {
       if (event.detail.kind === 'edit') openDialog(event.detail.id);
+      else if (event.detail.kind === 'delete') window.delItem(event.detail.id);
     });
 
     document.getElementById('btn-reset')?.addEventListener('click', () => {

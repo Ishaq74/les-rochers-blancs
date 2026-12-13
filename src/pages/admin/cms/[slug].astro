@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { LOCALES, t } from '@/core/i18n';
+import { MediaPicker } from '@/components/admin';
 import { CmsPageSections } from '@/modules/content/components/admin';
 export const prerender = false;
 const lang = 'fr';
@@ -87,21 +88,8 @@ const i18n = {
     </div>
   </div>
 
-  <!-- Media picker dialog -->
-  <div id="media-dialog" class="fixed inset-0 z-50 hidden">
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-media></div>
-    <div class="fixed inset-0 flex items-center justify-center p-4">
-      <div class="bg-card rounded-xl border border-border shadow-2xl p-6 space-y-4 w-full max-w-4xl max-h-[85vh] overflow-hidden animate-in fade-in zoom-in-95">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-semibold">Insérer une image</h3>
-          <button type="button" data-close-media class="rounded-md p-1 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
-        </div>
-        <div id="media-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 overflow-y-auto max-h-[65vh]"></div>
-      </div>
-    </div>
-  </div>
+  <!-- Le sélecteur d'images Markdown réutilise le composant partagé. -->
+  <MediaPicker locale={lang} insertMarkdown pickerId="cms-markdown" />
 
   <!-- New field dialog -->
   <div id="field-dialog" class="fixed inset-0 z-50 hidden">
@@ -140,7 +128,6 @@ const i18n = {
     let allContent = [];
     let activeLocales = {};
     let draggedIdx = null;
-    let mediaItems = [];
     let activeTextarea = null;
     let fieldTargetSection = '';
     let dirtyMap = new Map();
@@ -240,52 +227,11 @@ const i18n = {
       if (action === 'code') return insertAtCursor(textarea, '```\ncode\n```', 4);
       if (action === 'link') return insertAtCursor(textarea, '[texte](https://)', 1);
       if (action === 'hr') return insertAtCursor(textarea, '\n---\n');
-      if (action === 'image') return openMediaDialog(textarea);
-    }
-
-    async function loadMediaItems() {
-      if (mediaItems.length > 0) return;
-      var r = await API('listMedia', { page: 1, limit: 200 });
-      var payload = r.data ?? r;
-      mediaItems = payload.items ?? [];
-    }
-
-    function renderMediaPicker() {
-      var grid = document.getElementById('media-picker-grid');
-      if (!mediaItems.length) {
-        grid.innerHTML = '<p class="text-sm text-muted-foreground col-span-full">Aucune image. Uploadez-en dans la mediatheque.</p>';
-        return;
+      if (action === 'image') {
+        document.dispatchEvent(new CustomEvent('media-picker:open', {
+          detail: { id: 'cms-markdown', textarea: textarea },
+        }));
       }
-
-      grid.innerHTML = mediaItems.map(function(m) {
-        var isImage = (m.fileType || '').startsWith('image/');
-        return '<button type="button" class="border border-border rounded-lg overflow-hidden text-left hover:border-primary" data-media-url="' + m.fileUrl + '" data-media-name="' + (m.originalFilename || '').replace(/"/g, '&quot;') + '">' +
-          '<div class="aspect-square bg-muted flex items-center justify-center overflow-hidden">' +
-            (isImage ? '<img src="' + m.fileUrl + '" alt="" class="w-full h-full object-cover" loading="lazy"/>' : '<span class="text-2xl">PDF</span>') +
-          '</div>' +
-          '<div class="p-2 text-xs truncate">' + (m.originalFilename || m.fileUrl) + '</div>' +
-        '</button>';
-      }).join('');
-
-      grid.querySelectorAll('[data-media-url]').forEach(function(el) {
-        el.addEventListener('click', function() {
-          if (!activeTextarea) return;
-          var url = el.getAttribute('data-media-url') || '';
-          var name = el.getAttribute('data-media-name') || 'image';
-          insertAtCursor(activeTextarea, '![' + name + '](' + url + ')');
-          closeMediaDialog();
-        });
-      });
-    }
-
-    function openMediaDialog(textarea) {
-      activeTextarea = textarea || activeTextarea;
-      document.getElementById('media-dialog')?.classList.remove('hidden');
-      loadMediaItems().then(renderMediaPicker);
-    }
-
-    function closeMediaDialog() {
-      document.getElementById('media-dialog')?.classList.add('hidden');
     }
 
     function updatePreview(textarea, previewEl) {
@@ -409,7 +355,9 @@ const i18n = {
         var mediaBtn = row.querySelector('[data-open-media]');
         if (mediaBtn) {
           mediaBtn.addEventListener('click', function() {
-            openMediaDialog(null);
+            document.dispatchEvent(new CustomEvent('media-picker:open', {
+              detail: { id: 'cms-markdown', textarea: activeTextarea },
+            }));
           });
         }
 
@@ -615,10 +563,6 @@ const i18n = {
       } catch (err) {
         showToast('Erreur lors de la creation du champ', 'error');
       }
-    });
-
-    document.querySelectorAll('[data-close-media]').forEach(function(el) {
-      el.addEventListener('click', closeMediaDialog);
     });
 
     window.addEventListener('beforeunload', function(e) {

@@ -311,6 +311,7 @@
       "invoices": "Invoices",
       "quotes": "Quotes",
       "media": "Media Library",
+      "gallery": "Gallery",
       "theme": "Theme",
       "settings": "Settings",
       "hotel": "The Hotel",
@@ -972,6 +973,8 @@
   "theme": {
     "title": "Theme",
     "subtitle": "Customize the site appearance",
+    "confirmDelete": "Delete this theme variable?",
+    "coreFieldProtected": "This theme field is required by the application and cannot be deleted",
     "save": "Save",
     "colors": {
       "title": "Colors",
@@ -1011,6 +1014,7 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Configure site settings",
+    "confirmDelete": "Delete this setting?",
     "save": "Save",
     "backup": "Backup",
     "addSetting": "Add a setting",

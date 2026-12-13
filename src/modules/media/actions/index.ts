@@ -8,6 +8,9 @@ import {
 } from '@/core/action-contract';
 import { findStoredUploadAbsolutePath, getUploadPublicUrl, getUploadsRoot } from '@/core/uploads';
 
+/** The single field name shared by the admin form and the upload action. */
+export const UPLOAD_FILES_FIELD = 'files';
+
 const ALLOWED_UPLOAD_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf',
 ]);
@@ -22,6 +25,80 @@ const FILE_EXTENSION_BY_MIME: Record<string, string> = {
   'image/gif': 'gif',
   'application/pdf': 'pdf',
 };
+
+export interface UploadedMediaFile {
+  /** Original filename as sent by the browser. */
+  filename: string;
+  id: string;
+  fileUrl: string;
+}
+
+export interface RejectedMediaFile {
+  filename: string;
+  /** Human-readable reason, safe to display next to the filename. */
+  reason: string;
+}
+
+export interface UploadMediaResult {
+  uploaded: UploadedMediaFile[];
+  rejected: RejectedMediaFile[];
+}
+
+/** Validates one file using the media domain rules. Returns null when valid. */
+export function validateUploadedFile(file: File): string | null {
+  if (!ALLOWED_UPLOAD_TYPES.has(file.type)) {
+    return `File type "${file.type}" is not allowed. Allowed: ${[...ALLOWED_UPLOAD_TYPES].join(', ')}`;
+  }
+  if (file.size > MAX_UPLOAD_SIZE) {
+    return `File exceeds maximum size of ${MAX_UPLOAD_SIZE / 1024 / 1024}MB`;
+  }
+  return null;
+}
+
+const uploadMediaInput = z.object({
+  [UPLOAD_FILES_FIELD]: z.array(z.instanceof(File)).min(1, 'Select at least one file'),
+  altText: z.string().optional(),
+  folder: mediaFolderField.default('general'),
+});
+
+/** Stores one valid file through the existing media storage path (disk + media table). */
+async function storeUploadedFile({
+  file,
+  folder,
+  altText,
+  uploadedBy,
+}: {
+  file: File;
+  folder: z.infer<typeof mediaFolderField>;
+  altText?: string;
+  uploadedBy: string;
+}): Promise<{ id: string; fileUrl: string }> {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const ext = FILE_EXTENSION_BY_MIME[file.type] ?? 'bin';
+  const filename = `${crypto.randomUUID()}.${ext}`;
+  const filePath = `${folder}/${filename}`;
+
+  // Write file to disk
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const dir = join(getUploadsRoot(), folder);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, filename), buffer);
+
+  const [row] = await db.insert(schema.media).values({
+    filename,
+    originalFilename: file.name,
+    filePath,
+    fileUrl: getUploadPublicUrl(filePath),
+    fileType: file.type,
+    fileSize: file.size,
+    altText: altText || null,
+    folder,
+    uploadedBy,
+  }).returning({ id: schema.media.id, fileUrl: schema.media.fileUrl });
+
+  return row;
+}
 
 async function getMediaReferences(fileUrl: string) {
   const references: string[] = [];
@@ -121,46 +198,38 @@ export const mediaActions = {
 
   uploadMedia: defineAction({
     accept: 'form',
-    input: z.object({
-      file: z.instanceof(File),
-      altText: z.string().optional(),
-      folder: mediaFolderField.default('general'),
-    }),
-    handler: async (input, ctx) => {
+    input: uploadMediaInput,
+    handler: async (input, ctx): Promise<UploadMediaResult> => {
       adminGuard(ctx);
-      const { file, altText, folder } = input;
+      const { altText, folder } = input;
+      const uploaded: UploadedMediaFile[] = [];
+      const rejected: RejectedMediaFile[] = [];
 
-      if (!ALLOWED_UPLOAD_TYPES.has(file.type)) {
-        throw new ActionError({ code: 'BAD_REQUEST', message: `File type "${file.type}" is not allowed. Allowed: ${[...ALLOWED_UPLOAD_TYPES].join(', ')}` });
+      // Each file stands on its own: an invalid file must not block the rest.
+      for (const file of input[UPLOAD_FILES_FIELD]) {
+        const reason = validateUploadedFile(file);
+        if (reason) {
+          rejected.push({ filename: file.name, reason });
+          continue;
+        }
+
+        try {
+          const row = await storeUploadedFile({
+            file,
+            folder,
+            altText,
+            uploadedBy: ctx.locals.user!.id,
+          });
+          uploaded.push({ filename: file.name, ...row });
+        } catch (error) {
+          rejected.push({
+            filename: file.name,
+            reason: error instanceof Error ? error.message : 'File could not be stored',
+          });
+        }
       }
-      if (file.size > MAX_UPLOAD_SIZE) {
-        throw new ActionError({ code: 'BAD_REQUEST', message: `File exceeds maximum size of ${MAX_UPLOAD_SIZE / 1024 / 1024}MB` });
-      }
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const ext = FILE_EXTENSION_BY_MIME[file.type] ?? 'bin';
-      const filename = `${crypto.randomUUID()}.${ext}`;
-      const filePath = `${folder}/${filename}`;
 
-      // Write file to disk
-      const { mkdir, writeFile } = await import('node:fs/promises');
-      const { join } = await import('node:path');
-      const dir = join(getUploadsRoot(), folder);
-      await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, filename), buffer);
-
-      const [row] = await db.insert(schema.media).values({
-        filename,
-        originalFilename: file.name,
-        filePath,
-        fileUrl: getUploadPublicUrl(filePath),
-        fileType: file.type,
-        fileSize: file.size,
-        altText: altText || null,
-        folder,
-        uploadedBy: ctx.locals.user!.id,
-      }).returning({ id: schema.media.id, fileUrl: schema.media.fileUrl });
-
-      return row;
+      return { uploaded, rejected };
     },
   }),
 

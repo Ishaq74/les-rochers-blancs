@@ -124,6 +124,8 @@ export const server = {
   // -------------------------------------------------
   listSiteSettings: settingsActions.listSiteSettings,
   listThemeSettings: settingsActions.listThemeSettings,
+  deleteSiteSetting: settingsActions.deleteSiteSetting,
+  deleteThemeSetting: settingsActions.deleteThemeSetting,
   // -------------------------------------------------
   // PAGES (CMS page management)
   // -------------------------------------------------

@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/core/i18n';
+import { MediaPicker } from '@/components/admin';
 import { pricingTable } from '@/modules/restaurant/admin';
 import { AdminGalleryList } from '@/modules/gallery/components/admin';
 import { galleryLoaders } from '@/modules/gallery/loaders';
@@ -195,14 +196,14 @@ const cmsFields = [
         <input type="hidden" id="photo-id" />
         <div class="space-y-1.5">
           <label class="text-sm font-medium">Image <span class="text-destructive">*</span></label>
-          <div class="flex gap-2">
-            <input id="photo-url" type="text" required placeholder="https://... ou /uploads/..."
-              class="flex h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm" />
-            <button type="button" id="btn-pick-media" class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm hover:bg-muted">
-              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3-3-6 6"/></svg>
-              Médiathèque
-            </button>
-          </div>
+          <MediaPicker
+            locale={lang}
+            name="imageUrl"
+            id="photo-url"
+            placeholder="https://... ou /uploads/..."
+            required
+            pickerId="restaurant-photo"
+          />
           <div id="photo-preview-wrap" class="hidden mt-2 overflow-hidden rounded-md border border-border aspect-video bg-muted">
             <img id="photo-preview-img" src="" alt="Aperçu" class="h-full w-full object-cover" />
           </div>
@@ -245,22 +246,6 @@ const cmsFields = [
           <button type="button" data-close-pricing class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">{t('common.cancel', lang)}</button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- Media picker -->
-  <div id="media-dialog" class="fixed inset-0 z-60 hidden">
-    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-media></div>
-    <div class="fixed inset-0 flex items-center justify-center p-4">
-      <div class="bg-card rounded-xl border border-border shadow-2xl p-6 space-y-4 w-full max-w-4xl max-h-[85vh] overflow-hidden">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-semibold">Choisir une image de la médiathèque</h3>
-          <button type="button" data-close-media class="rounded-md p-1 hover:bg-muted text-muted-foreground">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
-        </div>
-        <div id="media-picker-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 overflow-y-auto max-h-[65vh]"></div>
-      </div>
     </div>
   </div>
 
@@ -473,51 +458,13 @@ const cmsFields = [
       else window.delPricing(id);
     });
 
-    // ──────────────────────────────────────────────
-    // MEDIA PICKER
-    // ──────────────────────────────────────────────
-    let mediaItems = [];
-    document.getElementById('btn-pick-media')?.addEventListener('click', async () => {
-      if (!mediaItems.length) {
-        const r = await API('listMedia', { page: 1, limit: 200 });
-        const p = r.data ?? r;
-        mediaItems = p.items ?? [];
+    // Le sélecteur partagé remplit l'URL ; on conserve l'alt par défaut.
+    document.addEventListener('media-picker:select', (event) => {
+      if (event.detail?.id !== 'restaurant-photo') return;
+      if (!document.getElementById('photo-alt').value) {
+        document.getElementById('photo-alt').value = event.detail?.name || '';
       }
-      renderMediaPicker();
-      document.getElementById('media-dialog')?.classList.remove('hidden');
     });
-
-    function renderMediaPicker() {
-      const grid = document.getElementById('media-picker-grid');
-      const images = mediaItems.filter(m => (m.fileType || '').startsWith('image/'));
-      if (!images.length) {
-        grid.innerHTML = '<p class="col-span-full text-sm text-muted-foreground text-center py-8">Aucune image dans la médiathèque.<br>Allez dans <a href="/admin/media" class="text-primary underline">Médias</a> pour en uploader.</p>';
-        return;
-      }
-      grid.innerHTML = images.map(m => `
-        <button type="button" data-url="${escapeHtml(m.fileUrl)}" data-alt="${escapeHtml(m.altText || m.originalFilename || '')}"
-          class="border border-border rounded-lg overflow-hidden hover:border-primary hover:shadow-md transition-all text-left">
-          <div class="aspect-square bg-muted overflow-hidden">
-            <img src="${escapeHtml(m.fileUrl)}" alt="" class="w-full h-full object-cover" loading="lazy" />
-          </div>
-          <div class="p-1.5 text-[11px] truncate text-muted-foreground">${escapeHtml(m.originalFilename || m.fileUrl)}</div>
-        </button>
-      `).join('');
-      grid.querySelectorAll('[data-url]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('photo-url').value = btn.dataset.url;
-          document.getElementById('photo-url').dispatchEvent(new Event('input'));
-          if (!document.getElementById('photo-alt').value) document.getElementById('photo-alt').value = btn.dataset.alt || '';
-          document.getElementById('media-dialog')?.classList.add('hidden');
-        });
-      });
-    }
-    document.querySelectorAll('[data-close-media]').forEach(el => el.addEventListener('click', () => document.getElementById('media-dialog')?.classList.add('hidden')));
-
-    function escapeHtml(text) {
-      const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-      return text.replace(/[&<>"']/g, ch => map[ch]);
-    }
 
     function showToast(message, type = 'info') {
       const toast = document.createElement('div');

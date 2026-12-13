@@ -36,6 +36,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { key: 'divider-cms', type: 'divider' },
   { key: 'pages', href: '/admin/cms', icon: 'file-stack' },
   { key: 'media', href: '/admin/media', icon: 'image' },
+  { key: 'gallery', href: '/admin/gallery', icon: 'image' },
   { key: 'divider-business', type: 'divider' },
   { key: 'reservations', href: '/admin/reservations', icon: 'calendar-check' },
   { key: 'clients', href: '/admin/clients', icon: 'users' },

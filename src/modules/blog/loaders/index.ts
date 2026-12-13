@@ -331,6 +331,11 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .offset(offset);
       const [total] = await database.select({ value: count() }).from(blogPosts).where(condition);
       const translations = await database.select().from(blogPostTranslations);
+      // Le seam d'administration expose les identifiants de catégories : l'éditeur
+      // doit pouvoir cocher exactement les catégories déjà associées à l'article.
+      const categoryLinks = await database
+        .select({ postId: blogPostCategories.postId, categoryId: blogPostCategories.categoryId })
+        .from(blogPostCategories);
 
       return {
         items: rows.map((row) => {
@@ -338,6 +343,9 @@ export function createBlogLoaders(database: Database = defaultDb) {
           return {
             ...row,
             title: pickTranslation(rowTranslations, 'fr')?.title ?? '',
+            categoryIds: categoryLinks
+              .filter((link) => link.postId === row.id)
+              .map((link) => link.categoryId),
             translations: rowTranslations,
           };
         }),

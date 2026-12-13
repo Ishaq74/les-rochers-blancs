@@ -3,6 +3,7 @@ import { Icon } from 'astro-icon/components';
 import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { t, type Locale } from '@/core/i18n';
+import { resolveSearchSurface } from '@/core/presentation';
 
 interface Props {
   lang: Locale;
@@ -11,12 +12,35 @@ interface Props {
 }
 
 const { lang, search, basePath } = Astro.props;
+
+// Le formulaire est rendu par chaque listing : la surface vient du chemin,
+// sans exiger de nouvelle prop de la part des pages.
+const surface = resolveSearchSurface(Astro.url.pathname);
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const extraParams: Record<string, string> = {};
+for (const key of ['category', 'published', 'sort', 'status']) {
+  const value = Astro.url.searchParams.get(key);
+  if (value) extraParams[key] = value;
+}
 ---
 
-<form method="get" action={basePath} class="mt-6 flex w-full max-w-md gap-2" role="search">
+<form
+  method="get"
+  action={basePath}
+  class="mt-6 flex w-full max-w-md gap-2"
+  role="search"
+  data-live-search-form
+  data-surface={surface}
+  data-base-path={basePath}
+  data-lang={lang}
+  data-page={String(page)}
+  data-extra={JSON.stringify(extraParams)}
+  data-results-label={t('common.results', lang)}
+  data-empty-label={t('common.noResults', lang)}
+>
   <div class="relative flex-1">
     <Icon name="mdi:magnify" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-    <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} class="ps-9" aria-label={t('common.search', lang)} />
+    <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} class="ps-9" aria-label={t('common.search', lang)} data-live-search-input />
   </div>
   <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
     <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
@@ -29,3 +53,184 @@ const { lang, search, basePath } = Astro.props;
     {t('common.search', lang)} : <span class="font-medium text-foreground">{search}</span>
   </p>
 )}
+
+<script>
+  import {
+    SEARCH_BEHAVIOUR,
+    createLiveSearchController,
+    type SearchSurface,
+  } from '@/core/presentation';
+
+  interface LiveItem {
+    slug?: unknown;
+    title?: unknown;
+    name?: unknown;
+    excerpt?: unknown;
+    description?: unknown;
+    imageUrl?: unknown;
+  }
+
+  interface LivePayload {
+    items?: LiveItem[];
+    pagination?: { total?: number };
+  }
+
+  function asText(value: unknown): string {
+    return typeof value === 'string' ? value : '';
+  }
+
+  /** Cartes vivantes : même grille et même vocabulaire visuel que le rendu serveur. */
+  function resultCards(panel: HTMLElement, items: LiveItem[]): HTMLElement {
+    const surface = panel.dataset.surface ?? '';
+    const root = (panel.dataset.basePath ?? location.pathname).replace(/\/$/, '');
+    const view = panel.dataset.view ?? 'grid';
+    const grid = document.createElement('div');
+    grid.className =
+      view === 'horizontal' || view === 'list'
+        ? 'flex flex-col gap-4'
+        : surface === 'services'
+          ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
+          : 'grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+
+    for (const item of items) {
+      const slug = asText(item.slug);
+      const title = asText(item.title) || asText(item.name) || slug;
+      const article = document.createElement('article');
+      article.className =
+        'group relative isolate flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm';
+
+      const link = document.createElement('a');
+      link.href = slug ? `${root}/${encodeURIComponent(slug)}` : root;
+      link.className = 'absolute inset-0 z-0';
+      link.setAttribute('aria-label', title);
+
+      const image = document.createElement('img');
+      image.src = asText(item.imageUrl) || '/images/fallback/hero-mountain.jpg';
+      image.alt = '';
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.className =
+        'aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105';
+
+      const body = document.createElement('div');
+      body.className = 'flex flex-1 flex-col gap-2 p-4';
+      const heading = document.createElement('h3');
+      heading.className = 'line-clamp-2 font-heading text-base font-semibold leading-snug';
+      heading.textContent = title;
+      body.append(heading);
+
+      const detail = asText(item.excerpt) || asText(item.description);
+      if (detail) {
+        const summary = document.createElement('p');
+        summary.className = 'line-clamp-2 text-sm text-muted-foreground';
+        summary.textContent = detail;
+        body.append(summary);
+      }
+
+      article.append(link, image, body);
+      grid.append(article);
+    }
+    return grid;
+  }
+
+  /** Panneau de résultats : créé seulement après la première frappe vivante. */
+  function paint(form: HTMLFormElement, payload: LivePayload) {
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const count = payload.pagination?.total ?? items.length;
+    const caption = document.createElement('p');
+    caption.className = 'mb-4 text-xs text-muted-foreground';
+    caption.textContent = `${count} ${form.dataset.resultsLabel ?? ''}`.trim();
+
+    let panel = document.querySelector<HTMLElement>('[data-search-results]');
+    if (panel?.dataset.surface) {
+      panel.replaceChildren(
+        caption,
+        ...(items.length
+          ? [resultCards(panel, items)]
+          : [Object.assign(document.createElement('p'), {
+              className: 'text-muted-foreground',
+              textContent: form.dataset.emptyLabel ?? '',
+            })]),
+      );
+      return;
+    }
+
+    // Sans conteneur balisé par la liste, on garde un panneau compact.
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.setAttribute('data-search-results', '');
+      panel.setAttribute('aria-live', 'polite');
+      panel.className = 'mt-4 space-y-1 rounded-lg border border-border bg-card p-3 text-sm';
+      form.insertAdjacentElement('afterend', panel);
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'mt-2 space-y-1';
+    for (const item of items) {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      const slug = asText(item.slug);
+      const root = (form.dataset.basePath ?? location.pathname).replace(/\/$/, '');
+      link.href = slug ? `${root}/${encodeURIComponent(slug)}` : root;
+      link.className = 'text-primary underline-offset-2 hover:underline';
+      link.textContent = asText(item.title) || asText(item.name) || slug;
+      row.append(link);
+      const detail = item.excerpt ?? item.description;
+      if (detail) {
+        const summary = document.createElement('p');
+        summary.className = 'text-xs text-muted-foreground';
+        summary.textContent = String(detail);
+        row.append(summary);
+      }
+      list.append(row);
+    }
+    if (items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted-foreground';
+      empty.textContent = form.dataset.emptyLabel ?? '';
+      list.append(empty);
+    }
+
+    panel.replaceChildren(caption, list);
+  }
+
+  function initLiveSearch() {
+    document.querySelectorAll<HTMLFormElement>('[data-live-search-form]:not([data-bound])').forEach((form) => {
+      const input = form.querySelector<HTMLInputElement>('[data-live-search-input]');
+      if (!input || !form.dataset.surface) return;
+      form.dataset.bound = 'true';
+
+      let extraParams: Record<string, string> = {};
+      try {
+        extraParams = JSON.parse(form.dataset.extra ?? '{}') as Record<string, string>;
+      } catch {
+        extraParams = {};
+      }
+
+      const controller = createLiveSearchController(
+        {
+          surface: (form.dataset.surface ?? 'blog') as SearchSurface,
+          basePath: form.dataset.basePath ?? location.pathname,
+          locale: form.dataset.lang,
+          extraParams,
+          fetchJson: async (url) => {
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('search unavailable');
+            return response.json();
+          },
+          replaceUrl: (url) => history.replaceState(history.state, '', url),
+          publish: (payload) => {
+            window.dispatchEvent(new CustomEvent(SEARCH_BEHAVIOUR.resultsEvent, { detail: payload }));
+            paint(form, payload as LivePayload);
+          },
+        },
+        { query: input.value, page: Number(form.dataset.page ?? '1') || 1 },
+      );
+
+      input.addEventListener('input', () => controller.changeQuery(input.value));
+    });
+  }
+
+  initLiveSearch();
+  document.addEventListener('astro:page-load', initLiveSearch);
+</script>

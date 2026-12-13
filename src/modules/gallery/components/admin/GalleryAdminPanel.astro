@@ -1,0 +1,244 @@
+---
+import { AdminTable, MediaPicker } from '@/components/admin';
+import { Button } from '@/components/starwind/button';
+import { Input } from '@/components/starwind/input';
+import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
+import type { AdminTableModel } from '@/core/admin-table';
+import { LOCALES, t, type Locale } from '@/core/i18n';
+import type { GalleryImage } from '@/modules/gallery/domain';
+
+interface AdminGalleryImage extends GalleryImage {
+  translations?: ReadonlyArray<{
+    locale: string;
+    altText?: string | null;
+    caption?: string | null;
+  }>;
+}
+
+interface Props {
+  lang: Locale;
+  model: AdminTableModel;
+  images: ReadonlyArray<AdminGalleryImage>;
+  section: string;
+  sections: readonly string[];
+}
+
+const { lang, model, images, section, sections } = Astro.props;
+
+const labels = {
+  gallery: t('gallery.title', lang),
+  section: t('gallery.title', lang),
+  imageUrl: t('common.imageUrl', lang),
+  altText: t('gallery.altText', lang),
+  caption: t('gallery.caption', lang),
+  translations: t('common.translations', lang),
+  active: t('common.active', lang),
+  add: `${t('common.add', lang)} ${t('adminGallery.photo', lang)}`,
+  newTitle: `${t('common.add', lang)} ${t('adminGallery.photo', lang)}`,
+  editTitle: `${t('common.edit', lang)} ${t('adminGallery.photo', lang)}`,
+  confirmDelete: t('common.confirm', lang),
+  create: t('common.create', lang),
+  update: t('common.update', lang),
+  cancel: t('common.cancel', lang),
+  save: t('common.save', lang),
+};
+
+const editorImages = images.map((image) => ({
+  id: image.id,
+  sectionKey: image.sectionKey,
+  entityId: image.entityId ?? null,
+  imageUrl: image.imageUrl,
+  altText: image.altText ?? '',
+  caption: image.caption ?? '',
+  sortOrder: image.sortOrder,
+  isActive: image.isActive,
+  translations: (image.translations ?? []).map((item) => ({
+    locale: item.locale,
+    altText: item.altText ?? '',
+    caption: item.caption ?? '',
+  })),
+}));
+---
+
+<div class="space-y-4">
+  <form method="get" action="/admin/gallery" class="flex flex-wrap items-end gap-3">
+    <div class="space-y-1">
+      <label class="text-sm font-medium" for="gallery-section">{labels.section}</label>
+      <NativeSelect id="gallery-section" name="section" onchange="this.form.submit()">
+        {sections.map((key) => (
+          <NativeSelectOption value={key} selected={key === section}>{key}</NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  </form>
+
+  <AdminTable lang={lang} model={model} />
+
+  <Button type="button" id="gallery-add" size="sm">+ {labels.add}</Button>
+</div>
+
+<div id="gallery-dialog" class="fixed inset-0 z-50 hidden">
+  <div class="fixed inset-0 bg-black/50" data-gallery-close></div>
+  <div class="fixed inset-y-0 right-0 w-full max-w-lg space-y-4 overflow-y-auto border-l border-border bg-card p-6 shadow-xl">
+    <h2 id="gallery-dialog-title" class="text-lg font-semibold">{labels.newTitle}</h2>
+    <form id="gallery-form" class="space-y-4">
+      <input type="hidden" name="id" />
+
+      <MediaPicker
+        locale={lang}
+        name="imageUrl"
+        label={labels.imageUrl}
+        placeholder="/images/..."
+        pickerId="gallery-image"
+        required
+      />
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="space-y-1">
+          <label class="text-sm font-medium" for="gallery-alt">{labels.altText}</label>
+          <Input id="gallery-alt" name="altText" class="w-full" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-sm font-medium" for="gallery-caption">{labels.caption}</label>
+          <Input id="gallery-caption" name="caption" class="w-full" />
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <label class="text-sm font-medium" for="gallery-form-section">{labels.section}</label>
+        <NativeSelect id="gallery-form-section" name="sectionKey">
+          {sections.map((key) => (
+            <NativeSelectOption value={key} selected={key === section}>{key}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input type="checkbox" name="isActive" id="gallery-active" checked class="rounded border-input" />
+        <label for="gallery-active" class="text-sm">{labels.active}</label>
+      </div>
+
+      <fieldset class="grid gap-2 sm:grid-cols-2">
+        <legend class="mb-1 text-sm font-medium">{labels.translations}</legend>
+        {LOCALES.map((locale) => (
+          <div class="space-y-1 rounded-md border border-border p-2" data-locale-group={locale}>
+            <p class="text-xs font-semibold uppercase">{locale}</p>
+            <Input name={`alt_${locale}`} placeholder={labels.altText} aria-label={`${labels.altText} (${locale})`} />
+            <Input name={`caption_${locale}`} placeholder={labels.caption} aria-label={`${labels.caption} (${locale})`} />
+          </div>
+        ))}
+      </fieldset>
+
+      <div class="flex gap-2 pt-2">
+        <Button type="submit" id="gallery-submit" size="sm">{labels.create}</Button>
+        <Button type="button" id="gallery-cancel" data-gallery-close variant="ghost" size="sm">{labels.cancel}</Button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script is:inline define:vars={{ images: editorImages, section, labels, locales: LOCALES }}>
+  import { actions } from 'astro:actions';
+
+  const dialog = document.getElementById('gallery-dialog');
+  const form = document.getElementById('gallery-form');
+  const title = document.getElementById('gallery-dialog-title');
+  const submit = document.getElementById('gallery-submit');
+  let editing = null;
+
+  function close() {
+    dialog?.classList.add('hidden');
+  }
+
+  function open(image) {
+    editing = image ?? null;
+    form.reset();
+    form.querySelector('[name=id]').value = image?.id ?? '';
+    form.imageUrl.value = image?.imageUrl ?? '';
+    form.imageUrl.dispatchEvent(new Event('input', { bubbles: true }));
+    form.altText.value = image?.altText ?? '';
+    form.caption.value = image?.caption ?? '';
+    form.sectionKey.value = image?.sectionKey ?? section;
+    form.querySelector('[name=isActive]').checked = image?.isActive ?? true;
+    const byLocale = Object.fromEntries((image?.translations ?? []).map((item) => [item.locale, item]));
+    for (const locale of locales) {
+      form[`alt_${locale}`].value = byLocale[locale]?.altText ?? '';
+      form[`caption_${locale}`].value = byLocale[locale]?.caption ?? '';
+    }
+    title.textContent = image ? labels.editTitle : labels.newTitle;
+    submit.textContent = image ? labels.update : labels.create;
+    dialog?.classList.remove('hidden');
+    form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function translationsFromForm() {
+    return locales.map((locale) => ({
+      locale,
+      altText: form[`alt_${locale}`].value.trim(),
+      caption: form[`caption_${locale}`].value.trim(),
+    }));
+  }
+
+  function imagePayload(image, overrides = {}) {
+    return {
+      sectionKey: image.sectionKey,
+      entityId: image.entityId || undefined,
+      imageUrl: image.imageUrl,
+      altText: image.altText || undefined,
+      caption: image.caption || undefined,
+      sortOrder: image.sortOrder,
+      isActive: image.isActive,
+      translations: image.translations,
+      ...overrides,
+    };
+  }
+
+  async function move(id, direction) {
+    const index = images.findIndex((item) => item.id === id);
+    const current = images[index];
+    const neighbour = images[index + direction];
+    if (!current || !neighbour) return;
+    const currentOrder = current.sortOrder;
+    await actions.saveGalleryImage(imagePayload(current, { sortOrder: neighbour.sortOrder }));
+    await actions.saveGalleryImage(imagePayload(neighbour, { sortOrder: currentOrder }));
+    window.location.reload();
+  }
+
+  async function remove(id) {
+    if (!window.confirm(labels.confirmDelete)) return;
+    await actions.deleteGalleryImage({ id });
+    window.location.reload();
+  }
+
+  document.getElementById('gallery-add')?.addEventListener('click', () => open(null));
+  document.querySelectorAll('[data-gallery-close]').forEach((element) => {
+    element.addEventListener('click', close);
+  });
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const payload = {
+      sectionKey: form.sectionKey.value || section,
+      imageUrl: form.imageUrl.value.trim(),
+      altText: form.altText.value.trim() || undefined,
+      caption: form.caption.value.trim() || undefined,
+      sortOrder: editing?.sortOrder ?? images.length,
+      isActive: form.querySelector('[name=isActive]').checked,
+      translations: translationsFromForm(),
+    };
+    if (editing?.id) payload.id = editing.id;
+    await actions.saveGalleryImage(payload);
+    close();
+    window.location.reload();
+  });
+
+  window.addEventListener('admin-table-action', (event) => {
+    const { kind, id } = event.detail ?? {};
+    if (kind === 'edit') {
+      open(images.find((item) => item.id === id));
+      return;
+    }
+    if (kind === 'delete') void remove(id);
+    if (kind === 'up') void move(id, -1);
+    if (kind === 'down') void move(id, 1);
+  });
+</script>

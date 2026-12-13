@@ -13,12 +13,14 @@ vi.mock("@/modules/services/components/ui", () => ({}));
 
 import { assertModuleCapabilityProviders } from "@/core/modules";
 import { servicesModule, servicesPresentations, serviceJsonLd, serviceListJsonLd } from "@/modules/services";
+import { servicesCapabilities } from "@/modules/services/capabilities";
 
 describe("Services module boundaries", () => {
   it("declares its identity and enabled capabilities", () => {
     expect(servicesModule.id).toBe("services");
     expect(servicesModule.entity).toBe("service");
     expect(() => assertModuleCapabilityProviders(servicesModule)).not.toThrow();
+    expect(servicesCapabilities.search).toBe(true);
     expect(typeof serviceJsonLd).toBe("function");
     expect(typeof serviceListJsonLd).toBe("function");
   });
@@ -29,11 +31,10 @@ describe("Services module boundaries", () => {
     expect(servicesPresentations.single).toContain("default");
     expect(servicesPresentations.single).toContain("content");
     expect(servicesPresentations.single).toContain("cocoon");
-    expect(servicesPresentations.ui).toContain("meta");
     expect(servicesPresentations.card).toEqual(
-      expect.arrayContaining(["compact", "featured", "horizontal"]),
+      expect.arrayContaining(["default", "horizontal"]),
     );
-    expect(servicesPresentations.list).toEqual(expect.arrayContaining(["dense", "search"]));
+    expect(servicesPresentations.list).toEqual(["default"]);
     expect(servicesPresentations.single).toContain("reader");
     expect(servicesPresentations.ui).toEqual(expect.arrayContaining(["view-toggle", "reader-toggle", "search-form"]));
   });

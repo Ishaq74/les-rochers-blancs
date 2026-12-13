@@ -66,6 +66,8 @@ const i18n = {
       <button id="btn-add-extra" type="button" class="inline-flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium hover:bg-muted transition-colors">+ {t('rooms.extras.new', lang)}</button>
     </div>
     <AdminTable lang={lang} model={extraTableModel} />
+
+    <GalleryRoomEditor sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
   </div>
 
   <!-- Room Dialog -->
@@ -189,8 +191,6 @@ const i18n = {
         </div>
       </form>
     </div>
-
-    <GalleryRoomEditor sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
   </div>
 
   <script is:inline define:vars={{ locales: LOCALES, i18n, rooms: roomResult.items, extras: extraResult.items }}>

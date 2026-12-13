@@ -97,6 +97,22 @@ export const blogActions = {
         throw new ActionError({ code: 'BAD_REQUEST', message: 'Invalid publishedAt' });
       }
 
+      // Validation métier : chaque identifiant envoyé doit désigner une catégorie
+      // existante, sinon on échoue avant toute écriture plutôt que de le ignorer.
+      if (categoryIds.length > 0) {
+        const known = await db.select({ id: schema.blogCategories.id })
+          .from(schema.blogCategories)
+          .where(inArray(schema.blogCategories.id, categoryIds));
+        const knownIds = new Set(known.map((row) => row.id));
+        const unknownIds = categoryIds.filter((categoryId) => !knownIds.has(categoryId));
+        if (unknownIds.length > 0) {
+          throw new ActionError({
+            code: 'BAD_REQUEST',
+            message: `Unknown category id: ${unknownIds.join(', ')}`,
+          });
+        }
+      }
+
       // An explicit date wins; otherwise publish now on the first publication.
       const publishData = {
         ...data,

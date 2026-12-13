@@ -4,6 +4,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { t } from '@/core/i18n';
+import { UPLOAD_FILES_FIELD } from '@/modules/media/actions';
 import { mediaTable } from '@/modules/media/admin';
 import { mediaLoaders } from '@/modules/media/loaders';
 
@@ -145,7 +146,7 @@ const staticAssets = Object.entries(staticAssetsModules)
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium mb-2">{i18n.selectFiles}</label>
-            <input type="file" name="files" multiple accept="image/*,video/*,audio/*,application/pdf" required class="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90">
+            <input type="file" name={UPLOAD_FILES_FIELD} multiple accept="image/*,video/*,audio/*,application/pdf" required class="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90">
           </div>
           <div>
             <label class="block text-sm font-medium mb-2">{i18n.folder}</label>
@@ -297,7 +298,14 @@ const staticAssets = Object.entries(staticAssetsModules)
       }).catch(()=>{});
     };
 
-    // Upload via FormData (the uploadMedia action uses accept:'form')
+    function formatUploadReport(uploaded, rejected) {
+      const parts=[];
+      if(uploaded.length) parts.push(`${uploaded.length} fichier(s) envoyé(s) : ${uploaded.map(u=>escapeHtml(u.filename)).join(', ')}`);
+      if(rejected.length) parts.push(`Rejeté(s) : ${rejected.map(r=>`${escapeHtml(r.filename)} (${escapeHtml(r.reason)})`).join(' ; ')}`);
+      return parts.join(' — ');
+    }
+
+    // Upload via FormData (the uploadMedia action uses accept:'form' and the "files" field)
     document.getElementById('upload-form')?.addEventListener('submit',async e=>{
       e.preventDefault();
       const f=e.target;
@@ -308,7 +316,18 @@ const staticAssets = Object.entries(staticAssetsModules)
         const r=await fetch('/_actions/uploadMedia',{method:'POST',body:formData});
         const data=await r.json();
         if(data.error){showToast(i18n.errorUpload+': '+data.error.message, 'error');return;}
-        closeU();window.location.reload();
+        const result=data.data ?? data;
+        const uploaded=result.uploaded ?? [];
+        const rejected=result.rejected ?? [];
+        if(!uploaded.length){
+          showToast(formatUploadReport(uploaded, rejected) || i18n.errorUpload, 'error');
+          return;
+        }
+        closeU();
+        if(rejected.length){
+          try{ sessionStorage.setItem('media-upload-report', formatUploadReport(uploaded, rejected)); }catch(_){}
+        }
+        window.location.reload();
       }catch(err){showToast(i18n.errorUpload, 'error');}finally{btn.textContent=i18n.upload;btn.disabled=false;}
     });
 
@@ -360,4 +379,13 @@ const staticAssets = Object.entries(staticAssetsModules)
         else closeU();
       });
     });
+
+    // Show a partial-success report after the list refresh triggered by an upload.
+    try{
+      const pendingReport=sessionStorage.getItem('media-upload-report');
+      if(pendingReport){
+        sessionStorage.removeItem('media-upload-report');
+        showToast(pendingReport, 'error');
+      }
+    }catch(_){}
   </script>

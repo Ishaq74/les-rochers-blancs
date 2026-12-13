@@ -13,6 +13,7 @@ import {
 } from '@/components/starwind/table';
 import type { AdminTableModel } from '@/core/admin-table';
 import { t, type Locale } from '@/core/i18n';
+import { resolveSearchSurface } from '@/core/presentation';
 
 interface Props {
   lang: Locale;
@@ -22,13 +23,36 @@ interface Props {
 const { lang, model } = Astro.props;
 const { columns, rows, rowActions, page, totalPages, basePath, search, filters, activeFilters, rowCount, labels } = model;
 const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
+
+// Deux tables peuvent partager une page (chambres, menus…) : l'identifiant
+// dérivé des colonnes garde chaque instance isolée côté client.
+const tableId = columns.map((column) => column.key).join('-') || 'table';
+// Une liste non enregistrée garde son formulaire GET : jamais de requête
+// vers une autre surface par défaut.
+const surface = resolveSearchSurface(basePath);
+const extraParams: Record<string, string> = {};
+for (const [key, value] of Object.entries(activeFilters)) {
+  if (value && key !== 'page' && key !== 'q') extraParams[key] = value;
+}
 ---
 
-<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-  <form method="get" action={basePath} class="flex w-full max-w-md flex-wrap gap-2" role="search">
+<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between" data-admin-table-scope={tableId}>
+  <form
+    method="get"
+    action={basePath}
+    class="flex w-full max-w-md flex-wrap gap-2"
+    role="search"
+    data-live-search-form
+    data-surface={surface}
+    data-base-path={basePath}
+    data-lang={lang}
+    data-page={String(page)}
+    data-extra={JSON.stringify(extraParams)}
+    data-results-label={t('common.results', lang)}
+  >
     <div class="relative min-w-40 flex-1">
       <Icon name="mdi:magnify" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} aria-label={t('common.search', lang)} class="ps-9" />
+      <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} aria-label={t('common.search', lang)} class="ps-9" data-live-search-input />
     </div>
     {filters.map((filter) => (
       <NativeSelect name={filter.param} aria-label={filter.label} class="w-auto">
@@ -48,10 +72,10 @@ const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
       </Button>
     )}
   </form>
-  <p class="text-sm text-muted-foreground">{rowCount} {t('common.results', lang)}</p>
+  <p class="text-sm text-muted-foreground" data-admin-count data-results-label={t('common.results', lang)}>{rowCount} {t('common.results', lang)}</p>
 </div>
 
-<div class="mt-4 rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+<div class="mt-4 rounded-xl border border-border bg-card shadow-sm overflow-x-auto" data-admin-table-scope={tableId} data-admin-columns={JSON.stringify(columns.map((column) => column.key))} data-admin-actions={JSON.stringify(rowActions.map((action) => ({ kind: action.kind, label: action.label })))} data-admin-empty={labels.empty}>
   <Table>
     <TableHeader>
       <TableRow>
@@ -59,7 +83,7 @@ const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
         {rowActions.length > 0 && <TableHead class="px-4 py-3">{labels.actions}</TableHead>}
       </TableRow>
     </TableHeader>
-    <TableBody>
+    <TableBody data-admin-rows>
       {model.hasRows
         ? rows.map((row) => (
             <TableRow class="border-b border-border hover:bg-muted/50">
@@ -92,20 +116,191 @@ const hasQuery = Boolean(search || Object.values(activeFilters).some(Boolean));
 </div>
 
 {totalPages > 1 && (
-  <nav class="mt-4 flex items-center justify-between text-sm text-muted-foreground" aria-label={t('common.results', lang)}>
+  <nav class="mt-4 flex items-center justify-between text-sm text-muted-foreground" aria-label={t('common.results', lang)} data-admin-pagination data-admin-table-scope={tableId} data-admin-previous={t('common.previous', lang)} data-admin-next={t('common.next', lang)}>
     {page > 1
-      ? <Button href={model.hrefFor(page - 1)} variant="ghost" size="sm">← {t('common.previous', lang)}</Button>
+      ? <Button href={model.hrefFor(page - 1)} variant="ghost" size="sm" data-live-page={page - 1}>← {t('common.previous', lang)}</Button>
       : <span />}
-    <span>{page} / {totalPages}</span>
+    <span data-admin-page-label>{page} / {totalPages}</span>
     {page < totalPages
-      ? <Button href={model.hrefFor(page + 1)} variant="ghost" size="sm">{t('common.next', lang)} →</Button>
+      ? <Button href={model.hrefFor(page + 1)} variant="ghost" size="sm" data-live-page={page + 1}>{t('common.next', lang)} →</Button>
       : <span />}
   </nav>
 )}
 
 <script>
+  import {
+    SEARCH_BEHAVIOUR,
+    createLiveSearchController,
+    searchPageUrl,
+    type SearchSurface,
+  } from '@/core/presentation';
   import { bindAdminTableActions } from '@/core/engagement/admin-list';
 
+  interface LivePayload {
+    surface?: string;
+    query?: string;
+    items?: Array<Record<string, unknown>>;
+    pagination?: { total?: number; page?: number; totalPages?: number };
+  }
+
+  interface LiveDeps {
+    surface: SearchSurface;
+    basePath: string;
+    extraParams: Record<string, string>;
+  }
+
+  function paint(payload: LivePayload, deps: LiveDeps, table: HTMLElement) {
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const scope = table.dataset.adminTableScope ?? '';
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(`[data-admin-table-scope="${scope}"]`));
+    const tbody = nodes.flatMap((node) => Array.from(node.querySelectorAll<HTMLTableSectionElement>('[data-admin-rows]')))[0];
+    const count = nodes.flatMap((node) => Array.from(node.querySelectorAll<HTMLElement>('[data-admin-count]')))[0];
+    const nav = nodes.find((node) => node.matches('[data-admin-pagination]'));
+    if (!tbody) return;
+
+    let keys: string[] = [];
+    try {
+      keys = JSON.parse(table.dataset.adminColumns ?? '[]') as string[];
+    } catch {
+      keys = [];
+    }
+    let actions: Array<{ kind: string; label: string }> = [];
+    try {
+      actions = JSON.parse(table.dataset.adminActions ?? '[]') as Array<{ kind: string; label: string }>;
+    } catch {
+      actions = [];
+    }
+
+    const rows = items.map((item) => {
+      const row = document.createElement('tr');
+      row.className = 'border-b border-border hover:bg-muted/50';
+      for (const key of keys) {
+        const cell = document.createElement('td');
+        cell.className = 'px-4 py-3';
+        cell.textContent = String(item[key] ?? '—');
+        row.append(cell);
+      }
+      if (actions.length > 0) {
+        const cell = document.createElement('td');
+        cell.className = 'px-4 py-3 space-x-2';
+        for (const action of actions) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.adminAction = action.kind;
+          button.dataset.id = String(item.id ?? '');
+          button.className = action.kind === 'delete'
+            ? 'text-xs text-destructive hover:underline'
+            : 'text-xs text-primary hover:underline';
+          button.textContent = action.label;
+          cell.append(button);
+        }
+        row.append(cell);
+      }
+      return row;
+    });
+
+    if (rows.length === 0) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = keys.length || 1;
+      cell.className = 'p-8 text-center text-muted-foreground';
+      cell.textContent = table.dataset.adminEmpty ?? '';
+      row.append(cell);
+      rows.push(row);
+    }
+    tbody.replaceChildren(...rows);
+    bindAdminTableActions(tbody);
+
+    if (count && payload.pagination) {
+      const total = payload.pagination.total ?? items.length;
+      count.textContent = `${total} ${count.dataset.resultsLabel ?? ''}`.trim();
+    }
+
+    if (nav && payload.pagination) {
+      const { page = 1, totalPages = 0 } = payload.pagination;
+      if (totalPages > 1) {
+        const hrefFor = (target: number) => searchPageUrl(deps, {
+          query: String(payload.query ?? '').trim(),
+          page: target,
+        });
+        const link = (target: number, text: string) => {
+          const anchor = document.createElement('a');
+          anchor.href = hrefFor(target);
+          anchor.dataset.livePage = String(target);
+          anchor.className = 'inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium hover:bg-muted';
+          anchor.textContent = text;
+          return anchor;
+        };
+        const label = document.createElement('span');
+        label.textContent = `${page} / ${totalPages}`;
+        const previous = page > 1 ? link(page - 1, `← ${nav.dataset.adminPrevious ?? ''}`) : document.createElement('span');
+        const next = page < totalPages ? link(page + 1, `${nav.dataset.adminNext ?? ''} →`) : document.createElement('span');
+        nav.replaceChildren(previous, label, next);
+      } else {
+        nav.replaceChildren();
+      }
+    }
+  }
+
+  function initLiveAdminTables() {
+    document.querySelectorAll<HTMLElement>('[data-admin-table-scope]:not([data-bound])').forEach((table) => {
+      const form = table.querySelector<HTMLFormElement>('[data-live-search-form]');
+      if (!form || !form.dataset.surface) return;
+      table.dataset.bound = 'true';
+      const input = form.querySelector<HTMLInputElement>('[data-live-search-input]');
+      if (!input) return;
+
+      let extraParams: Record<string, string> = {};
+      try {
+        extraParams = JSON.parse(form.dataset.extra ?? '{}') as Record<string, string>;
+      } catch {
+        extraParams = {};
+      }
+      const deps = {
+        surface: (form.dataset.surface ?? 'admin-blog') as SearchSurface,
+        basePath: form.dataset.basePath ?? location.pathname,
+        extraParams,
+      };
+
+      const controller = createLiveSearchController(
+        {
+          ...deps,
+          locale: form.dataset.lang,
+          fetchJson: async (url) => {
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('search unavailable');
+            return response.json();
+          },
+          replaceUrl: (url) => history.replaceState(history.state, '', url),
+          publish: (payload) => {
+            window.dispatchEvent(new CustomEvent(SEARCH_BEHAVIOUR.resultsEvent, { detail: payload }));
+          },
+        },
+        { query: input.value, page: Number(form.dataset.page ?? '1') || 1 },
+      );
+
+      input.addEventListener('input', () => controller.changeQuery(input.value));
+      document.addEventListener('click', (event) => {
+        const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('[data-live-page]');
+        if (!anchor) return;
+        const owner = anchor.closest<HTMLElement>('[data-admin-table-scope]');
+        if (owner?.dataset.adminTableScope !== table.dataset.adminTableScope) return;
+        event.preventDefault();
+        controller.changePage(Number(anchor.dataset.livePage ?? '1'));
+      });
+
+      window.addEventListener(SEARCH_BEHAVIOUR.resultsEvent, (event) => {
+        const payload = (event as CustomEvent<LivePayload>).detail;
+        if (payload?.surface !== deps.surface) return;
+        paint(payload, deps, table);
+      });
+    });
+  }
+
   bindAdminTableActions();
-  document.addEventListener('astro:page-load', () => bindAdminTableActions());
+  document.addEventListener('astro:page-load', () => {
+    bindAdminTableActions();
+    initLiveAdminTables();
+  });
+  initLiveAdminTables();
 </script>

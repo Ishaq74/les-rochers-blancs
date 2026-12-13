@@ -311,6 +311,7 @@
       "invoices": "Factures",
       "quotes": "Devis",
       "media": "Médiathèque",
+      "gallery": "Galerie",
       "theme": "Thème",
       "settings": "Paramètres",
       "hotel": "L'Hôtel",
@@ -972,6 +973,8 @@
   "theme": {
     "title": "Thème",
     "subtitle": "Personnalisez l'apparence du site",
+    "confirmDelete": "Supprimer cette variable de thème ?",
+    "coreFieldProtected": "Ce champ de thème est essentiel au fonctionnement de l'application et ne peut pas être supprimé",
     "save": "Sauvegarder",
     "colors": {
       "title": "Couleurs",
@@ -1011,6 +1014,7 @@
   "settings": {
     "title": "Paramètres",
     "subtitle": "Configurez les paramètres du site",
+    "confirmDelete": "Supprimer ce paramètre ?",
     "save": "Sauvegarder",
     "backup": "Backup",
     "addSetting": "Ajouter un paramètre",

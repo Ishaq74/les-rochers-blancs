@@ -1,6 +1,6 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { AdminTable } from '@/components/admin';
+import { AdminTable, MediaPicker } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { t, LOCALES } from '@/core/i18n';
 import {
@@ -41,6 +41,11 @@ const itemTableModel = buildAdminTableModel({
   search,
   rowCount: result.menuItems.length,
 });
+// Le tableau partagé rend les cellules comme du texte : la page convertit
+// uniquement la colonne image du descripteur en vignette, sans doubler le tableau.
+const itemColumnKeys = itemTableModel.columns.map((column) => column.key);
+const itemTableScope = itemColumnKeys.join('-') || 'table';
+const itemImageColumnIndex = itemColumnKeys.indexOf('image');
 
 const i18n = {
   newMenuTitle: t('menuManager.newMenuTitle', lang),
@@ -180,6 +185,14 @@ const i18n = {
           <div class="space-y-1"><label class="text-sm font-medium">{t('menuManager.form.itemPrice', lang)}</label><input name="price" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
           <div class="space-y-1"><label class="text-sm font-medium">{t('menuManager.form.sortOrder', lang)}</label><input name="sortOrder" type="number" value="0" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
         </div>
+        <MediaPicker
+          locale={lang}
+          name="imageUrl"
+          id="item-image-url"
+          label={t('common.imageUrl', lang)}
+          placeholder="https://... ou /uploads/..."
+          pickerId="menu-item-image"
+        />
         <div class="flex flex-wrap gap-4">
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="isSignature" class="rounded border-input" />{t('menuManager.form.isSignature', lang)}</label>
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="isVegetarian" class="rounded border-input" />{t('menuManager.form.isVegetarian', lang)}</label>
@@ -209,7 +222,7 @@ const i18n = {
     </div>
   </div>
 
-  <script is:inline define:vars={{ locales: LOCALES, i18n, menus: result.items, categories: result.categories, menuItems: result.menuItems }}>
+  <script is:inline define:vars={{ locales: LOCALES, i18n, menus: result.items, categories: result.categories, menuItems: result.menuItems, itemTableScope, itemImageColumnIndex }}>
     const API = (action, body) => fetch(`/_actions/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 
     function setupTabs(id) {
@@ -282,12 +295,15 @@ const i18n = {
     document.getElementById('btn-add-item')?.addEventListener('click', () => window.addItem(document.getElementById('add-item-category')?.value));
     window.addItem = function(categoryId) {
       const f = document.getElementById('item-form'); f.reset(); f.querySelector('[name=id]').value = ''; f.querySelector('[name=categoryId]').value = categoryId;
+      f.querySelector('[name=imageUrl]').dispatchEvent(new Event('input'));
       document.getElementById('item-dialog-title').textContent = i18n.newItemTitle; openD('item-dialog');
     };
     window.editItem = function(id) {
       const it = menuItems.find(x => x.id === id); if (!it) return;
       const f = document.getElementById('item-form'); f.querySelector('[name=id]').value = it.id; f.querySelector('[name=categoryId]').value = it.categoryId;
       f.slug.value = it.slug; f.price.value = it.price; f.sortOrder.value = it.sortOrder || 0;
+      const imageField = f.querySelector('[name=imageUrl]');
+      imageField.value = it.imageUrl || ''; imageField.dispatchEvent(new Event('input'));
       f.querySelector('[name=isSignature]').checked = it.isSignature; f.querySelector('[name=isVegetarian]').checked = it.isVegetarian;
       f.querySelector('[name=isVegan]').checked = it.isVegan; f.querySelector('[name=isGlutenFree]').checked = it.isGlutenFree; f.querySelector('[name=isActive]').checked = it.isActive;
       locales.forEach(loc => { const tr = it.translations?.find(t => t.locale === loc) || {}; f.querySelector(`[name=trans_${loc}_name]`).value = tr.name || ''; f.querySelector(`[name=trans_${loc}_description]`).value = tr.description || ''; });
@@ -296,7 +312,7 @@ const i18n = {
     document.getElementById('item-form')?.addEventListener('submit', async e => {
       e.preventDefault(); const f = e.target; const id = f.querySelector('[name=id]').value || undefined;
       const translations = locales.map(loc => ({ locale: loc, name: f.querySelector(`[name=trans_${loc}_name]`).value, description: f.querySelector(`[name=trans_${loc}_description]`).value || '' }));
-      await API('saveMenuItem', { id, categoryId: f.querySelector('[name=categoryId]').value, slug: f.slug.value, price: f.price.value, isSignature: f.querySelector('[name=isSignature]').checked, isVegetarian: f.querySelector('[name=isVegetarian]').checked, isVegan: f.querySelector('[name=isVegan]').checked, isGlutenFree: f.querySelector('[name=isGlutenFree]').checked, isActive: f.querySelector('[name=isActive]').checked, sortOrder: parseInt(f.sortOrder.value) || 0, translations });
+      await API('saveMenuItem', { id, categoryId: f.querySelector('[name=categoryId]').value, slug: f.slug.value, price: f.price.value, imageUrl: f.querySelector('[name=imageUrl]').value.trim(), isSignature: f.querySelector('[name=isSignature]').checked, isVegetarian: f.querySelector('[name=isVegetarian]').checked, isVegan: f.querySelector('[name=isVegan]').checked, isGlutenFree: f.querySelector('[name=isGlutenFree]').checked, isActive: f.querySelector('[name=isActive]').checked, sortOrder: parseInt(f.sortOrder.value) || 0, translations });
       closeD('item-dialog'); window.location.reload();
     });
     window.delItem = async id => { if (!confirm(i18n.confirmDeleteItem)) return; await API('deleteMenuItem', { id }); window.location.reload(); };
@@ -312,5 +328,30 @@ const i18n = {
       if (!entity) return;
       (kind === 'edit' ? entity.edit : entity.del)(id);
     });
+
+    // Le tableau partagé affiche les cellules comme du texte : on transforme
+    // seulement la colonne image déclarée par le descripteur en vignette.
+    function paintItemThumbnails() {
+      if (itemImageColumnIndex < 0) return;
+      const table = document.querySelector(`[data-admin-table-scope="${itemTableScope}"][data-admin-columns]`);
+      const tbody = table?.querySelector('[data-admin-rows]');
+      if (!tbody) return;
+      tbody.querySelectorAll('tr').forEach(row => {
+        const cell = row.querySelectorAll('td')[itemImageColumnIndex];
+        if (!cell) return;
+        const url = cell.dataset.imageUrl || (cell.textContent || '').trim();
+        if (!/^(\/|https?:\/\/)/.test(url)) return;
+        if (cell.dataset.imageUrl === url && cell.querySelector('img')) return;
+        cell.dataset.imageUrl = url;
+        cell.replaceChildren();
+        const img = document.createElement('img');
+        img.src = url; img.alt = ''; img.loading = 'lazy';
+        img.className = 'h-10 w-14 rounded border border-border object-cover';
+        cell.appendChild(img);
+      });
+    }
+    paintItemThumbnails();
+    const itemRows = document.querySelector(`[data-admin-table-scope="${itemTableScope}"][data-admin-columns] [data-admin-rows]`);
+    if (itemRows) new MutationObserver(paintItemThumbnails).observe(itemRows, { childList: true });
   </script>
 </AdminLayout>

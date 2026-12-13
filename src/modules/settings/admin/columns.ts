@@ -24,7 +24,10 @@ const categoryLabels: Record<string, (lang: Locale) => string> = {
 
 const categoryLabel = (value: string, lang: Locale) => categoryLabels[value]?.(lang) ?? value;
 
-const edit = (lang: Locale) => [{ kind: 'edit', label: t('common.edit', lang) }];
+const editAndDelete = (lang: Locale) => [
+  { kind: 'edit', label: t('common.edit', lang) },
+  { kind: 'delete', label: t('common.delete', lang) },
+];
 
 export const settingsTable: AdminTableDescriptor<Setting, SettingsTableResult> = {
   columns: ({ lang }) => [
@@ -41,7 +44,7 @@ export const settingsTable: AdminTableDescriptor<Setting, SettingsTableResult> =
       ...result.categories.map((value) => ({ value, label: categoryLabel(value, lang) })),
     ],
   }],
-  rowActions: ({ lang }) => edit(lang),
+  rowActions: ({ lang }) => editAndDelete(lang),
   formatRow: (item, { lang }) => ({
     id: item.settingKey,
     key: item.settingKey,
@@ -77,7 +80,7 @@ export const themeTable: AdminTableDescriptor<ThemeSetting> = {
       ])].sort().map((value) => ({ value, label: value })),
     ],
   }],
-  rowActions: ({ lang }) => edit(lang),
+  rowActions: ({ lang }) => editAndDelete(lang),
   formatRow: (item, { lang }) => ({
     id: item.settingKey,
     key: item.settingKey,

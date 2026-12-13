@@ -1,0 +1,46 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { buildAdminTableModel } from '@/core/admin-table';
+import { t, type Locale } from '@/core/i18n';
+import { galleryTable } from '@/modules/gallery/admin';
+import { GalleryAdminPanel } from '@/modules/gallery/components';
+import { GALLERY_SECTION_KEYS } from '@/modules/gallery/domain';
+import { galleryLoaders } from '@/modules/gallery/loaders';
+
+export const prerender = false;
+const lang: Locale = 'fr';
+
+const requested = Astro.url.searchParams.get('section')?.trim() ?? '';
+const section = (GALLERY_SECTION_KEYS as readonly string[]).includes(requested)
+  ? requested
+  : GALLERY_SECTION_KEYS[0];
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+
+await galleryLoaders.ensureDefaults(section);
+const images = await galleryLoaders.listAdminGallery(section, undefined, search);
+const model = buildAdminTableModel({
+  descriptor: galleryTable,
+  result: images,
+  lang,
+  basePath: '/admin/gallery',
+  search,
+  activeFilters: { section },
+});
+---
+
+<AdminLayout title={t('gallery.title', lang)} activeNav="gallery" lang={lang}>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">{t('gallery.title', lang)}</h1>
+      <p class="text-muted-foreground">{t('gallery.subtitle', lang)}</p>
+    </div>
+
+    <GalleryAdminPanel
+      lang={lang}
+      model={model}
+      images={images}
+      section={section}
+      sections={GALLERY_SECTION_KEYS}
+    />
+  </div>
+</AdminLayout>
