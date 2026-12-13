@@ -15,7 +15,7 @@ Primitives live in `src/components/starwind/`. Domain UI lives in `src/modules/<
 
 3. **Make state accessible.** Toggle controls carry `aria-pressed` plus the matching `aria-pressed:` variants; icon-only buttons carry `aria-label`; asynchronous feedback carries `aria-live="polite"`. Done when the accessible state and the visual state change together.
 
-4. **Localise every string.** Use `t(key, lang)` from `@/lib/i18n`; add the key to all four files under `src/i18n/locales/`. `isRtl(lang)` in `BaseLayout` sets `dir`; prefer logical spacing (`ms-`, `me-`) so Arabic mirrors correctly. Done when `pnpm i18n:check` passes with the new key in every catalogue.
+4. **Localise every string.** Use `t(key, lang)` from `@/core/i18n`; add the key to all four files under `src/i18n/locales/`. `isRtl(lang)` in `BaseLayout` sets `dir`; prefer logical spacing (`ms-`, `me-`) so Arabic mirrors correctly. Done when `pnpm i18n:check` passes with the new key in every catalogue.
 
 5. **Keep UI inside its module.** Cards, lists, single-item views and UI pieces go under `src/modules/<domain>/components/{cards,lists,single,ui}` and are re-exported by the barrel. Register a new presentation variant in `module.ts`. Done when `pnpm check:module-contracts` passes and the page renders module components through module loaders.
 

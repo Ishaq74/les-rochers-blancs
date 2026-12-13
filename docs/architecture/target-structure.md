@@ -52,7 +52,7 @@ src/
 ├── actions/index.ts            # registre d'actions uniquement, zéro implémentation
 ├── db/schema.ts                # unique source de schéma
 ├── database/data/              # données de seed numérotées, ordre dans manifest.ts
-└── lib/                        # couche de compatibilité mince : wrappers tiers et utilitaires historiques
+└── auth/ db/ i18n/ layouts/ styles/ assets/   # infrastructure et données, aucun domaine
 ```
 
 Règles du pattern :
