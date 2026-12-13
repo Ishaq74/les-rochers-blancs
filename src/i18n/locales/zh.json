@@ -1046,7 +1046,8 @@
       "general": "通用",
       "contact": "联系方式",
       "social": "社交媒体",
-      "seo": "SEO"
+      "seo": "SEO",
+      "legal": "法律"
     },
     "backupSection": {
       "title": "备份与恢复",

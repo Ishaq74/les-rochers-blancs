@@ -1046,7 +1046,8 @@
       "general": "General",
       "contact": "Contact",
       "social": "Social Media",
-      "seo": "SEO"
+      "seo": "SEO",
+      "legal": "Legal"
     },
     "backupSection": {
       "title": "Backup & Restore",

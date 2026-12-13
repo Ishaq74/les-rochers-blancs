@@ -11,10 +11,18 @@ export type SettingsTableResult = Awaited<ReturnType<typeof settingsLoaders.list
 };
 
 const knownTypes = ['text', 'email', 'url', 'textarea', 'boolean', 'number'];
-const knownCategories = ['general', 'contact', 'social', 'seo', 'legal'];
 
-const categoryLabel = (value: string, lang: Locale) =>
-  knownCategories.includes(value) ? t(`settings.categories.${value}`, lang) : value;
+// Clés littérales : le contrôle i18n peut ainsi vérifier chaque catégorie,
+// contrairement à une clé construite par interpolation.
+const categoryLabels: Record<string, (lang: Locale) => string> = {
+  general: (lang) => t('settings.categories.general', lang),
+  contact: (lang) => t('settings.categories.contact', lang),
+  social: (lang) => t('settings.categories.social', lang),
+  seo: (lang) => t('settings.categories.seo', lang),
+  legal: (lang) => t('settings.categories.legal', lang),
+};
+
+const categoryLabel = (value: string, lang: Locale) => categoryLabels[value]?.(lang) ?? value;
 
 const edit = (lang: Locale) => [{ kind: 'edit', label: t('common.edit', lang) }];
 
