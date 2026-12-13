@@ -29,7 +29,7 @@ const basePath = `/${lang}/blog`;
       const isActive = category.slug === activeSlug;
       return (
         <a
-          href={`${basePath}/category/${category.slug}`}
+          href={`/${lang}/blog/${category.slug}`}
           aria-current={isActive ? 'page' : undefined}
           class:list={[
             'inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',

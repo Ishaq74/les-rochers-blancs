@@ -2,7 +2,10 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/starwind/tabs';
+import { PresentationToggle } from '@/components/engagement';
 import {
+  BlogListingPage,
   BlogPostDetail,
   BlogRelatedPosts,
   CommentForm,
@@ -11,7 +14,6 @@ import {
   PostReader,
   PostShareBar,
 } from '@/modules/blog/components';
-import { PresentationToggle } from '@/components/engagement';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { blogPostJsonLd } from '@/modules/blog/seo';
 import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
@@ -19,87 +21,161 @@ import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t, type Locale } from '@/core/i18n';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import { cookieSource, resolvePresentation } from '@/core/presentation';
+import { Icon } from 'astro-icon/components';
 
 export const prerender = false;
 
 const { lang, slug } = Astro.params as { lang: Locale; slug: string };
-const post = await blogLoaders.getPublishedPostBySlug(slug, lang);
-if (!post) return Astro.redirect(`/${lang}/blog`);
-const comments = await blogLoaders.listApprovedComments(slug);
-const reviews = await reviewsLoaders.listApprovedReviews('post', slug);
-const reviewStats = await reviewsLoaders.getReviewStats('post', slug);
-const signedIn = Boolean(Astro.locals.user);
-const userId = (Astro.locals.user as { id?: string } | undefined)?.id;
-const [activeReaction, reactionCounts] = await Promise.all([
-  blogLoaders.getViewerReaction(post.id, userId),
-  blogLoaders.listReactionCounts(post.id),
-]);
-const reader = resolvePresentation('blog-reader', cookieSource(Astro.cookies)) === 'reader';
-const relatedResult = await blogLoaders.listPublishedPosts({ locale: lang, page: 1, limit: 4 });
-const related = relatedResult.items.filter((item) => item.id !== post.id).slice(0, 3);
 
-const title = post.title || t('blog.untitled', lang);
+// Une catégorie occupe un segment unique : /fr/blog/hotel.
+// L'article garde son slug complet : /fr/blog/hotel-semnoz-les-rochers-blancs.
+const categories = await blogLoaders.listCategories(lang);
+const category = categories.find((item) => item.slug === slug);
+const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
+const search = Astro.url.searchParams.get('q')?.trim() ?? '';
+
+let post: Awaited<ReturnType<typeof blogLoaders.getPublishedPostBySlug>> = null;
+let comments: Awaited<ReturnType<typeof blogLoaders.listApprovedComments>> = [];
+let reviews: Awaited<ReturnType<typeof reviewsLoaders.listApprovedReviews>> = [];
+let reviewStats: Awaited<ReturnType<typeof reviewsLoaders.getReviewStats>> = { average100: 0, count: 0 };
+let activeReaction: Awaited<ReturnType<typeof blogLoaders.getViewerReaction>> = null;
+let reactionCounts: Awaited<ReturnType<typeof blogLoaders.listReactionCounts>> = {};
+let related: Awaited<ReturnType<typeof blogLoaders.listPublishedPosts>>['items'] = [];
+let listResult: Awaited<ReturnType<typeof blogLoaders.listPublishedPosts>> | null = null;
+
+if (category) {
+  listResult = await blogLoaders.listPublishedPosts({
+    locale: lang,
+    page,
+    limit: 20,
+    categorySlug: category.slug,
+    search,
+  });
+} else {
+  post = await blogLoaders.getPublishedPostBySlug(slug, lang);
+  if (!post) return Astro.redirect(`/${lang}/blog`);
+
+  const signedInUser = Astro.locals.user as { id?: string } | undefined;
+  comments = await blogLoaders.listApprovedComments(slug);
+  reviews = await reviewsLoaders.listApprovedReviews('post', slug);
+  reviewStats = await reviewsLoaders.getReviewStats('post', slug);
+  [activeReaction, reactionCounts] = await Promise.all([
+    blogLoaders.getViewerReaction(post.id, signedInUser?.id),
+    blogLoaders.listReactionCounts(post.id),
+  ]);
+  const relatedResult = await blogLoaders.listPublishedPosts({ locale: lang, page: 1, limit: 4 });
+  related = relatedResult.items.filter((item) => item.id !== post!.id).slice(0, 3);
+}
+
+const signedIn = Boolean(Astro.locals.user);
+const reader = resolvePresentation('blog-reader', cookieSource(Astro.cookies)) === 'reader';
+const view = resolvePresentation('blog-list', cookieSource(Astro.cookies));
+const title = category?.name || post?.title || t('blog.untitled', lang);
+const description = category?.description || post?.excerpt || '';
+const jsonLd = post ? blogPostJsonLd(post, { title, slug, lang }) : undefined;
 const origin = getDeploymentConfig().publicOrigin;
-const jsonLd = blogPostJsonLd(post, { title, slug, lang });
 ---
 
 <BaseLayout
-  title={`${post.metaTitle || title} — Les Rochers Blancs`}
-  description={post.metaDescription || post.excerpt || ''}
+  title={`${category ? title : post?.metaTitle || title} — Les Rochers Blancs`}
+  description={category ? description : post?.metaDescription || description}
   lang={lang}
   canonicalPath={`/${lang}/blog/${slug}`}
-  ogType="article"
-  publishedTime={post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined}
+  ogType={post ? 'article' : undefined}
+  publishedTime={post?.publishedAt ? new Date(post.publishedAt).toISOString() : undefined}
   jsonLd={jsonLd}
 >
   <Navbar lang={lang} opaqueNavbar={true} />
-  <main class="pt-20">
-    <div class="mx-auto w-full max-w-7xl px-4 md:px-6">
-      <PresentationToggle kind="blog-reader" lang={lang} />
-    </div>
 
-    {
-      reader ? (
-        <>
-          <PostReader post={post} lang={lang} />
-          <div class="mx-auto w-full max-w-4xl px-4 pb-10 md:px-6">
-            <BlogRelatedPosts posts={related} lang={lang} />
-          </div>
-        </>
-      ) : (
-        <BlogPostDetail post={post} lang={lang} related={related} />
-      )
-    }
+  {
+    category ? (
+      <main class="pt-20">
+        <BlogListingPage
+          lang={lang}
+          title={title}
+          description={description}
+          posts={listResult?.items ?? []}
+          categories={categories}
+          total={listResult?.total ?? 0}
+          page={listResult?.page ?? 1}
+          totalPages={listResult?.totalPages ?? 0}
+          search={search}
+          view={view}
+          basePath={`/${lang}/blog/${category.slug}`}
+          isCategory={true}
+        />
+      </main>
+    ) : (
+      <main class="pt-20">
+        <div class="mx-auto w-full max-w-7xl px-4 md:px-6">
+          <PresentationToggle kind="blog-reader" lang={lang} />
+        </div>
 
-    <div class="mx-auto w-full max-w-4xl px-4 pb-14 md:px-6">
-      <div class="flex flex-col gap-4 rounded-2xl border bg-card/60 px-5 py-4 shadow-sm backdrop-blur lg:flex-row lg:items-center lg:justify-between">
-        <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post.metaTitle || title} lang={lang} />
         {
-          signedIn ? (
-            <PostReactionBar
-              postId={post.id}
-              activeReaction={activeReaction}
-              counts={reactionCounts}
-              lang={lang}
-            />
+          reader ? (
+            <>
+              <PostReader post={post!} lang={lang} />
+              <div class="mx-auto w-full max-w-4xl px-4 pb-10 md:px-6">
+                <BlogRelatedPosts posts={related} lang={lang} />
+              </div>
+            </>
           ) : (
-            <p class="text-sm text-muted-foreground">{t('blog.reaction.signIn', lang)}</p>
+            <BlogPostDetail post={post!} lang={lang} related={related} />
           )
         }
-      </div>
 
-      <CommentThread comments={comments} lang={lang} />
-      <CommentForm postId={post.id} lang={lang} />
-      <ReviewStats stats={reviewStats} lang={lang} />
-      <ReviewList reviews={reviews} targetType="post" lang={lang} />
-      {
-        signedIn ? (
-          <ReviewForm targetType="post" targetId={post.id} lang={lang} />
-        ) : (
-          <ReviewSignIn lang={lang} />
-        )
-      }
-    </div>
-  </main>
+        <div class="mx-auto w-full max-w-4xl px-4 pb-14 md:px-6">
+          <div class="flex flex-col gap-4 rounded-2xl border bg-card/60 px-5 py-4 shadow-sm backdrop-blur lg:flex-row lg:items-center lg:justify-between">
+            <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post!.metaTitle || title} lang={lang} />
+            {
+              signedIn ? (
+                <PostReactionBar
+                  postId={post!.id}
+                  activeReaction={activeReaction}
+                  counts={reactionCounts}
+                  lang={lang}
+                />
+              ) : (
+                <p class="text-sm text-muted-foreground">{t('blog.reaction.signIn', lang)}</p>
+              )
+            }
+          </div>
+
+          <Tabs defaultValue="comments" class="mt-6">
+            <TabsList class="grid w-full grid-cols-2">
+              <TabsTrigger value="comments">
+                <Icon name="mdi:comment-outline" class="size-4" aria-hidden="true" />
+                {t('comments.title', lang)}
+                <span class="text-xs text-muted-foreground">({comments.length})</span>
+              </TabsTrigger>
+              <TabsTrigger value="reviews">
+                <Icon name="mdi:star-outline" class="size-4" aria-hidden="true" />
+                {t('reviews.title', lang)}
+                <span class="text-xs text-muted-foreground">({reviews.length})</span>
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="comments">
+              <CommentThread comments={comments} lang={lang} />
+              <CommentForm postId={post!.id} lang={lang} />
+            </TabsContent>
+
+            <TabsContent value="reviews">
+              <ReviewStats stats={reviewStats} lang={lang} />
+              <ReviewList reviews={reviews} targetType="post" lang={lang} />
+              {
+                signedIn ? (
+                  <ReviewForm targetType="post" targetId={post!.id} lang={lang} />
+                ) : (
+                  <ReviewSignIn lang={lang} />
+                )
+              }
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+    )
+  }
+
   <Footer lang={lang} />
 </BaseLayout>

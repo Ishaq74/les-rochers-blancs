@@ -8,11 +8,10 @@ import BlogPostCard from '../cards/BlogPostCard.astro';
 interface Props {
   lang: Locale;
   categories: Array<{ slug: string; name: string; postCount: number }>;
-  basePath: string;
   recent?: BlogPostListItem[];
 }
 
-const { lang, categories, basePath, recent = [] } = Astro.props;
+const { lang, categories, recent = [] } = Astro.props;
 ---
 
 <aside class="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
@@ -28,7 +27,7 @@ const { lang, categories, basePath, recent = [] } = Astro.props;
         {categories.map((category) => (
           <li>
             <a
-              href={`${basePath}/category/${category.slug}`}
+              href={`/${lang}/blog/${category.slug}`}
               class="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted hover:text-foreground"
             >
               <span class="truncate">{category.name}</span>
@@ -61,9 +60,19 @@ const { lang, categories, basePath, recent = [] } = Astro.props;
           class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
       </div>
-      <CardHeader>
-        <CardTitle class="text-base">{t('nav.hotel', lang)}</CardTitle>
+      <CardHeader class="gap-1 pb-2">
+        <p class="text-xs font-semibold uppercase tracking-wide text-primary">
+          {t('hotel.sectionLabel', lang)}
+        </p>
+        <CardTitle class="text-base">{t('hotel.title', lang)}</CardTitle>
       </CardHeader>
+      <CardContent class="pt-0">
+        <p class="line-clamp-2 text-xs text-muted-foreground">{t('hotel.subtitle', lang)}</p>
+        <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+          {t('blog.readMore', lang)}
+          <Icon name="mdi:arrow-right" class="size-3.5" aria-hidden="true" />
+        </span>
+      </CardContent>
     </a>
   </Card>
 </aside>

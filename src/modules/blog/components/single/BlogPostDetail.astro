@@ -27,7 +27,7 @@ const hasToc = tocHeadings.length >= 2;
   <div
     class:list={[
       'grid gap-10',
-      hasToc ? 'xl:grid-cols-[minmax(0,1fr)_16rem]' : 'mx-auto max-w-4xl',
+      hasToc ? 'lg:grid-cols-[minmax(0,1fr)_15rem]' : 'mx-auto max-w-4xl',
     ]}
   >
     <div class="flex min-w-0 flex-col gap-8" id="blog-article-content">
@@ -40,7 +40,7 @@ const hasToc = tocHeadings.length >= 2;
 
     {
       hasToc && (
-        <aside class="hidden xl:block">
+        <aside class="hidden lg:block">
           <nav
             class="sticky top-20"
             aria-label={t('blog.contents', lang)}
@@ -81,23 +81,37 @@ const hasToc = tocHeadings.length >= 2;
       .map((link) => link.getAttribute('href')?.slice(1) ?? '')
       .filter(Boolean);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          links.forEach((link) => link.removeAttribute('data-active'));
-          toc
-            .querySelector<HTMLAnchorElement>(`[href="#${entry.target.id}"]`)
-            ?.setAttribute('data-active', '');
-        }
-      },
-      { rootMargin: '0px 0px -70% 0px', threshold: 0 },
-    );
+    const sections = ids
+      .map((id) => ({ link: toc.querySelector<HTMLAnchorElement>(`[href="#${id}"]`), element: document.getElementById(id) }))
+      .filter((item): item is { link: HTMLAnchorElement; element: HTMLElement } => Boolean(item.link && item.element));
+    if (sections.length === 0) return;
 
-    ids.forEach((id) => {
-      const element = document.getElementById(id);
-      if (element) observer.observe(element);
-    });
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const threshold = window.scrollY + 150;
+      let current = sections[0];
+      for (const section of sections) {
+        if (section.element.getBoundingClientRect().top + window.scrollY > threshold) break;
+        current = section;
+      }
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
+      const active = nearBottom ? sections[sections.length - 1] : current;
+      sections.forEach((section) => {
+        if (section === active) section.link.setAttribute('data-active', '');
+        else section.link.removeAttribute('data-active');
+      });
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
   }
 
   initBlogToc();
