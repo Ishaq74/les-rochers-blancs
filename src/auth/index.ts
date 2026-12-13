@@ -4,6 +4,11 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { getDeploymentConfig } from '@/core/deployment-config';
+import type { Locale } from '@/core/i18n';
+import { isSmtpConfigured, sendEmail } from '@/smtp';
+import { deleteAccountTemplate } from '@/smtp/templates/delete-account';
+import { resetPasswordTemplate } from '@/smtp/templates/reset-password';
+import { verifyEmailTemplate } from '@/smtp/templates/verify-email';
 
 const MIN_AUTH_SECRET_LENGTH = 32;
 const ADMIN_PASSWORD_MIN_LENGTH = 12;
@@ -14,6 +19,20 @@ const authSecret = import.meta.env.BETTER_AUTH_SECRET ?? process.env.BETTER_AUTH
 if (!authSecret) throw new Error('BETTER_AUTH_SECRET environment variable is required');
 if (authSecret.length < MIN_AUTH_SECRET_LENGTH) {
   throw new Error(`BETTER_AUTH_SECRET must be at least ${MIN_AUTH_SECRET_LENGTH} characters`);
+}
+
+const smtpEnabled = isSmtpConfigured();
+
+function localeFromUrl(url: string): Locale {
+  const match = url.match(/\/(fr|en|ar|zh)(?:\/|$)/);
+  return (match?.[1] as Locale) ?? 'fr';
+}
+
+/** L'envoi ne doit jamais faire échouer l'action d'auth qui l'a déclenché. */
+function queueEmail(to: string, subject: string, html: string, text: string, template: string) {
+  void sendEmail({ to, subject, html, text }).catch((error: unknown) => {
+    console.error(`[SMTP] ${template} email failed:`, error);
+  });
 }
 
 export const auth = betterAuth({
@@ -32,6 +51,40 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: ADMIN_PASSWORD_MIN_LENGTH,
     maxPasswordLength: 128,
+    requireEmailVerification: smtpEnabled,
+    sendResetPassword: async ({ user, url }) => {
+      const { subject, html, text } = resetPasswordTemplate({
+        locale: localeFromUrl(url),
+        userName: user.name,
+        resetUrl: url,
+      });
+      queueEmail(user.email, subject, html, text, 'reset-password');
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: smtpEnabled,
+    autoSignInAfterVerification: false,
+    sendVerificationEmail: async ({ user, url }) => {
+      const { subject, html, text } = verifyEmailTemplate({
+        locale: localeFromUrl(url),
+        userName: user.name,
+        verificationUrl: url,
+      });
+      queueEmail(user.email, subject, html, text, 'verify-email');
+    },
+  },
+  user: {
+    deleteUser: {
+      enabled: true,
+      sendDeleteAccountVerification: async ({ user, url }) => {
+        const { subject, html, text } = deleteAccountTemplate({
+          locale: localeFromUrl(url),
+          userName: user.name,
+          deleteUrl: url,
+        });
+        queueEmail(user.email, subject, html, text, 'delete-account');
+      },
+    },
   },
   session: {
     cookieCache: {

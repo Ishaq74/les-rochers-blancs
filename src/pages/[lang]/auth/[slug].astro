@@ -5,7 +5,9 @@ import Footer from '@/components/layout/Footer.astro';
 import {
   AccountSidebar,
   AuthShell,
+  ForgotPasswordForm,
   ProfileForm,
+  ResetPasswordForm,
   SignInForm,
   SignUpForm,
 } from '@/components/auth';
@@ -22,20 +24,29 @@ if (!pageId) return Astro.redirect(authPath(lang, 'signIn'));
 
 const user = Astro.locals.user;
 const isProtected = pageId === 'account' || pageId === 'profile';
+const isRecovery = pageId === 'forgotPassword' || pageId === 'resetPassword';
 if (isProtected && !user) return Astro.redirect(authPath(lang, 'signIn'));
-if (!isProtected && user) return Astro.redirect(authPath(lang, 'account'));
+if (!isProtected && !isRecovery && user) return Astro.redirect(authPath(lang, 'account'));
 
 const title =
   pageId === 'signIn'
     ? t('auth.signInTitle', lang)
     : pageId === 'signUp'
       ? t('auth.signUpTitle', lang)
-      : pageId === 'profile'
-        ? t('auth.profileLink', lang)
-        : t('account.title', lang);
+      : pageId === 'forgotPassword'
+        ? t('auth.forgotTitle', lang)
+        : pageId === 'resetPassword'
+          ? t('auth.resetTitle', lang)
+          : pageId === 'profile'
+            ? t('auth.profileLink', lang)
+            : t('account.title', lang);
 const description = pageId === 'signIn' || pageId === 'signUp'
   ? t(`auth.${pageId}Subtitle`, lang)
-  : t('account.subtitle', lang);
+  : pageId === 'forgotPassword'
+    ? t('auth.forgotSubtitle', lang)
+    : pageId === 'resetPassword'
+      ? t('auth.resetSubtitle', lang)
+      : t('account.subtitle', lang);
 
 const data = pageId === 'account' && user
   ? await accountLoaders.overview({
@@ -64,6 +75,26 @@ const data = pageId === 'account' && user
         <div class="mx-auto max-w-md px-4 py-14 md:px-6">
           <AuthShell lang={lang} title={t('auth.signUpTitle', lang)} subtitle={t('auth.signUpSubtitle', lang)}>
             <SignUpForm lang={lang} />
+          </AuthShell>
+        </div>
+      )
+    }
+
+    {
+      pageId === 'forgotPassword' && (
+        <div class="mx-auto max-w-md px-4 py-14 md:px-6">
+          <AuthShell lang={lang} title={t('auth.forgotTitle', lang)} subtitle={t('auth.forgotSubtitle', lang)}>
+            <ForgotPasswordForm lang={lang} />
+          </AuthShell>
+        </div>
+      )
+    }
+
+    {
+      pageId === 'resetPassword' && (
+        <div class="mx-auto max-w-md px-4 py-14 md:px-6">
+          <AuthShell lang={lang} title={t('auth.resetTitle', lang)} subtitle={t('auth.resetSubtitle', lang)}>
+            <ResetPasswordForm lang={lang} />
           </AuthShell>
         </div>
       )

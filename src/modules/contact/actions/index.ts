@@ -4,6 +4,8 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { emailField, localeField } from '@/core/action-contract';
 import { intake } from '@/core/intake-policy';
+import { sendEmail } from '@/smtp';
+import { contactFormTemplate } from '@/smtp/templates/contact-form';
 
 export const contactActions = {
   sendContact: defineAction({
@@ -23,6 +25,20 @@ export const contactActions = {
         message: input.message,
         locale: input.locale,
       }).returning({ id: schema.contactMessages.id });
+
+      const recipient = process.env.CONTACT_EMAIL;
+      if (recipient) {
+        const { subject, html, text } = contactFormTemplate({
+          locale: input.locale as 'fr' | 'en' | 'ar' | 'zh',
+          name: input.name,
+          email: input.email,
+          message: input.message,
+        });
+        void sendEmail({ to: recipient, subject, html, text }).catch((error: unknown) => {
+          console.error('[SMTP] Contact form email failed:', error);
+        });
+      }
+
       return { id: msg.id };
     },
   }),

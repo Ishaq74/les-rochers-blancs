@@ -1469,7 +1469,21 @@
     "errorGeneric": "Une erreur est survenue. Réessayez.",
     "errorCredentials": "E-mail ou mot de passe incorrect.",
     "errorEmailTaken": "Cette adresse e-mail est déjà utilisée.",
-    "errorPassword": "Le mot de passe doit contenir au moins 12 caractères."
+    "errorPassword": "Le mot de passe doit contenir au moins 12 caractères.",
+    "forgotTitle": "Mot de passe oublié",
+    "forgotSubtitle": "Nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+    "forgotSubmit": "Envoyer le lien",
+    "forgotSending": "Envoi…",
+    "forgotSent": "Si un compte existe avec cette adresse, un lien a été envoyé.",
+    "backToSignIn": "Retour à la connexion",
+    "resetTitle": "Réinitialiser le mot de passe",
+    "resetSubtitle": "Choisissez un nouveau mot de passe d’au moins 12 caractères.",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "resetSubmit": "Réinitialiser",
+    "resetting": "Réinitialisation…",
+    "errorMismatch": "Les mots de passe ne correspondent pas.",
+    "errorExpiredToken": "Ce lien est invalide ou a expiré."
   },
   "account": {
     "title": "Mon compte",

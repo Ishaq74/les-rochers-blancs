@@ -1469,7 +1469,21 @@
     "errorGeneric": "Something went wrong. Please try again.",
     "errorCredentials": "Incorrect email or password.",
     "errorEmailTaken": "This email address is already in use.",
-    "errorPassword": "The password must be at least 12 characters long."
+    "errorPassword": "The password must be at least 12 characters long.",
+    "forgotTitle": "Forgot password",
+    "forgotSubtitle": "We will send you a link to reset your password.",
+    "forgotSubmit": "Send link",
+    "forgotSending": "Sending…",
+    "forgotSent": "If an account exists with this address, a link has been sent.",
+    "backToSignIn": "Back to sign in",
+    "resetTitle": "Reset password",
+    "resetSubtitle": "Choose a new password of at least 12 characters.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "resetSubmit": "Reset password",
+    "resetting": "Resetting…",
+    "errorMismatch": "Passwords do not match.",
+    "errorExpiredToken": "This link is invalid or has expired."
   },
   "account": {
     "title": "My account",

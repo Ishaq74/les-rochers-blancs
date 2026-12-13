@@ -57,6 +57,12 @@ const { lang } = Astro.props;
     {t('auth.signIn', lang)}
   </Button>
 
+  <p class="text-center text-sm">
+    <a href={authPath(lang, 'forgotPassword')} class="text-muted-foreground hover:text-primary hover:underline">
+      {t('auth.forgotTitle', lang)}
+    </a>
+  </p>
+
   <p class="text-center text-sm text-muted-foreground">
     {t('auth.noAccount', lang)}{' '}
     <a href={authPath(lang, 'signUp')} class="font-medium text-primary hover:underline">

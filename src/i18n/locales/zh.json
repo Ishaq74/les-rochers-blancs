@@ -1469,7 +1469,21 @@
     "errorGeneric": "出错了，请重试。",
     "errorCredentials": "邮箱或密码不正确。",
     "errorEmailTaken": "该邮箱已被使用。",
-    "errorPassword": "密码至少需要 12 个字符。"
+    "errorPassword": "密码至少需要 12 个字符。",
+    "forgotTitle": "忘记密码",
+    "forgotSubtitle": "我们会发送一封邮件帮助您重置密码。",
+    "forgotSubmit": "发送链接",
+    "forgotSending": "发送中…",
+    "forgotSent": "如果该邮箱对应一个账户，链接已发送。",
+    "backToSignIn": "返回登录",
+    "resetTitle": "重置密码",
+    "resetSubtitle": "请选择至少 12 个字符的新密码。",
+    "newPassword": "新密码",
+    "confirmPassword": "确认密码",
+    "resetSubmit": "重置密码",
+    "resetting": "重置中…",
+    "errorMismatch": "两次输入的密码不一致。",
+    "errorExpiredToken": "该链接无效或已过期。"
   },
   "account": {
     "title": "我的账户",
