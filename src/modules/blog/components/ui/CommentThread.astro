@@ -1,5 +1,7 @@
 ---
+import { Button } from '@/components/starwind/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/starwind/card';
+import { TextareaVariants } from '@/components/starwind/textarea';
 import { t, type Locale } from '@/core/i18n';
 
 interface Props {
@@ -8,6 +10,7 @@ interface Props {
     authorName: string;
     content: string;
     createdAt: Date | string;
+    canEdit?: boolean;
   }>;
   lang: Locale;
 }
@@ -15,21 +18,109 @@ interface Props {
 const { comments, lang } = Astro.props;
 ---
 
-<section class="mt-12" aria-label={t('comments.title', lang)}>
+<section
+  class="mt-12"
+  aria-label={t('comments.title', lang)}
+  data-comment-thread
+  data-edited-pending={t('comments.form.editedPending', lang)}
+  data-edit-error={t('contact.form.error', lang)}
+>
   <h2 class="font-heading text-2xl font-semibold">{t('comments.title', lang)}</h2>
   {comments.length === 0 ? (
     <p class="mt-4 text-muted-foreground">{t('comments.form.noComments', lang)}</p>
   ) : (
     <div class="mt-4 space-y-4">
       {comments.map((comment) => (
-        <Card>
-          <CardHeader>
-            <CardTitle class="text-base">{comment.authorName}</CardTitle>
-            <p class="text-xs text-muted-foreground">{new Date(comment.createdAt).toLocaleDateString(lang)}</p>
-          </CardHeader>
-          <CardContent><p class="whitespace-pre-wrap">{comment.content}</p></CardContent>
-        </Card>
+        <div data-comment-card>
+          <Card>
+            <CardHeader>
+              <CardTitle class="text-base">{comment.authorName}</CardTitle>
+              <p class="text-xs text-muted-foreground">{new Date(comment.createdAt).toLocaleDateString(lang)}</p>
+            </CardHeader>
+            <CardContent>
+              <p class="whitespace-pre-wrap" data-comment-content>{comment.content}</p>
+              {
+                comment.canEdit && (
+                  <div class="mt-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-comment-edit-open={comment.id}
+                    >
+                      {t('common.edit', lang)}
+                    </Button>
+                    <form data-comment-edit-form data-comment-id={comment.id} class="mt-2 hidden space-y-2">
+                      <textarea
+                        name="content"
+                        rows="3"
+                        minlength="10"
+                        maxlength="2000"
+                        required
+                        class={TextareaVariants.textarea({ size: 'sm' })}
+                      >{comment.content}</textarea>
+                      <div class="flex gap-2">
+                        <Button type="submit" size="sm">{t('common.save', lang)}</Button>
+                        <Button type="button" variant="ghost" size="sm" data-comment-edit-cancel>
+                          {t('common.cancel', lang)}
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+                )
+              }
+              <p data-comment-edit-feedback class="mt-2 hidden text-sm text-emerald-800" role="status"></p>
+            </CardContent>
+          </Card>
+        </div>
       ))}
     </div>
   )}
 </section>
+
+<script>
+  import { actions } from 'astro:actions';
+
+  const thread = document.querySelector<HTMLElement>('[data-comment-thread]');
+  const editedPending = thread?.dataset.editedPending ?? '';
+  const editError = thread?.dataset.editError ?? '';
+
+  document.querySelectorAll<HTMLFormElement>('[data-comment-edit-form]').forEach((form) => {
+    const id = form.dataset.commentId;
+    if (!id) return;
+    const open = document.querySelector<HTMLButtonElement>(`[data-comment-edit-open="${id}"]`);
+    const cancel = form.querySelector<HTMLButtonElement>('[data-comment-edit-cancel]');
+    const card = form.closest<HTMLElement>('[data-comment-card]');
+    const feedback = card?.querySelector<HTMLElement>('[data-comment-edit-feedback]');
+    const content = card?.querySelector<HTMLElement>('[data-comment-content]');
+
+    open?.addEventListener('click', () => {
+      form.classList.remove('hidden');
+      open.classList.add('hidden');
+    });
+    cancel?.addEventListener('click', () => {
+      form.classList.add('hidden');
+      open?.classList.remove('hidden');
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const textarea = form.querySelector('textarea');
+      const { error } = await actions.editComment({ id, content: textarea?.value ?? '' });
+      if (error) {
+        if (feedback) {
+          feedback.textContent = editError;
+          feedback.classList.remove('hidden');
+        }
+        return;
+      }
+      // L'édition repasse en modération : le texte n'est plus public.
+      form.classList.add('hidden');
+      content?.classList.add('hidden');
+      if (feedback) {
+        feedback.textContent = editedPending;
+        feedback.classList.remove('hidden');
+      }
+    });
+  });
+</script>

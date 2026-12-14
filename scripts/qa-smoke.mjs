@@ -42,6 +42,24 @@ const checks = [
     expect: (body) => body.includes('rel="canonical"') && body.includes('BlogPosting'),
   },
   {
+    name: 'comment form is hidden from an anonymous visitor',
+    url: post,
+    expect: (body) =>
+      body.includes('Connectez-vous pour laisser un commentaire.') &&
+      !body.includes('id="comment-form"'),
+  },
+  {
+    name: 'anonymous comment submission is rejected',
+    url: '/_actions/submitComment',
+    method: 'POST',
+    form: {
+      postId: '11111111-1111-4111-8111-111111111111',
+      content: 'Commentaire sans session',
+      _honey: '',
+    },
+    expectStatus: 401,
+  },
+  {
     name: 'action registry reachable',
     url: '/_actions/listRooms',
     method: 'POST',
@@ -95,10 +113,11 @@ for (const check of checks) {
       // Une protection se vérifie sur la réponse du middleware, avant suivi.
       redirect: check.expectRedirect === undefined ? 'follow' : 'manual',
       headers: {
+        Origin: new URL(base).origin,
         ...(check.cookie ? { Cookie: check.cookie } : {}),
         ...(check.body ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: check.body,
+      body: check.form ? new URLSearchParams(check.form) : check.body,
     });
     const body = await response.text();
     let ok;
@@ -251,6 +270,87 @@ try {
   if (!deniedOk) failed++;
 } catch (error) {
   console.log(`FAIL  authenticated account checks: ${error.message}`);
+  failed++;
+}
+
+// Commentaires : l'Account soumet et édite le sien ; un autre Account ne peut
+// pas l'éditer, et le visiteur anonyme ne voit plus le texte modifié.
+try {
+  const commenterEmail = `comment-smoke-${Date.now()}@example.test`;
+  const signUp = await fetch(`${base}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({
+      name: 'Commentaire Smoke', email: commenterEmail, password: 'smoke-password-123',
+    }),
+    redirect: 'manual',
+  });
+  const cookies = (signUp.headers.getSetCookie?.() ?? [])
+    .map((entry) => entry.split(';')[0])
+    .join('; ');
+  if (!signUp.ok || !cookies) throw new Error(`sign-up failed (${signUp.status})`);
+
+  const signedInPage = await fetch(`${base}${post}`, { headers: { Cookie: cookies }, redirect: 'manual' });
+  const pageBody = await signedInPage.text();
+  const postId = pageBody.match(/name="postId" value="([0-9a-f-]+)"/)?.[1];
+  const formOk = signedInPage.ok && Boolean(postId) && pageBody.includes('id="comment-form"');
+  console.log(`${formOk ? 'PASS' : 'FAIL'}  comment form is browser-visible to an Account`);
+  if (!formOk) throw new Error('signed-in comment form is missing');
+  if (!postId) throw new Error('post id is missing from the comment form');
+
+  const original = `Commentaire navigateur ${Date.now()} suffisamment long`;
+  const submitted = await fetch(`${base}/_actions/submitComment`, {
+    method: 'POST',
+    headers: { Cookie: cookies, Origin: new URL(base).origin },
+    body: new URLSearchParams({ postId, content: original, _honey: '' }),
+    redirect: 'manual',
+  });
+  const submittedBody = await submitted.text();
+  const commentId = submittedBody.match(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/)?.[0];
+  const submitOk = submitted.ok && Boolean(commentId) && submittedBody.includes('pending');
+  console.log(`${submitOk ? 'PASS' : 'FAIL'}  an Account submits a pending comment`);
+  if (!submitOk || !commentId) throw new Error('comment submission failed');
+
+  const editedContent = `Version éditee ${Date.now()} suffisamment longue`;
+  const edited = await fetch(`${base}/_actions/editComment`, {
+    method: 'POST',
+    headers: { Cookie: cookies, 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({ id: commentId, content: editedContent }),
+    redirect: 'manual',
+  });
+  const editedBody = await edited.text();
+  const editOk = edited.ok && editedBody.includes('pending');
+  console.log(`${editOk ? 'PASS' : 'FAIL'}  an Account edits its own comment back to pending`);
+  if (!editOk) failed++;
+
+  const otherSignUp = await fetch(`${base}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({
+      name: 'Autre Smoke', email: `other-comment-${Date.now()}@example.test`, password: 'smoke-password-123',
+    }),
+    redirect: 'manual',
+  });
+  const otherCookies = (otherSignUp.headers.getSetCookie?.() ?? [])
+    .map((entry) => entry.split(';')[0])
+    .join('; ');
+  const forbidden = await fetch(`${base}/_actions/editComment`, {
+    method: 'POST',
+    headers: { Cookie: otherCookies, 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({ id: commentId, content: 'Modification par un autre compte' }),
+    redirect: 'manual',
+  });
+  const forbiddenOk = forbidden.status === 403;
+  console.log(`${forbiddenOk ? 'PASS' : 'FAIL'}  another Account cannot edit the comment`);
+  if (!forbiddenOk) failed++;
+
+  const anonymousPage = await fetch(`${base}${post}`, { redirect: 'manual' });
+  const anonymousBody = await anonymousPage.text();
+  const hiddenOk = !anonymousBody.includes(original) && !anonymousBody.includes(editedContent);
+  console.log(`${hiddenOk ? 'PASS' : 'FAIL'}  an edited comment is hidden from public visitors`);
+  if (!hiddenOk) failed++;
+} catch (error) {
+  console.log(`FAIL  authenticated comment flow: ${error.message}`);
   failed++;
 }
 

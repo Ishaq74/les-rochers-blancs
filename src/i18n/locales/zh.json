@@ -824,6 +824,7 @@
     "filterAll": "全部",
     "table": {
       "author": "作者",
+      "account": "账户",
       "comment": "评论",
       "article": "文章",
       "date": "日期",
@@ -849,6 +850,8 @@
       "content": "Votre commentaire",
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
+      "editedPending": "您的评论已修改，正在重新审核。",
+      "signIn": "登录后即可发表评论。",
       "noComments": "Aucun commentaire pour le moment."
     }
   },

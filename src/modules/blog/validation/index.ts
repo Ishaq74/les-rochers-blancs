@@ -29,10 +29,13 @@ export const categoryTranslationInput = z.object({
 
 export const submitCommentInput = z.object({
   postId: uuidField,
-  authorName: z.string().min(2).max(100),
-  authorEmail: z.string().trim().email().max(300),
   content: z.string().min(10).max(2000),
   _honey: z.string().max(0).nullish().transform((value) => value ?? ''),
+});
+
+export const editCommentInput = z.object({
+  id: uuidField,
+  content: z.string().min(10).max(2000),
 });
 
 export const toggleBlogReactionInput = z.object({
