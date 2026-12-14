@@ -257,6 +257,8 @@ export const blogPostTranslations = pgTable('blog_post_translations', {
 export const comments = pgTable('comments', {
   id: uuid('id').defaultRandom().primaryKey(),
   postId: uuid('post_id').notNull().references(() => blogPosts.id, { onDelete: 'cascade' }),
+  /** Auteur authentifié : un Account, jamais un Guest (ADR 0009). */
+  authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
   authorName: text('author_name').notNull(),
   authorEmail: text('author_email').notNull(),
   content: text('content').notNull(),

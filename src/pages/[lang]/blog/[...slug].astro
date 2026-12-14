@@ -56,7 +56,7 @@ if (category) {
   if (!post) return Astro.redirect(`/${lang}/blog`);
 
   const signedInUser = Astro.locals.user as { id?: string } | undefined;
-  comments = await blogLoaders.listApprovedComments(slug);
+  comments = await blogLoaders.listApprovedComments(slug, signedInUser?.id);
   reviews = await reviewsLoaders.listApprovedReviews('post', slug);
   reviewStats = await reviewsLoaders.getReviewStats('post', slug);
   [activeReaction, reactionCounts] = await Promise.all([
@@ -157,7 +157,7 @@ const origin = getDeploymentConfig().publicOrigin;
 
             <TabsContent value="comments">
               <CommentThread comments={comments} lang={lang} />
-              <CommentForm postId={post!.id} lang={lang} />
+              <CommentForm postId={post!.id} lang={lang} signedIn={signedIn} />
             </TabsContent>
 
             <TabsContent value="reviews">

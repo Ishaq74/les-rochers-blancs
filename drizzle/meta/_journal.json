@@ -43,6 +43,13 @@
       "when": 1797278282994,
       "tag": "0005_invoice_archive_and_account_access",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797279739465,
+      "tag": "0006_comment_author_account_link",
+      "breakpoints": true
     }
   ]
 }

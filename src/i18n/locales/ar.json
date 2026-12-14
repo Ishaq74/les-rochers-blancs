@@ -824,6 +824,7 @@
     "filterAll": "الكل",
     "table": {
       "author": "الكاتب",
+      "account": "الحساب",
       "comment": "التعليق",
       "article": "المقال",
       "date": "التاريخ",
@@ -849,6 +850,8 @@
       "content": "Votre commentaire",
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
+      "editedPending": "تم تعديل تعليقك وهو قيد المراجعة من جديد.",
+      "signIn": "سجّل الدخول لترك تعليق.",
       "noComments": "Aucun commentaire pour le moment."
     }
   },

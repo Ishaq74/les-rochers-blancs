@@ -251,10 +251,11 @@ export function createBlogLoaders(database: Database = defaultDb) {
       });
     },
 
-    async listApprovedComments(postSlug: string) {
-      return database
+    async listApprovedComments(postSlug: string, viewerId?: string) {
+      const rows = await database
         .select({
           id: comments.id,
+          authorId: comments.authorId,
           authorName: comments.authorName,
           content: comments.content,
           createdAt: comments.createdAt,
@@ -266,6 +267,12 @@ export function createBlogLoaders(database: Database = defaultDb) {
           eq(comments.moderationState, 'approved'),
         ))
         .orderBy(asc(comments.createdAt));
+      // Le seam public porte la capacité d'édition : un visiteur anonyme ne
+      // voit jamais de contrôle d'édition, même si l'auteur est authentifié.
+      return rows.map(({ authorId, ...comment }) => ({
+        ...comment,
+        canEdit: Boolean(viewerId && authorId === viewerId),
+      }));
     },
 
     async listAdminCategories() {
@@ -395,6 +402,7 @@ export function createBlogLoaders(database: Database = defaultDb) {
         .select({
           id: comments.id,
           postId: comments.postId,
+          authorId: comments.authorId,
           authorName: comments.authorName,
           authorEmail: comments.authorEmail,
           content: comments.content,

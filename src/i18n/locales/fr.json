@@ -822,6 +822,8 @@
       "content": "Votre commentaire",
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
+      "editedPending": "Votre commentaire a été modifié et est de nouveau en attente de modération.",
+      "signIn": "Connectez-vous pour laisser un commentaire.",
       "noComments": "Aucun commentaire pour le moment."
     },
     "pendingTitle": "En attente de modération",
@@ -833,6 +835,7 @@
     "filterAll": "Tous",
     "table": {
       "author": "Auteur",
+      "account": "Compte",
       "comment": "Commentaire",
       "article": "Article",
       "date": "Date",

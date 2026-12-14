@@ -822,6 +822,8 @@
       "content": "Your comment",
       "submit": "Submit comment",
       "pending": "Your comment is awaiting moderation.",
+      "editedPending": "Your comment was edited and is awaiting moderation again.",
+      "signIn": "Sign in to leave a comment.",
       "noComments": "No comments yet."
     },
     "pendingTitle": "Pending moderation",
@@ -833,6 +835,7 @@
     "filterAll": "All",
     "table": {
       "author": "Author",
+      "account": "Account",
       "comment": "Comment",
       "article": "Post",
       "date": "Date",
