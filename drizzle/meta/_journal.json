@@ -8,6 +8,13 @@
       "when": 1797266191562,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797270687567,
+      "tag": "0001_invoicing_immutable_snapshot",
+      "breakpoints": true
     }
   ]
 }

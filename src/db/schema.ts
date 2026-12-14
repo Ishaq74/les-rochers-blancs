@@ -8,6 +8,7 @@ import {
   integer,
   numeric,
   date,
+  jsonb,
   uniqueIndex,
   index,
   foreignKey,
@@ -322,6 +323,7 @@ export const invoiceItems = pgTable('invoice_items', {
   description: text('description').notNull(),
   quantity: numeric('quantity').notNull().default('1'),
   unitPrice: numeric('unit_price').notNull(),
+  taxRate: numeric('tax_rate').notNull().default('20'),
   total: numeric('total').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
@@ -355,9 +357,43 @@ export const quoteItems = pgTable('quote_items', {
   description: text('description').notNull(),
   quantity: numeric('quantity').notNull().default('1'),
   unitPrice: numeric('unit_price').notNull(),
+  taxRate: numeric('tax_rate').notNull().default('20'),
   total: numeric('total').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
+
+// =====================================================
+// INVOICING — SEQUENTIAL NUMBERING AND IMMUTABLE SNAPSHOT
+// =====================================================
+
+/** One row per (series, year). The counter only ever moves forward. */
+export const invoiceSequences = pgTable('invoice_sequences', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  series: text('series').notNull().default('F'),
+  year: integer('year').notNull(),
+  lastNumber: integer('last_number').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_invoice_sequences_series_year').on(table.series, table.year),
+]);
+
+/**
+ * The frozen document. It is written once at emission and never updated:
+ * later changes to a Customer or to draft lines cannot rewrite history.
+ */
+export const invoiceSnapshots = pgTable('invoice_snapshots', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  schemaVersion: integer('schema_version').notNull().default(1),
+  series: text('series').notNull(),
+  year: integer('year').notNull(),
+  sequence: integer('sequence').notNull(),
+  number: text('number').notNull(),
+  issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  data: jsonb('data').notNull(),
+}, (table) => [
+  uniqueIndex('uq_invoice_snapshots_invoice').on(table.invoiceId),
+]);
 
 // =====================================================
 // MEDIA

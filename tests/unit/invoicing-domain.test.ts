@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildInvoiceSnapshot,
+  buildTaxBreakdown,
+  formatInvoiceNumber,
+  isInvoiceIssued,
+  isQuoteLocked,
+} from '@/modules/invoicing/domain';
+
+describe('invoicing domain', () => {
+  it('formats a continuous per-year invoice number', () => {
+    expect(formatInvoiceNumber('F', 2026, 1)).toBe('F-2026-001');
+    expect(formatInvoiceNumber('F', 2026, 42)).toBe('F-2026-042');
+    expect(formatInvoiceNumber('F', 2026, 1234)).toBe('F-2026-1234');
+  });
+
+  it('treats every non-draft invoice as issued', () => {
+    expect(isInvoiceIssued('draft')).toBe(false);
+    expect(isInvoiceIssued('sent')).toBe(true);
+    expect(isInvoiceIssued('paid')).toBe(true);
+    expect(isInvoiceIssued('overdue')).toBe(true);
+    expect(isInvoiceIssued('cancelled')).toBe(true);
+  });
+
+  it('locks a quote once it has been converted', () => {
+    expect(isQuoteLocked({ status: 'draft', convertedInvoiceId: null })).toBe(false);
+    expect(isQuoteLocked({ status: 'sent', convertedInvoiceId: null })).toBe(false);
+    expect(isQuoteLocked({ status: 'converted', convertedInvoiceId: 'invoice-1' })).toBe(true);
+  });
+
+  it('splits VAT by rate with an independent known-good total', () => {
+    const breakdown = buildTaxBreakdown([
+      { description: 'Room', quantity: '1', unitPrice: '100', total: '100', taxRate: '20' },
+      { description: 'Coffee', quantity: '2', unitPrice: '25', total: '50', taxRate: '10' },
+    ]);
+
+    expect(breakdown).toEqual([
+      { taxRate: '10', taxableAmount: '50.00', taxAmount: '5.00' },
+      { taxRate: '20', taxableAmount: '100.00', taxAmount: '20.00' },
+    ]);
+    expect(breakdown.reduce((sum, entry) => sum + Number(entry.taxAmount), 0)).toBe(25);
+  });
+
+  it('freezes customer identity, line VAT rates and totals at emission', () => {
+    const customer = {
+      id: 'customer-1',
+      firstName: 'Camille',
+      lastName: 'Martin',
+      company: 'Les Rochers',
+      email: 'camille@example.test',
+      phone: '0600000000',
+      address: '12 rue du Phare',
+      city: 'Biarritz',
+      postalCode: '64200',
+      country: 'France',
+    };
+    const lines = [
+      { description: 'Nuitee', quantity: '2', unitPrice: '100', total: '200', taxRate: '10', sortOrder: 0 },
+      { description: 'Petit-dejeuner', quantity: '2', unitPrice: '15', total: '30', taxRate: '10', sortOrder: 1 },
+    ];
+
+    const snapshot = buildInvoiceSnapshot({
+      number: 'F-2026-001',
+      series: 'F',
+      year: 2026,
+      sequence: 1,
+      issueDate: '2026-01-05',
+      dueDate: '2026-02-04',
+      issuedAt: '2026-01-05T10:00:00.000Z',
+      customer,
+      lines,
+      subtotal: '230',
+      taxAmount: '23.00',
+      total: '253.00',
+      notes: 'Sejour',
+      sourceQuoteId: null,
+    });
+
+    expect(snapshot).toEqual({
+      number: 'F-2026-001',
+      series: 'F',
+      year: 2026,
+      sequence: 1,
+      issueDate: '2026-01-05',
+      dueDate: '2026-02-04',
+      issuedAt: '2026-01-05T10:00:00.000Z',
+      customer: { ...customer },
+      lines: [
+        { description: 'Nuitee', quantity: '2', unitPrice: '100', taxRate: '10', total: '200', sortOrder: 0 },
+        { description: 'Petit-dejeuner', quantity: '2', unitPrice: '15', taxRate: '10', total: '30', sortOrder: 1 },
+      ],
+      taxBreakdown: [{ taxRate: '10', taxableAmount: '230.00', taxAmount: '23.00' }],
+      subtotal: '230.00',
+      taxAmount: '23.00',
+      total: '253.00',
+      notes: 'Sejour',
+      sourceQuoteId: null,
+    });
+
+    customer.firstName = 'Modifie';
+    lines[0].description = 'Modifie';
+    lines[0].taxRate = '20';
+
+    expect(snapshot.customer?.firstName).toBe('Camille');
+    expect(snapshot.lines[0].description).toBe('Nuitee');
+    expect(snapshot.lines[0].taxRate).toBe('10');
+  });
+});
