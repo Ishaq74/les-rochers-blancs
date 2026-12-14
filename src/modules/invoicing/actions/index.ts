@@ -2,6 +2,11 @@ import { defineAction, ActionError } from 'astro:actions';
 import { z } from 'astro/zod';
 import { and, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import {
+  appendInvoiceEvent,
+  issuedInvoiceContext,
+  requireInvoice,
+} from './invoice-context';
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
 import { adminGuard, dateField, localeField, uuidField } from '@/core/action-contract';
@@ -9,14 +14,12 @@ import { freshness } from '@/core/freshness';
 import type { EmailPayload } from '@/smtp';
 import {
   buildCreditNoteSnapshot,
-  buildInvoiceEvent,
   buildInvoiceSnapshot,
   formatInvoiceNumber,
   isInvoiceIssued,
   isQuoteLocked,
   originalInvoiceReference,
   type CustomerIdentity,
-  type InvoiceEventInput,
   type InvoiceSnapshotData,
 } from '../domain';
 import {
@@ -145,18 +148,6 @@ async function syncLines(
   await tx.insert(table).values(items.map((item) => ({ ...item, [ownerKey]: ownerId })));
 }
 
-/** The only journal write: an INSERT, inside the same transaction as its cause. */
-async function appendInvoiceEvent(tx: Tx, input: InvoiceEventInput) {
-  const event = buildInvoiceEvent(input);
-  await tx.insert(schema.invoiceEvents).values({
-    invoiceId: event.invoiceId,
-    eventType: event.eventType,
-    occurredAt: new Date(event.occurredAt),
-    documentNumber: event.documentNumber,
-    detail: event.detail,
-  });
-}
-
 /**
  * Creates a correction document. The original invoice is read but never
  * written: "cancelled" is derived from the existence of a cancellation note,
@@ -170,18 +161,14 @@ async function createCorrection(
   adminGuard(ctx);
   const kind = input.kind ?? 'credit';
   return database.transaction(async (tx: Tx) => {
-    const [invoice] = await tx.select().from(schema.invoices)
-      .where(eq(schema.invoices.id, input.invoiceId));
-    if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
-    if (!isInvoiceIssued(invoice.status)) {
-      throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be corrected' });
-    }
+    const { invoice, snapshotRow } = await issuedInvoiceContext(tx, input.invoiceId);
 
     // The frozen snapshot is authoritative for the original number and date.
-    const [snapshotRow] = await tx.select().from(schema.invoiceSnapshots)
-      .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
-    const originalDocument = (snapshotRow?.data as InvoiceSnapshotData | undefined) ?? null;
-    const reference = originalInvoiceReference(invoice, originalDocument);
+    const originalDocument = (snapshotRow.data as InvoiceSnapshotData | undefined) ?? null;
+    const reference = originalInvoiceReference(
+      invoice as { id: string; invoiceNumber: string; issueDate: string },
+      originalDocument,
+    );
 
     if (kind === 'cancellation') {
       const [existing] = await tx.select().from(schema.creditNotes)
@@ -252,36 +239,35 @@ export function createInvoicingActions(
   const issuer = options.issuer ?? issuerFromEnvironment();
 
   /**
-   * The `recordInvoiceSent` journal writer. Shared with the email delivery so
-   * a send is journalised through exactly the action from ticket 03, without
-   * reaching into Astro's action object at runtime.
+   * The send journal writer, shared with email delivery. Success and failure
+   * are both journaled (ticket 67): only the event type differs.
    */
-  async function recordSent(
+  async function journalSend(
     input: { invoiceId: string; detail?: string },
     ctx: { locals: App.Locals },
+    eventType: 'sent' | 'send_failed',
   ) {
     adminGuard(ctx);
     return database.transaction(async (tx: Tx) => {
-      const [invoice] = await tx.select().from(schema.invoices)
-        .where(eq(schema.invoices.id, input.invoiceId));
-      if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
-      if (!isInvoiceIssued(invoice.status)) {
-        throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be sent' });
-      }
-      const [snapshotRow] = await tx.select().from(schema.invoiceSnapshots)
-        .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
-      const documentNumber = (snapshotRow?.data as InvoiceSnapshotData | undefined)?.number
-        ?? invoice.invoiceNumber;
+      const { invoice, documentNumber } = await issuedInvoiceContext(tx, input.invoiceId);
       const occurredAt = new Date().toISOString();
       await appendInvoiceEvent(tx, {
         invoiceId: invoice.id,
-        eventType: 'sent',
+        eventType,
         occurredAt,
         documentNumber,
         detail: input.detail ?? null,
       });
-      return { invoiceId: invoice.id, eventType: 'sent', occurredAt, documentNumber };
+      return { invoiceId: invoice.id, eventType, occurredAt, documentNumber };
     });
+  }
+
+  function recordSent(input: { invoiceId: string; detail?: string }, ctx: { locals: App.Locals }) {
+    return journalSend(input, ctx, 'sent');
+  }
+
+  function recordSendFailed(input: { invoiceId: string; detail?: string }, ctx: { locals: App.Locals }) {
+    return journalSend(input, ctx, 'send_failed');
   }
 
   return {
@@ -336,11 +322,7 @@ export function createInvoicingActions(
       handler: async (input, ctx) => {
         adminGuard(ctx);
         return database.transaction(async (tx: Tx) => {
-          const [invoice] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, input.id));
-          if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
-          if (isInvoiceIssued(invoice.status)) {
-            throw new ActionError({ code: 'CONFLICT', message: 'An issued invoice cannot be issued again' });
-          }
+          const invoice = await requireInvoice(tx, input.id, 'draft');
           const issueDate = String(invoice.issueDate).slice(0, 10);
           const year = Number(issueDate.slice(0, 4));
           const sequence = await allocateSequence(tx, year);
@@ -375,21 +357,11 @@ export function createInvoicingActions(
       input: z.object({ invoiceId: uuidField }),
       handler: async (input, ctx) => {
         adminGuard(ctx);
-        const [invoice] = await database.select().from(schema.invoices)
-          .where(eq(schema.invoices.id, input.invoiceId));
-        if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
-        if (!isInvoiceIssued(invoice.status)) {
-          throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be emitted' });
-        }
+        const { invoice, snapshotRow } = await issuedInvoiceContext(database, input.invoiceId);
         const [existing] = await database.select().from(schema.invoiceDocuments)
           .where(eq(schema.invoiceDocuments.invoiceId, invoice.id));
         if (existing) {
           throw new ActionError({ code: 'CONFLICT', message: 'Invoice document was already emitted' });
-        }
-        const [snapshotRow] = await database.select().from(schema.invoiceSnapshots)
-          .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
-        if (!snapshotRow) {
-          throw new ActionError({ code: 'CONFLICT', message: 'Invoice has no frozen snapshot' });
         }
 
         let document: GeneratedInvoiceDocument;
@@ -448,12 +420,8 @@ export function createInvoicingActions(
       handler: async (input, ctx) => {
         adminGuard(ctx);
         return database.transaction(async (tx: Tx) => {
-          const [invoice] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, input.id));
-          if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
-          if (isInvoiceIssued(invoice.status)) {
-            throw new ActionError({ code: 'CONFLICT', message: 'An issued invoice cannot be deleted' });
-          }
-          await tx.delete(schema.invoices).where(eq(schema.invoices.id, input.id));
+          const invoice = await requireInvoice(tx, input.id, 'draft');
+          await tx.delete(schema.invoices).where(eq(schema.invoices.id, invoice.id));
           freshness.declareChange('site');
           return { success: true };
         });
@@ -482,6 +450,28 @@ export function createInvoicingActions(
     }),
 
     /**
+     * Authorised archive seam (ADR 0010): after the ten-year retention rule,
+     * move expired invoices into the restricted intermediate archive. Nothing
+     * is deleted, and the date can be supplied by an operator for an audit.
+     */
+    archiveExpiredInvoices: defineAction({
+      input: z.object({ now: dateField.optional() }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        const now = input.now ? new Date(`${input.now}T00:00:00Z`) : new Date();
+        const archiveLoaders = createInvoicingLoaders(database);
+        const expired = await archiveLoaders.listInvoicesPastRetention(now);
+        const archived: string[] = [];
+        for (const row of expired) {
+          const result = await archiveLoaders.archiveInvoice(row.invoiceId, now);
+          if (result) archived.push(row.invoiceId);
+        }
+        freshness.declareChange('site');
+        return { archived, count: archived.length };
+      },
+    }),
+
+    /**
      * The seam for the email domain (ticket 05): sending produces a journal
      * event, but this action does not send anything itself.
      */
@@ -491,6 +481,15 @@ export function createInvoicingActions(
         detail: z.string().optional(),
       }),
       handler: recordSent,
+    }),
+
+    /** The transport-failure counterpart: a failed send is journaled too. */
+    recordInvoiceSendFailed: defineAction({
+      input: z.object({
+        invoiceId: uuidField,
+        detail: z.string().optional(),
+      }),
+      handler: recordSendFailed,
     }),
 
     /**
@@ -507,13 +506,15 @@ export function createInvoicingActions(
           issuer,
           sendEmail: options.sendEmail,
           recordSent: (sent) => recordSent(sent, ctx),
+          recordSendFailed: (failed) => recordSendFailed(failed, ctx),
         });
         try {
           return await delivery.sendByEmail(input.invoiceId, input.locale ?? 'fr');
         } catch (error) {
           if (error instanceof InvoiceDeliveryError) {
             const code = error.code === 'NO_SNAPSHOT' || error.code === 'NO_DOCUMENT'
-              ? 'CONFLICT' : 'BAD_REQUEST';
+              ? 'CONFLICT'
+              : error.code === 'SEND_FAILED' ? 'INTERNAL_SERVER_ERROR' : 'BAD_REQUEST';
             throw new ActionError({ code, message: error.message });
           }
           // A transport failure must not be journalised as a successful send,

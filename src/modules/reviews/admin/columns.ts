@@ -18,7 +18,7 @@ export const reviewTable: AdminTableDescriptor<Review> = {
     { kind: 'delete', label: t('reviews.table.delete', lang) },
   ],
   formatRow: (item) => ({
-    id: JSON.stringify({ kind: 'review', id: item.id, targetType: item.kind, targetId: item.targetId }),
+    id: JSON.stringify({ kind: 'review', id: item.id, targetId: item.targetId }),
     rating: '★'.repeat(item.rating),
     review: item.body || '—',
     target: item.kind,
@@ -37,7 +37,7 @@ export const helpfulVoteTable: AdminTableDescriptor<Vote> = {
   ],
   formatRow: (vote) => ({
     id: JSON.stringify({
-      kind: 'vote', reviewId: vote.reviewId, userId: vote.userId, targetType: vote.kind,
+      kind: 'vote', reviewId: vote.reviewId, userId: vote.userId,
     }),
     user: vote.userName,
     target: vote.kind,

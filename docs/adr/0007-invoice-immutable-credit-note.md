@@ -10,4 +10,4 @@ Ce choix satisfait l'exigence de numérotation unique et continue du CGI et rend
 
 **Consequences**
 - Aucun `UPDATE`/`DELETE` sur une facture émise ; l'historique est conservé 10 ans en archivage intermédiaire séparé (politique détaillée dans l'ADR 0010).
-- Le statut `cancelled` et les notes d'avoir font partie du modèle, pas des exceptions.
+- L'annulation n'est pas un statut : elle est dérivée de l'existence d'une note d'annulation (`kind = cancellation`) via `isInvoiceCancelled` (ADR 0010). Aucun `UPDATE` n'écrit `cancelled` sur la facture d'origine ; seules les notes d'avoir et d'annulation font partie du modèle.

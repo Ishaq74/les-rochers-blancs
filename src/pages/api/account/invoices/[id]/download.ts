@@ -6,10 +6,13 @@ import {
 } from '@/modules/account/documents';
 import { accountDocuments } from '@/modules/account/documents/default';
 import type { InvoiceDownload } from '@/modules/invoicing/delivery';
+import {
+  invoiceDownloadResponse,
+  invalidInvoiceIdResponse,
+  isValidInvoiceId,
+} from '@/modules/invoicing/delivery/download-response';
 
 export const prerender = false;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * Account-only document bytes. There is no admin guard here: the session
@@ -26,9 +29,7 @@ export function createAccountDownloadHandler(
     }
 
     const id = params?.id;
-    if (!id || !UUID.test(id)) {
-      return new Response('Invalid invoice id', { status: 400 });
-    }
+    if (!isValidInvoiceId(id)) return invalidInvoiceIdResponse();
 
     try {
       const download = await downloadOwnInvoice({
@@ -36,16 +37,7 @@ export function createAccountDownloadHandler(
         email: sessionUser.email,
         name: sessionUser.name,
       }, id);
-      return new Response(download.bytes, {
-        status: 200,
-        headers: {
-          'Content-Type': download.contentType,
-          'Content-Length': String(download.bytes.byteLength),
-          'Content-Disposition': `attachment; filename="${download.filename}"`,
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
+      return invoiceDownloadResponse(download);
     } catch (error) {
       if (error instanceof AccountDocumentError) {
         return new Response('Invoice document not available', { status: 404 });

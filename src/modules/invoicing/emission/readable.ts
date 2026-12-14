@@ -1,4 +1,4 @@
-import type { InvoiceSnapshotData } from '../domain';
+import { money, type InvoiceSnapshotData } from '../domain';
 import { FACTURX_FORMAT_VERSION, ZUGFERD_FORMAT_VERSION, type EmissionIssuer } from './contract';
 import { countryCode, partyName } from './xml';
 
@@ -11,10 +11,6 @@ export type ReadableRepresentation = {
   title: string;
   lines: ReadableLine[];
 };
-
-function money(value: string): string {
-  return (Math.round(Number(value) * 100) / 100).toFixed(2);
-}
 
 /**
  * The human-readable representation is derived from the same frozen snapshot

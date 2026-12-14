@@ -599,7 +599,8 @@
         "issued": "开具",
         "credit_note": "贷项通知单",
         "cancelled": "取消",
-        "sent": "发送"
+        "sent": "发送",
+        "send_failed": "发送失败"
       }
     },
     "document": {

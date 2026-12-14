@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { EMBEDDED_FONT_BASE64, EMBEDDED_FONT_NAME } from './font-data';
+import { SRGB_ICC_BASE64 } from './icc-data';
 import {
   ATTACHMENT_FILENAME,
   ATTACHMENT_MIME_TYPE,
@@ -24,8 +26,10 @@ const OBJ = {
   icc: 10,
   embedded: 11,
   info: 12,
+  fontDescriptor: 13,
+  fontFile: 14,
 } as const;
-const OBJECT_COUNT = 12;
+const OBJECT_COUNT = 14;
 
 function latin1(value: string): Buffer {
   return Buffer.from(value, 'latin1');
@@ -49,70 +53,14 @@ function stream(dictionary: string, data: Buffer): Buffer {
   ]);
 }
 
-function u32(value: number): Buffer {
-  const buffer = Buffer.alloc(4);
-  buffer.writeUInt32BE(value >>> 0, 0);
-  return buffer;
-}
-
-function fixed(value: number): Buffer {
-  const buffer = Buffer.alloc(4);
-  buffer.writeInt32BE(Math.round(value * 65536), 0);
-  return buffer;
-}
-
-/** A deterministic, minimal sRGB ICC profile used as the PDF/A output intent. */
+/** The real ICC sRGB2014 profile published by the ICC, embedded verbatim. */
 function srgbIccProfile(): Buffer {
-  const textTag = (signature: string, text: string): Buffer => {
-    const body = Buffer.from(`${text}\0`, 'ascii');
-    const padded = Buffer.alloc(Math.ceil(body.length / 4) * 4);
-    body.copy(padded);
-    return Buffer.concat([latin1(signature), Buffer.alloc(4), u32(body.length), padded]);
-  };
-  const xyzTag = (signature: string, x: number, y: number, z: number): Buffer =>
-    Buffer.concat([latin1(signature), Buffer.alloc(4), fixed(x), fixed(y), fixed(z)]);
-  const curvTag = (signature: string): Buffer =>
-    Buffer.concat([latin1(signature), Buffer.alloc(4), u32(0)]);
+  return Buffer.from(SRGB_ICC_BASE64, 'base64');
+}
 
-  const desc = textTag('desc', 'sRGB IEC61966-2.1');
-  const copyright = textTag('cprt', 'Public domain sRGB profile');
-  const white = xyzTag('XYZ ', 0.9642, 1, 0.8249);
-  const red = xyzTag('XYZ ', 0.436, 0.2225, 0.0139);
-  const green = xyzTag('XYZ ', 0.385, 0.7169, 0.0971);
-  const blue = xyzTag('XYZ ', 0.1431, 0.0606, 0.7141);
-  const rTrc = curvTag('curv');
-  const gTrc = curvTag('curv');
-  const bTrc = curvTag('curv');
-  const tags = [
-    ['desc', desc], ['cprt', copyright], ['wtpt', white], ['rXYZ', red],
-    ['gXYZ', green], ['bXYZ', blue], ['rTRC', rTrc], ['gTRC', gTrc], ['bTRC', bTrc],
-  ] as const;
-
-  const tableOffset = 128 + 4;
-  const dataStart = tableOffset + tags.length * 12;
-  const header = Buffer.alloc(128);
-  const totalSize = dataStart + tags.reduce((sum, [, data]) => sum + data.length, 0);
-  header.writeUInt32BE(totalSize, 0);
-  header.write('ADBE', 4, 'ascii');
-  header.writeUInt32BE(0x02100000, 8);
-  header.write('mntr', 12, 'ascii');
-  header.write('RGB ', 16, 'ascii');
-  header.write('XYZ ', 20, 'ascii');
-  header.writeUInt16BE(2026, 24);
-  header.writeUInt16BE(1, 26);
-  header.writeUInt16BE(1, 28);
-  header.write('acsp', 36, 'ascii');
-  header.write('APPL', 40, 'ascii');
-  fixed(0.9642).copy(header, 68); // D50 illuminant
-  fixed(1).copy(header, 72);
-  fixed(0.8249).copy(header, 76);
-
-  const table = Buffer.concat([u32(tags.length), ...tags.flatMap(([signature, data], index) => [
-    latin1(signature),
-    u32(dataStart + tags.slice(0, index).reduce((sum, [, previous]) => sum + previous.length, 0)),
-    u32(data.length),
-  ])]);
-  return Buffer.concat([header, table, ...tags.map(([, data]) => data)]);
+/** The real (subset) TrueType font program embedded in the PDF. */
+function embeddedFont(): Buffer {
+  return Buffer.from(EMBEDDED_FONT_BASE64, 'base64');
 }
 
 function xmpMetadata(snapshot: InvoiceSnapshotData): Buffer {
@@ -162,7 +110,18 @@ export function buildPdfA3(snapshot: InvoiceSnapshotData, xml: string, issuer: E
     + `/Resources << /Font << /F1 ${OBJ.font} 0 R >> >> /Contents ${OBJ.content} 0 R `
     + `/AF [${OBJ.filespec} 0 R] >>`,
   );
-  objects[OBJ.font] = latin1('<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding>>');
+  const font = embeddedFont();
+  objects[OBJ.font] = latin1(
+    `<</Type /Font /Subtype /TrueType /BaseFont /${EMBEDDED_FONT_NAME} `
+    + `/FirstChar 32 /LastChar 255 /Widths [${'500 '.repeat(224).trim()}] `
+    + `/Encoding /WinAnsiEncoding /FontDescriptor ${OBJ.fontDescriptor} 0 R>>`,
+  );
+  objects[OBJ.fontDescriptor] = latin1(
+    `<</Type /FontDescriptor /FontName /${EMBEDDED_FONT_NAME} /Flags 32 `
+    + `/FontBBox [0 -300 2000 1000] /ItalicAngle 0 /Ascent 900 /Descent -300 `
+    + `/CapHeight 700 /StemV 80 /FontFile2 ${OBJ.fontFile} 0 R>>`,
+  );
+  objects[OBJ.fontFile] = stream(`<</Length1 ${font.length}`, font);
   objects[OBJ.content] = stream('<<', contentStream(snapshot, issuer));
   objects[OBJ.xmp] = stream('<</Type /Metadata /Subtype /XML', xmpMetadata(snapshot));
   objects[OBJ.outputIntent] = latin1(

@@ -29,9 +29,15 @@ export const reservationTypeEnum = pgEnum('reservation_type', [
   'room', 'restaurant',
 ]);
 
-export const invoiceStatusEnum = pgEnum('invoice_status', [
-  'draft', 'sent', 'paid', 'overdue', 'cancelled',
-]);
+/**
+ * The single writable invoice-status vocabulary. Cancellation is never a
+ * status: it is derived from a cancellation CreditNote (ADR 0010), so nothing
+ * in the application writes `cancelled` here or anywhere else.
+ */
+export const INVOICE_STATUSES = ['draft', 'sent', 'paid', 'overdue'] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+export const invoiceStatusEnum = pgEnum('invoice_status', INVOICE_STATUSES);
 
 /** A correction document: an avoir (`credit`) or a full `cancellation`. */
 export const creditNoteKindEnum = pgEnum('credit_note_kind', [
@@ -40,12 +46,13 @@ export const creditNoteKindEnum = pgEnum('credit_note_kind', [
 
 /** The lifecycle events recorded in the append-only invoice journal. */
 export const invoiceEventTypeEnum = pgEnum('invoice_event_type', [
-  'issued', 'credit_note', 'cancelled', 'sent',
+  'issued', 'credit_note', 'cancelled', 'sent', 'send_failed',
 ]);
 
-export const quoteStatusEnum = pgEnum('quote_status', [
-  'draft', 'sent', 'accepted', 'rejected', 'expired', 'converted',
-]);
+export const QUOTE_STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+export const quoteStatusEnum = pgEnum('quote_status', QUOTE_STATUSES);
 
 /** Logical separation of the active database from the intermediate archive. */
 export const invoiceArchiveStateEnum = pgEnum('invoice_archive_state', [

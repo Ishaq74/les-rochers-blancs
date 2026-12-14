@@ -538,7 +538,7 @@ describe('invoicing actions', () => {
     expect(actions).not.toHaveProperty('deleteInvoiceEvent');
   });
 
-  it('emits and stores a validated Factur-X document without changing the issued journal', async () => {
+  it('emits and stores a Factur-X document with an honest validation report, without changing the issued journal', async () => {
     await issuedInvoice();
 
     const emitted = await (emissionActions.emitInvoiceDocument as Action).handler(
@@ -559,7 +559,7 @@ describe('invoicing actions', () => {
       xmlSha256: emitted.xmlSha256,
       schemaVersion: 1,
     });
-    expect(record?.validationReport).toMatchObject({ valid: true });
+    expect(record?.validationReport).toMatchObject({ valid: false, conformanceClaimed: false });
 
     const files = await emissionLoaders.getInvoiceDocumentFiles('invoice-1');
     expect(Buffer.from(files!.pdf).toString('latin1')).toContain('%PDF-1.7');
@@ -680,7 +680,7 @@ describe('invoice email delivery through the admin action', () => {
     expect(sentPayloads[0].subject).toBe('Your invoice F-2026-001');
   });
 
-  it('does not journal a failed send', async () => {
+  it('journals a failed send as send_failed, never as a successful send', async () => {
     await emittedInvoice();
     sendError = new Error('SMTP unavailable');
 
@@ -689,8 +689,10 @@ describe('invoice email delivery through the admin action', () => {
       'INTERNAL_SERVER_ERROR',
     );
 
-    expect(await loaders.getInvoiceEvents('invoice-1').then((events) => events.map((event) => event.eventType)))
-      .toEqual(['issued']);
+    expect(await loaders.getInvoiceEvents('invoice-1')).toMatchObject([
+      { eventType: 'issued', documentNumber: 'F-2026-001' },
+      { eventType: 'send_failed', documentNumber: 'F-2026-001', detail: 'camille@example.test' },
+    ]);
   });
 
   it('refuses to send an invoice that has no emitted document', async () => {

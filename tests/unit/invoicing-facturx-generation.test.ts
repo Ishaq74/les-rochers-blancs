@@ -5,7 +5,9 @@ import {
   REJECTED_PROFILE_URIS,
   VALIDATION_LIMITATIONS,
   documentStorageRoot,
+  EMBEDDED_FONT_BASE64,
   generateInvoiceDocument,
+  SRGB_ICC_BASE64,
   validateFacturXDocument,
   validatePdfA3,
   type EmissionIssuer,
@@ -79,14 +81,20 @@ describe('Factur-X EN 16931 generation', () => {
     const { xml } = generateInvoiceDocument(snapshot, issuer);
     const report = validateFacturXDocument(xml, snapshot, issuer);
 
-    expect(report.valid).toBe(true);
+    expect(report.valid).toBe(false);
+    expect(report.conformanceClaimed).toBe(false);
     expect(report.issues).toEqual([]);
     expect(report.checked.businessTerms).toBe(true);
     expect(report.checked.profileUri).toBe(FACTURX_EN16931_PROFILE_URI);
+    expect(report.dimensions.find((dimension) => dimension.name === 'xmlContract'))
+      .toMatchObject({ status: 'validated', valid: true });
+    for (const name of ['xsd', 'schematron']) {
+      expect(report.dimensions.find((dimension) => dimension.name === name))
+        .toMatchObject({ status: 'unvalidated', valid: false });
+    }
 
     const changed = { ...snapshot, total: '999.00' };
     const mismatch = validateFacturXDocument(xml, changed, issuer);
-    expect(mismatch.valid).toBe(false);
     expect(mismatch.issues.map((issue) => issue.rule)).toContain('BT-112');
   });
 
@@ -98,7 +106,6 @@ describe('Factur-X EN 16931 generation', () => {
     );
     const report = validateFacturXDocument(minimum, snapshot, issuer);
 
-    expect(report.valid).toBe(false);
     expect(report.issues.map((issue) => issue.rule)).toContain('BT-24');
     expect(REJECTED_PROFILE_URIS).toContain('urn:factur-x.eu:1p0:minimum');
     expect(REJECTED_PROFILE_URIS).toContain('urn:factur-x.eu:1p0:basicwl');
@@ -140,11 +147,36 @@ describe('Factur-X EN 16931 generation', () => {
     expect(pdf).toContain('230.00');
     expect(pdf).toContain('23.00');
 
+    // A real font program and a real ICC profile are embedded, not merely named.
+    expect(pdf).toContain('/Subtype /TrueType');
+    expect(pdf).toContain('/FontFile2');
+    expect(bytes.includes(Buffer.from(EMBEDDED_FONT_BASE64, 'base64'))).toBe(true);
+    expect(bytes.includes(Buffer.from(SRGB_ICC_BASE64, 'base64'))).toBe(true);
+
     const report = validatePdfA3(document.pdf, document.xml);
-    expect(report.valid).toBe(true);
     expect(report.issues).toEqual([]);
-    expect(document.validation.valid).toBe(true);
-    expect(document.validation.checked.pdfaStructure).toBe(true);
+    expect(report.valid).toBe(false);
+    expect(report.conformanceClaimed).toBe(false);
+    expect(report.checked.pdfaStructure).toBe(false);
+    expect(report.dimensions.find((dimension) => dimension.name === 'pdfaStructure'))
+      .toMatchObject({ status: 'unvalidated', valid: false });
+    expect(report.dimensions.find((dimension) => dimension.name === 'font'))
+      .toMatchObject({ status: 'validated', valid: true });
+    expect(report.dimensions.find((dimension) => dimension.name === 'outputIntent'))
+      .toMatchObject({ status: 'validated', valid: true });
+    expect(document.validation.valid).toBe(false);
+  });
+
+  it('never reports a conformance claim for a dimension that could not be validated', () => {
+    const document = generateInvoiceDocument(snapshot, issuer);
+    expect(document.validation.conformanceClaimed).toBe(false);
+    for (const dimension of document.validation.dimensions) {
+      if (dimension.status === 'unvalidated') {
+        expect(dimension.valid).toBe(false);
+        expect(dimension.blocker).toBeTruthy();
+      }
+    }
+    expect(document.validation.dimensions.map((dimension) => dimension.name)).toContain('schematron');
   });
 
   it('withholds a PDF that no longer identifies itself as PDF/A-3', () => {
@@ -169,10 +201,10 @@ describe('Factur-X EN 16931 generation', () => {
   it('documents honestly that validation is structural and not a certification', () => {
     const limitations = VALIDATION_LIMITATIONS.join('\n');
 
-    expect(limitations).toMatch(/No official CII XSD/);
-    expect(limitations).toMatch(/No official EN 16931 Schematron/);
-    expect(limitations).toMatch(/No VeraPDF/);
-    expect(limitations).toMatch(/not certified/);
+    expect(limitations).toMatch(/Official CII XSD could not be obtained/);
+    expect(limitations).toMatch(/fnfe-mpe\.org\/factur-x/);
+    expect(limitations).toMatch(/Official EN 16931 Schematron could not be obtained/);
+    expect(limitations).toMatch(/VeraPDF requires a Java runtime/);
     expect(limitations).toMatch(/plateforme agréée/);
     expect(limitations).toMatch(/no NF525 or NF203 certification is claimed/i);
   });

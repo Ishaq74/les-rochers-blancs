@@ -50,9 +50,8 @@ export type InvoiceSnapshotData = {
   sourceQuoteId: string | null;
 };
 
-function money(value: string | number | null | undefined): string {
-  return (Math.round(Number(value ?? 0) * 100) / 100).toFixed(2);
-}
+export { money } from './money';
+import { money } from './money';
 
 /** A issued (non-draft) invoice is frozen: no update, no deletion. */
 export function isInvoiceIssued(status: string): boolean {
@@ -257,8 +256,8 @@ export function buildCreditNoteSnapshot(input: {
 // LIFECYCLE JOURNAL — DOMAIN VOCABULARY
 // =====================================================
 
-/** The four lifecycle events. This is the only set of events that may be journalised. */
-export const INVOICE_EVENT_TYPES = ['issued', 'credit_note', 'cancelled', 'sent'] as const;
+/** The lifecycle events. This is the only set of events that may be journalised. */
+export const INVOICE_EVENT_TYPES = ['issued', 'credit_note', 'cancelled', 'sent', 'send_failed'] as const;
 
 export type InvoiceEventType = (typeof INVOICE_EVENT_TYPES)[number];
 

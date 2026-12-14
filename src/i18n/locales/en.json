@@ -592,7 +592,8 @@
         "issued": "Issue",
         "credit_note": "Credit note",
         "cancelled": "Cancellation",
-        "sent": "Sending"
+        "sent": "Sending",
+        "send_failed": "Send failed"
       }
     },
     "document": {

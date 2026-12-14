@@ -5,14 +5,13 @@ import { adminGuard } from '@/core/action-contract';
 import { intake } from '@/core/intake-policy';
 import { assertModerationTransition } from '@/core/moderation';
 import {
-  canSubmitReview,
   castHelpfulVoteFor,
   deleteReviewFor,
   toggleHelpfulVoteFor,
-  validateRating,
   withdrawHelpfulVoteFor,
-} from '@/modules/reviews/domain';
-import { reviewsLoaders } from '@/modules/reviews/loaders';
+} from './writes';
+import { canSubmitReview, validateRating } from '@/modules/reviews/domain';
+import { createReviewsLoaders } from '@/modules/reviews/loaders';
 import { blogPosts } from '@/modules/reviews/schema';
 import { tablesFor, type ReviewTarget } from '@/modules/reviews/targets';
 import {
@@ -21,6 +20,8 @@ import {
   submitReviewInput,
   voteHelpfulInput,
 } from '@/modules/reviews/validation';
+
+const loaders = createReviewsLoaders(db);
 
 export const reviewsActions = {
   submitReview: defineAction({
@@ -89,7 +90,7 @@ export const reviewsActions = {
     input: moderateReviewInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderate({ id: input.id, target: { type: input.targetType, id: input.targetId } }, 'approved', ctx.locals.user?.role);
+      return moderate({ id: input.id, target: { type: 'post', id: input.targetId } }, 'approved', ctx.locals.user?.role);
     },
   }),
 
@@ -97,7 +98,7 @@ export const reviewsActions = {
     input: moderateReviewInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderate({ id: input.id, target: { type: input.targetType, id: input.targetId } }, 'rejected', ctx.locals.user?.role);
+      return moderate({ id: input.id, target: { type: 'post', id: input.targetId } }, 'rejected', ctx.locals.user?.role);
     },
   }),
 
@@ -130,6 +131,6 @@ async function moderate(
 
   await db.update(reviews).set({ moderationState: next, updatedAt: new Date() })
     .where(eq(reviews.id, input.id));
-  await reviewsLoaders.recomputeAggregate(input.target.type, input.target.id);
+  await loaders.recomputeAggregate(input.target.type, input.target.id);
   return { success: true };
 }

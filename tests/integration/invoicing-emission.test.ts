@@ -113,7 +113,7 @@ describe('Factur-X emission on a real database', () => {
       xmlSha256: emitted.xmlSha256,
       schemaVersion: 1,
     });
-    expect((record?.validationReport as { valid: boolean }).valid).toBe(true);
+    expect(record?.validationReport).toMatchObject({ valid: false, conformanceClaimed: false });
     expect(fs.existsSync(path.join(storageRoot, emitted.pdfStorageKey))).toBe(true);
     expect(fs.existsSync(path.join(storageRoot, emitted.xmlStorageKey))).toBe(true);
 
@@ -185,7 +185,7 @@ describe('Factur-X emission on a real database', () => {
     expect((await loaders.getInvoiceEvents(id)).map((event) => event.eventType)).toEqual(['issued', 'sent']);
   });
 
-  it('leaves the journal untouched when the SMTP layer fails', async () => {
+  it('journals send_failed when the SMTP layer fails, never a successful send', async () => {
     const id = await issuedInvoice();
     await (actions.emitInvoiceDocument as Action).handler({ invoiceId: id }, adminCtx);
     const sendEmail = vi.fn<[EmailPayload], Promise<void>>(async () => {
@@ -193,11 +193,14 @@ describe('Factur-X emission on a real database', () => {
     });
     const recordSent = vi.fn(async (input: { invoiceId: string; detail?: string }) =>
       (actions.recordInvoiceSent as Action).handler(input, adminCtx));
-    const delivery = createInvoiceDelivery({ loaders, issuer, sendEmail, recordSent });
+    const recordSendFailed = vi.fn(async (input: { invoiceId: string; detail?: string }) =>
+      (actions.recordInvoiceSendFailed as Action).handler(input, adminCtx));
+    const delivery = createInvoiceDelivery({ loaders, issuer, sendEmail, recordSent, recordSendFailed });
 
-    await expect(delivery.sendByEmail(id)).rejects.toThrow('SMTP transport unavailable');
+    await expect(delivery.sendByEmail(id)).rejects.toMatchObject({ code: 'SEND_FAILED' });
 
     expect(recordSent).not.toHaveBeenCalled();
-    expect((await loaders.getInvoiceEvents(id)).map((event) => event.eventType)).toEqual(['issued']);
+    expect((await loaders.getInvoiceEvents(id)).map((event) => event.eventType))
+      .toEqual(['issued', 'send_failed']);
   });
 });

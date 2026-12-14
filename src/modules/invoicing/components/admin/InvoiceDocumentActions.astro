@@ -1,0 +1,39 @@
+---
+import type { InvoiceActionLabels } from './document-actions';
+
+interface Props {
+  labels: InvoiceActionLabels;
+}
+const { labels } = Astro.props;
+---
+
+<p id="document-feedback" role="status" aria-live="polite" class="text-sm text-muted-foreground"></p>
+<div id="invoice-document-actions" data-labels={JSON.stringify(labels)} hidden></div>
+
+<script>
+  import { handleInvoiceDocumentAction } from './document-actions';
+
+  const host = document.getElementById('invoice-document-actions');
+  if (host) {
+    const labels = JSON.parse(host.dataset.labels ?? '{}');
+    window.addEventListener('admin-table-action', (event: Event) => {
+      const { kind, id } = (event as CustomEvent<{ kind: string; id: string }>).detail;
+      void handleInvoiceDocumentAction(kind, id, labels, {
+        api: (name, body) => fetch(`/_actions/${name}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }).then((response) => response.json()),
+        assign: (url) => window.location.assign(url),
+        open: (url) => window.open(url, '_blank'),
+        reload: () => window.location.reload(),
+        edit: (invoiceId) => (window as unknown as { edit: (id: string) => void }).edit(invoiceId),
+        confirm: (message) => window.confirm(message),
+        setFeedback: (text) => {
+          const feedback = document.getElementById('document-feedback');
+          if (feedback) feedback.textContent = text;
+        },
+      });
+    });
+  }
+</script>

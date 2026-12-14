@@ -8,7 +8,7 @@ import {
   deleteReviewFor,
   toggleHelpfulVoteFor,
   withdrawHelpfulVoteFor,
-} from "@/modules/reviews/domain";
+} from "@/modules/reviews/actions/writes";
 import { createReviewsLoaders } from "@/modules/reviews/loaders";
 
 const url = process.env.DATABASE_URL;

@@ -60,15 +60,37 @@ export type EmissionValidationIssue = {
   message: string;
 };
 
-export type EmissionValidationReport = {
+export type ValidationDimensionName =
+  | 'snapshot' | 'xmlContract' | 'xsd' | 'schematron' | 'pdfaStructure' | 'font' | 'outputIntent' | 'attachment';
+
+/**
+ * A dimension is only `validated` when the check actually ran. `valid: false`
+ * is reported both for a detected defect and for a dimension that could not be
+ * checked — the two are distinguished by `status` and `blocker`.
+ */
+export type EmissionValidationDimension = {
+  name: ValidationDimensionName;
+  status: 'validated' | 'unvalidated';
   valid: boolean;
   issues: EmissionValidationIssue[];
+  blocker?: string;
+};
+
+export type EmissionValidationReport = {
+  /** True only when every dimension was validated and none failed. */
+  valid: boolean;
+  /** This pipeline never claims third-party conformance. */
+  conformanceClaimed: false;
+  /** Defects found by the checks that did run; these withhold emission. */
+  issues: EmissionValidationIssue[];
+  dimensions: EmissionValidationDimension[];
   checked: {
     profileUri: string;
     formatVersion: string;
-    /** True when the business-term checks ran (always for this pipeline). */
+    /** The deterministic business-term pre-check ran. */
     businessTerms: true;
-    pdfaStructure: boolean;
+    /** False: no independent PDF/A validator ran. */
+    pdfaStructure: false;
   };
 };
 
@@ -86,18 +108,20 @@ export type GeneratedInvoiceDocument = {
 };
 
 /**
- * Honest statement of what validation does and does not do. The official
- * FNFE XSD/Schematron bundles and VeraPDF are not available offline here, so
- * validation is a deterministic, dependency-free implementation of the EN
- * 16931 business-term contract and of the PDF/A-3 structural markers this
- * pipeline emits. It is not a third-party certification.
+ * Precise blockers for the dimensions that cannot be validated here. Each one
+ * names the primary source actually tried and why it could not be used. A
+ * dimension with a blocker is reported `valid: false`, never `valid: true`.
  */
-export const VALIDATION_LIMITATIONS = [
-  'No official CII XSD validator is bundled: XML structure is checked against the CII element contract implemented in code.',
-  'No official EN 16931 Schematron is bundled: business rules are evaluated deterministically in code.',
-  'No VeraPDF run is performed: PDF/A-3 structure is checked against the markers emitted by this pipeline; font embedding and ICC conformance are not certified.',
-  'No document is transmitted to a plateforme agréée, and no NF525 or NF203 certification is claimed.',
-] as const;
+export const VALIDATION_BLOCKERS = {
+  xsd: 'Official CII XSD could not be obtained: the FNFE-MPE Factur-X 1.10 download at fnfe-mpe.org/factur-x/ is gated behind an email sign-up (2026-12-14). No XSD validator artifact is vendored.',
+  schematron: 'Official EN 16931 Schematron could not be obtained from the same gated FNFE-MPE bundle, and no Schematron/XSLT runner is installed in this project.',
+  pdfaStructure: 'No PDF/A validator is run: VeraPDF requires a Java runtime, which is not available in this environment (java: command not found, 2026-12-14).',
+} as const;
+
+/** Backward-compatible name for callers that display the blockers as text. */
+export const VALIDATION_LIMITATIONS = (Object.values(VALIDATION_BLOCKERS) as readonly string[]).concat(
+  'No document is transmitted to a plateforme agréée; no NF525 or NF203 certification is claimed.',
+) as readonly string[];
 
 export class InvalidInvoiceDocumentError extends Error {
   readonly issues: EmissionValidationIssue[];

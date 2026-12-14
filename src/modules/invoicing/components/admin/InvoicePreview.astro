@@ -1,0 +1,30 @@
+---
+import { t, type Locale } from '@/core/i18n';
+import { createInvoiceDelivery } from '@/modules/invoicing/delivery';
+import InvoicePrint from './InvoicePrint.astro';
+
+interface Props {
+  invoiceId: string;
+  lang: Locale;
+}
+const { invoiceId, lang } = Astro.props;
+
+const delivery = createInvoiceDelivery();
+let preview: Awaited<ReturnType<typeof delivery.getPrintPreview>> | null = null;
+let error: string | null = null;
+if (invoiceId) {
+  try {
+    preview = await delivery.getPrintPreview(invoiceId);
+  } catch {
+    error = t('invoices.document.missing', lang);
+  }
+} else {
+  error = t('invoices.document.missing', lang);
+}
+---
+
+{preview ? (
+  <InvoicePrint lang={lang} preview={preview} />
+) : (
+  <p class="text-sm text-muted-foreground" role="status">{error}</p>
+)}

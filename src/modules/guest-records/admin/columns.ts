@@ -4,13 +4,13 @@ import type { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 
 type Client = Awaited<ReturnType<typeof guestRecordsLoaders.listAdminClients>>['items'][number];
 type Reservation = Awaited<ReturnType<typeof guestRecordsLoaders.listAdminReservations>>['items'][number];
-type Invoice = Awaited<ReturnType<typeof guestRecordsLoaders.listAdminInvoices>>['items'][number];
-type Quote = Awaited<ReturnType<typeof guestRecordsLoaders.listAdminQuotes>>['items'][number];
 type Message = Awaited<ReturnType<typeof guestRecordsLoaders.listAdminMessages>>['items'][number];
 
 const RESERVATION_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'] as const;
-const INVOICE_STATUSES = ['draft', 'sent', 'paid', 'overdue', 'cancelled'] as const;
-const QUOTE_STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'] as const;
+const RESERVATION_TYPES = ['room', 'restaurant', 'formation'] as const;
+
+const typeLabel = (type: string, lang: Locale) =>
+  t(`reservations.type.${RESERVATION_TYPES.includes(type as typeof RESERVATION_TYPES[number]) ? type : 'room'}`, lang);
 
 const editAndDelete = (lang: Locale) => [
   { kind: 'edit', label: t('common.edit', lang) },
@@ -61,80 +61,11 @@ export const reservationTable: AdminTableDescriptor<Reservation> = {
   rowActions: ({ lang }) => editAndDelete(lang),
   formatRow: (row, { lang }) => ({
     id: row.id,
-    type: t(`reservations.type.${row.type}`, lang),
+    type: typeLabel(row.type, lang),
     dates: formatDate(row.startDate) + (row.endDate ? ` → ${formatDate(row.endDate)}` : ''),
     guests: String(row.guestsCount ?? 1),
     amount: row.totalAmount ? `${row.totalAmount} €` : '—',
     status: t(`reservations.status.${row.status}`, lang),
-  }),
-};
-
-export const invoiceTable: AdminTableDescriptor<Invoice> = {
-  columns: ({ lang }) => [
-    { key: 'number', label: t('invoices.table.number', lang) },
-    { key: 'client', label: t('invoices.table.client', lang) },
-    { key: 'status', label: t('invoices.table.status', lang) },
-    { key: 'date', label: t('invoices.table.date', lang) },
-    { key: 'dueDate', label: t('invoices.table.dueDate', lang) },
-    { key: 'total', label: t('invoices.table.total', lang) },
-  ],
-  filters: ({ lang }) => [{
-    param: 'status',
-    label: t('invoices.table.status', lang),
-    options: [
-      { value: '', label: t('common.all', lang) },
-      ...INVOICE_STATUSES.map((value) => ({ value, label: t(`invoices.status.${value}`, lang) })),
-    ],
-  }],
-  rowActions: ({ lang }) => [
-    ...editAndDelete(lang),
-    { kind: 'journal', label: t('invoices.journal.action', lang) },
-    { kind: 'emit', label: t('invoices.document.emit', lang) },
-    { kind: 'preview', label: t('invoices.document.preview', lang) },
-    { kind: 'download', label: t('invoices.document.download', lang) },
-    { kind: 'send', label: t('invoices.document.send', lang) },
-  ],
-  formatRow: (row, { lang }) => ({
-    id: row.id,
-    number: row.invoiceNumber,
-    client: row.clientId || '—',
-    status: t(`invoices.status.${row.status}`, lang),
-    date: row.issueDate || '',
-    dueDate: row.dueDate || '',
-    total: `${row.total || '0'} €`,
-  }),
-};
-
-export const quoteTable: AdminTableDescriptor<Quote> = {
-  columns: ({ lang }) => [
-    { key: 'number', label: t('quotes.table.number', lang) },
-    { key: 'client', label: t('quotes.table.client', lang) },
-    { key: 'status', label: t('quotes.table.status', lang) },
-    { key: 'date', label: t('quotes.table.date', lang) },
-    { key: 'validity', label: t('quotes.table.validity', lang) },
-    { key: 'total', label: t('quotes.table.total', lang) },
-  ],
-  filters: ({ lang }) => [{
-    param: 'status',
-    label: t('quotes.table.status', lang),
-    options: [
-      { value: '', label: t('common.all', lang) },
-      ...QUOTE_STATUSES.map((value) => ({ value, label: t(`quotes.status.${value}`, lang) })),
-    ],
-  }],
-  rowActions: ({ lang }) => [
-    { kind: 'edit', label: t('common.edit', lang) },
-    { kind: 'convert', label: t('quotes.convert.toInvoice', lang) },
-    { kind: 'delete', label: t('common.delete', lang) },
-  ],
-  formatRow: (row, { lang }) => ({
-    id: row.id,
-    number: row.quoteNumber,
-    client: row.clientId || '—',
-    status: t(`quotes.status.${row.status}`, lang),
-    date: row.issueDate || '',
-    validity: row.validUntil || '',
-    total: `${row.total || '0'} €`,
   }),
 };
 

@@ -14,10 +14,9 @@ import {
   guestRecordsModule,
   clientTable,
   reservationTable,
-  invoiceTable,
-  quoteTable,
   messageTable,
 } from "@/modules/guest-records";
+import { invoiceTable } from "@/modules/invoicing/admin";
 
 describe("Guest records module boundaries", () => {
   it("declares identity and enabled capabilities", () => {
@@ -34,7 +33,7 @@ describe("Guest records module boundaries", () => {
   });
 
   it("exposes one admin table descriptor per admin screen", () => {
-    for (const table of [clientTable, reservationTable, invoiceTable, quoteTable, messageTable]) {
+    for (const table of [clientTable, reservationTable, messageTable]) {
       expect(typeof table.formatRow).toBe('function');
       expect(table.columns).toBeDefined();
     }

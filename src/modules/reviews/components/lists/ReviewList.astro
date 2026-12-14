@@ -55,7 +55,6 @@ const { reviews, targetType, lang } = Astro.props;
         button.disabled = true;
         try {
           const { data, error } = await actions.toggleHelpfulVote({
-            targetType,
             reviewId: button.dataset.helpful,
           });
           if (error || !data) return;

@@ -86,7 +86,7 @@ beforeEach(() => {
 describe("reviews public and admin actions", () => {
   it("refuses a vote toggle from an anonymous visitor", async () => {
     await expect(toggleHelpfulVote.handler(
-      { targetType: "post", reviewId: REVIEW_ID },
+      { reviewId: REVIEW_ID },
       { locals: {} },
     )).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(state.inserts).toHaveLength(0);
@@ -96,7 +96,7 @@ describe("reviews public and admin actions", () => {
   it("records the helpful vote of the signed-in Account", async () => {
     state.selected.push([], [{ value: 1 }]);
     await expect(toggleHelpfulVote.handler(
-      { targetType: "post", reviewId: REVIEW_ID },
+      { reviewId: REVIEW_ID },
       { locals: { user: account } },
     )).resolves.toEqual({ voted: true, helpfulCount: 1 });
     expect(state.inserts[0].values).toEqual({ reviewId: REVIEW_ID, userId: account.id });
@@ -106,7 +106,7 @@ describe("reviews public and admin actions", () => {
   it("withdraws only the signed-in Account's vote", async () => {
     state.selected.push([{ reviewId: REVIEW_ID }], [{ value: 0 }]);
     await expect(toggleHelpfulVote.handler(
-      { targetType: "post", reviewId: REVIEW_ID },
+      { reviewId: REVIEW_ID },
       { locals: { user: account } },
     )).resolves.toEqual({ voted: false, helpfulCount: 0 });
     expect(state.deletes).toHaveLength(1);
@@ -116,7 +116,7 @@ describe("reviews public and admin actions", () => {
   it("casts a vote once even when the insert action is repeated", async () => {
     state.selected.push([{ value: 1 }], [{ value: 1 }]);
     await expect(voteHelpful.handler(
-      { targetType: "post", reviewId: REVIEW_ID },
+      { reviewId: REVIEW_ID },
       { locals: { user: account } },
     )).resolves.toEqual({ voted: true, helpfulCount: 1 });
     expect(state.inserts).toHaveLength(1);
@@ -124,7 +124,7 @@ describe("reviews public and admin actions", () => {
 
   it("guards review deletion behind an administrator", async () => {
     await expect(deleteReview.handler(
-      { id: REVIEW_ID, targetType: "post", targetId: POST_ID },
+      { id: REVIEW_ID, targetId: POST_ID },
       { locals: { user: account } },
     )).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(state.deletes).toHaveLength(0);
@@ -133,7 +133,7 @@ describe("reviews public and admin actions", () => {
   it("deletes a review for an administrator", async () => {
     state.selected.push([{ postId: POST_ID }], [{ rating: 5 }]);
     await expect(deleteReview.handler(
-      { id: REVIEW_ID, targetType: "post", targetId: POST_ID },
+      { id: REVIEW_ID, targetId: POST_ID },
       { locals: { user: admin } },
     )).resolves.toEqual({ success: true });
     expect(state.deletes).toHaveLength(1);
@@ -143,7 +143,7 @@ describe("reviews public and admin actions", () => {
   it("reports a missing review as NOT_FOUND", async () => {
     state.selected.push([]);
     await expect(deleteReview.handler(
-      { id: REVIEW_ID, targetType: "post", targetId: POST_ID },
+      { id: REVIEW_ID, targetId: POST_ID },
       { locals: { user: admin } },
     )).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(state.deletes).toHaveLength(0);
