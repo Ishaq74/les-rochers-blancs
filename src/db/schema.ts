@@ -38,6 +38,11 @@ export const creditNoteKindEnum = pgEnum('credit_note_kind', [
   'credit', 'cancellation',
 ]);
 
+/** The lifecycle events recorded in the append-only invoice journal. */
+export const invoiceEventTypeEnum = pgEnum('invoice_event_type', [
+  'issued', 'credit_note', 'cancelled', 'sent',
+]);
+
 export const quoteStatusEnum = pgEnum('quote_status', [
   'draft', 'sent', 'accepted', 'rejected', 'expired', 'converted',
 ]);
@@ -423,6 +428,23 @@ export const creditNotes = pgTable('credit_notes', {
 }, (table) => [
   index('idx_credit_notes_original_invoice').on(table.originalInvoiceId),
   uniqueIndex('uq_credit_notes_one_cancellation').on(table.originalInvoiceId).where(sql`${table.kind} = 'cancellation'`),
+]);
+
+/**
+ * Append-only journal of the invoice lifecycle. Events are written by the
+ * actions that cause them; neither application code nor SQL may update or
+ * delete an event (a database trigger enforces this at the storage boundary).
+ */
+export const invoiceEvents = pgTable('invoice_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  eventType: invoiceEventTypeEnum('event_type').notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+  documentNumber: text('document_number').notNull(),
+  detail: text('detail'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_invoice_events_invoice').on(table.invoiceId, table.occurredAt),
 ]);
 
 // =====================================================

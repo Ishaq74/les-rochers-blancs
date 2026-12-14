@@ -3,6 +3,7 @@ export {
   invoiceItems,
   invoiceSequences,
   invoiceSnapshots,
+  invoiceEvents,
   creditNotes,
   quotes,
   quoteItems,

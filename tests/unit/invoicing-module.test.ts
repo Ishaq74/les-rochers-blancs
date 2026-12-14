@@ -44,19 +44,20 @@ describe('Invoicing module boundaries', () => {
   it('owns emission, corrections, numbering, reads and their schema', () => {
     for (const action of [
       'saveInvoice', 'issueInvoice', 'deleteInvoice',
-      'issueCreditNote', 'cancelInvoice',
+      'issueCreditNote', 'cancelInvoice', 'recordInvoiceSent',
       'saveQuote', 'convertQuoteToInvoice',
     ]) {
       expect(invoicingActions).toHaveProperty(action);
     }
     for (const loader of [
-      'listAdminInvoices', 'getInvoice', 'getInvoiceSnapshot',
+      'listAdminInvoices', 'getInvoice', 'getInvoiceSnapshot', 'getInvoiceEvents',
       'getCreditNote', 'getCreditNotesForInvoice', 'getCreditNoteSnapshot', 'isInvoiceCancelled',
     ]) {
       expect(invoicingLoaders).toHaveProperty(loader);
     }
     expect(invoicingModule.implementation.schema).toHaveProperty('invoiceSequences');
     expect(invoicingModule.implementation.schema).toHaveProperty('invoiceSnapshots');
+    expect(invoicingModule.implementation.schema).toHaveProperty('invoiceEvents');
     expect(invoicingModule.implementation.schema).toHaveProperty('creditNotes');
   });
 });

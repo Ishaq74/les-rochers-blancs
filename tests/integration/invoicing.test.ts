@@ -214,14 +214,16 @@ describe('invoicing lifecycle on a real database', () => {
       VALUES ('F-2032-003', 'F', 2032, 3, ${id}, 'F-2032-001', '2032-01-05', 'cancellation', '220', '{}'::jsonb)`)
       .rejects.toThrow();
 
+    // Create each rejection lazily: an eagerly started promise can reject
+    // before expect() attaches and surface as an unhandled rejection.
     for (const edit of [
-      (actions.saveInvoice as Action).handler({ id, items: [] }, adminCtx),
-      (actions.deleteInvoice as Action).handler({ id }, adminCtx),
-      (actions.issueInvoice as Action).handler({ id }, adminCtx),
-      client`UPDATE invoices SET total = '999' WHERE id = ${id}`,
-      client`DELETE FROM invoices WHERE id = ${id}`,
+      () => (actions.saveInvoice as Action).handler({ id, items: [] }, adminCtx),
+      () => (actions.deleteInvoice as Action).handler({ id }, adminCtx),
+      () => (actions.issueInvoice as Action).handler({ id }, adminCtx),
+      () => client`UPDATE invoices SET total = '999' WHERE id = ${id}`,
+      () => client`DELETE FROM invoices WHERE id = ${id}`,
     ]) {
-      await expect(edit).rejects.toThrow();
+      await expect(edit()).rejects.toThrow();
     }
     expect(await loaders.getInvoice(id)).toEqual(original);
   });
@@ -249,5 +251,55 @@ describe('invoicing lifecycle on a real database', () => {
       .rejects.toMatchObject({ code: 'CONFLICT' });
     await expect((actions.issueCreditNote as Action).handler({ invoiceId: '00000000-0000-4000-8000-000000000000' }, adminCtx))
       .rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('journals emission, avoir, cancellation and sending in chronological order', async () => {
+    const { id } = await draft({ clientId, issueDate: '2035-01-05', dueDate: '2035-02-04' });
+    const issued = await (actions.issueInvoice as Action).handler({ id }, adminCtx);
+    const credit = await (actions.issueCreditNote as Action).handler(
+      { invoiceId: id, reason: 'Erreur de prix' }, adminCtx,
+    );
+    const cancellation = await (actions.cancelInvoice as Action).handler(
+      { invoiceId: id, reason: 'Annulation' }, adminCtx,
+    );
+    await (actions.recordInvoiceSent as Action).handler(
+      { invoiceId: id, detail: 'camille@example.test' }, adminCtx,
+    );
+
+    const events = await loaders.getInvoiceEvents(id);
+    expect(events.map((event) => event.eventType)).toEqual([
+      'issued', 'credit_note', 'cancelled', 'sent',
+    ]);
+    expect(events.map((event) => event.documentNumber)).toEqual([
+      issued.invoiceNumber, credit.number, cancellation.number, issued.invoiceNumber,
+    ]);
+    expect(events.map((event) => event.detail)).toEqual([
+      null, 'Erreur de prix', 'Annulation', 'camille@example.test',
+    ]);
+    const times = events.map((event) => new Date(event.occurredAt).getTime());
+    expect(times.every((time) => !Number.isNaN(time))).toBe(true);
+    expect(times).toEqual([...times].sort((left, right) => left - right));
+  });
+
+  it('keeps the journal append-only and scoped to one invoice on a real database', async () => {
+    const first = await draft({ clientId, issueDate: '2036-01-05', dueDate: '2036-02-04' });
+    const second = await draft({ clientId, issueDate: '2036-01-06', dueDate: '2036-02-05' });
+    await (actions.issueInvoice as Action).handler({ id: first.id }, adminCtx);
+    await (actions.issueInvoice as Action).handler({ id: second.id }, adminCtx);
+    const before = await loaders.getInvoiceEvents(first.id);
+
+    await expect(client`UPDATE invoice_events SET detail = 'modifie' WHERE invoice_id = ${first.id}`)
+      .rejects.toThrow();
+    await expect(client`DELETE FROM invoice_events WHERE invoice_id = ${first.id}`)
+      .rejects.toThrow();
+    await expect(client`DELETE FROM invoices WHERE id = ${first.id}`)
+      .rejects.toThrow();
+
+    expect(await loaders.getInvoiceEvents(first.id)).toEqual(before);
+    const other = await loaders.getInvoiceEvents(second.id);
+    expect(other).toHaveLength(1);
+    expect(other[0].invoiceId).toBe(second.id);
+    expect(other[0].documentNumber).toBe('F-2036-002');
+    expect(await loaders.getInvoiceEvents('00000000-0000-4000-8000-000000000000')).toEqual([]);
   });
 });

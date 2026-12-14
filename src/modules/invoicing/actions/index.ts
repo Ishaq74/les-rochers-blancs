@@ -8,12 +8,14 @@ import { adminGuard, dateField, uuidField } from '@/core/action-contract';
 import { freshness } from '@/core/freshness';
 import {
   buildCreditNoteSnapshot,
+  buildInvoiceEvent,
   buildInvoiceSnapshot,
   formatInvoiceNumber,
   isInvoiceIssued,
   isQuoteLocked,
   originalInvoiceReference,
   type CustomerIdentity,
+  type InvoiceEventInput,
   type InvoiceSnapshotData,
 } from '../domain';
 
@@ -125,6 +127,18 @@ async function syncLines(
   await tx.insert(table).values(items.map((item) => ({ ...item, [ownerKey]: ownerId })));
 }
 
+/** The only journal write: an INSERT, inside the same transaction as its cause. */
+async function appendInvoiceEvent(tx: Tx, input: InvoiceEventInput) {
+  const event = buildInvoiceEvent(input);
+  await tx.insert(schema.invoiceEvents).values({
+    invoiceId: event.invoiceId,
+    eventType: event.eventType,
+    occurredAt: new Date(event.occurredAt),
+    documentNumber: event.documentNumber,
+    detail: event.detail,
+  });
+}
+
 /**
  * Creates a correction document. The original invoice is read but never
  * written: "cancelled" is derived from the existence of a cancellation note,
@@ -198,6 +212,14 @@ async function createCorrection(
       }
       throw error;
     }
+
+    await appendInvoiceEvent(tx, {
+      invoiceId: invoice.id,
+      eventType: kind === 'credit' ? 'credit_note' : 'cancelled',
+      occurredAt: issuedAt,
+      documentNumber: number,
+      detail: input.reason ?? null,
+    });
 
     freshness.declareChange('site');
     return { id: note.id, invoiceNumber: number, number, sequence, kind };
@@ -276,6 +298,9 @@ export function createInvoicingActions(database: Database = defaultDb) {
           await tx.update(schema.invoices)
             .set({ invoiceNumber: number, status: 'sent', issueDate, updatedAt: new Date() })
             .where(eq(schema.invoices.id, invoice.id));
+          await appendInvoiceEvent(tx, {
+            invoiceId: invoice.id, eventType: 'issued', occurredAt: issuedAt, documentNumber: number,
+          });
           freshness.declareChange('site');
           return { id: invoice.id, invoiceNumber: number, sequence };
         });
@@ -318,6 +343,41 @@ export function createInvoicingActions(database: Database = defaultDb) {
       handler: (input, ctx) => createCorrection(
         database, { ...input, kind: 'cancellation' }, ctx,
       ),
+    }),
+
+    /**
+     * The seam for the email domain (ticket 05): sending produces a journal
+     * event, but this action does not send anything itself.
+     */
+    recordInvoiceSent: defineAction({
+      input: z.object({
+        invoiceId: uuidField,
+        detail: z.string().optional(),
+      }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.transaction(async (tx: Tx) => {
+          const [invoice] = await tx.select().from(schema.invoices)
+            .where(eq(schema.invoices.id, input.invoiceId));
+          if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+          if (!isInvoiceIssued(invoice.status)) {
+            throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be sent' });
+          }
+          const [snapshotRow] = await tx.select().from(schema.invoiceSnapshots)
+            .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
+          const documentNumber = (snapshotRow?.data as InvoiceSnapshotData | undefined)?.number
+            ?? invoice.invoiceNumber;
+          const occurredAt = new Date().toISOString();
+          await appendInvoiceEvent(tx, {
+            invoiceId: invoice.id,
+            eventType: 'sent',
+            occurredAt,
+            documentNumber,
+            detail: input.detail ?? null,
+          });
+          return { invoiceId: invoice.id, eventType: 'sent', occurredAt, documentNumber };
+        });
+      },
     }),
 
     listInvoiceItems: defineAction({
@@ -460,6 +520,10 @@ export function createInvoicingActions(database: Database = defaultDb) {
           if (!updated.length) {
             throw new ActionError({ code: 'CONFLICT', message: 'Quote already converted' });
           }
+
+          await appendInvoiceEvent(tx, {
+            invoiceId: invoice.id, eventType: 'issued', occurredAt: issuedAt, documentNumber: number,
+          });
 
           freshness.declareChange('site');
           return { invoiceId: invoice.id, invoiceNumber: number, sequence };

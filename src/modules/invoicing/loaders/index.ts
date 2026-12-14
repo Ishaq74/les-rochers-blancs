@@ -1,6 +1,6 @@
-import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { invoices, invoiceSnapshots, creditNotes, quotes } from '@/db/schema';
+import { invoices, invoiceEvents, invoiceSnapshots, creditNotes, quotes } from '@/db/schema';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
 import type { CreditNoteSnapshotData, InvoiceSnapshotData } from '../domain';
 
@@ -118,6 +118,15 @@ export function createInvoicingLoaders(database: Database = defaultDb) {
         .from(creditNotes)
         .where(eq(creditNotes.id, creditNoteId));
       return (row?.data as CreditNoteSnapshotData | undefined) ?? null;
+    },
+
+    /** The append-only lifecycle journal of one invoice, oldest event first. */
+    async getInvoiceEvents(invoiceId: string) {
+      return database
+        .select()
+        .from(invoiceEvents)
+        .where(eq(invoiceEvents.invoiceId, invoiceId))
+        .orderBy(asc(invoiceEvents.occurredAt), asc(invoiceEvents.id));
     },
 
     /** Cancellation is derived: the original row is never marked as such. */

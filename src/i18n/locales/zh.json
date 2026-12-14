@@ -586,6 +586,22 @@
       "errorSave": "保存失败",
       "errorDelete": "删除失败"
     },
+    "journal": {
+      "action": "日志",
+      "title": "发票日志",
+      "subtitle": "记录一次、不可更改的生命周期事件。",
+      "date": "日期和时间",
+      "event": "事件",
+      "document": "单据",
+      "detail": "详情",
+      "empty": "暂无事件记录。",
+      "type": {
+        "issued": "开具",
+        "credit_note": "贷项通知单",
+        "cancelled": "取消",
+        "sent": "发送"
+      }
+    },
     "countSuffix": "facture(s)"
   },
   "quotes": {
