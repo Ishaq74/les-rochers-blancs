@@ -110,9 +110,6 @@ async function getMediaReferences(fileUrl: string) {
   const [{ value: menuImages }] = await db.select({ value: count() }).from(schema.menuItems).where(eq(schema.menuItems.imageUrl, fileUrl));
   if (menuImages > 0) references.push('menu item image(s)');
 
-  const [{ value: serviceImages }] = await db.select({ value: count() }).from(schema.services).where(eq(schema.services.imageUrl, fileUrl));
-  if (serviceImages > 0) references.push('service image(s)');
-
   const [{ value: roomImages }] = await db.select({ value: count() }).from(schema.rooms).where(eq(schema.rooms.imageUrl, fileUrl));
   if (roomImages > 0) references.push('room image(s)');
 
@@ -133,9 +130,6 @@ async function getMediaReferences(fileUrl: string) {
 
   const [{ value: restaurantTranslationCount }] = await db.select({ value: count() }).from(schema.restaurantMenuTranslations).where(ilike(schema.restaurantMenuTranslations.description, search));
   if (restaurantTranslationCount > 0) references.push('restaurant menu descriptions');
-
-  const [{ value: serviceTranslationCount }] = await db.select({ value: count() }).from(schema.serviceTranslations).where(ilike(schema.serviceTranslations.description, search));
-  if (serviceTranslationCount > 0) references.push('service descriptions');
 
   const [{ value: roomTranslationCount }] = await db.select({ value: count() }).from(schema.roomTranslations).where(ilike(schema.roomTranslations.description, search));
   if (roomTranslationCount > 0) references.push('room descriptions');

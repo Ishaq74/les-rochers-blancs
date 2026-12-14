@@ -4,8 +4,6 @@ import { averageFrom100 } from '@/modules/reviews/domain';
 import {
   postReviewHelpfulVotes,
   postReviews,
-  serviceReviewHelpfulVotes,
-  serviceReviews,
   user,
 } from '@/modules/reviews/schema';
 import { tablesFor, type ReviewTargetType } from '@/modules/reviews/targets';
@@ -75,21 +73,7 @@ export function createReviewsLoaders(database: Database = defaultDb) {
         })
         .from(postReviews)
         .where(eq(postReviews.moderationState, 'pending'));
-      const serviceRows = await database
-        .select({
-          id: serviceReviews.id,
-          targetType: serviceReviews.serviceId,
-          rating: serviceReviews.rating,
-          body: serviceReviews.body,
-          state: serviceReviews.moderationState,
-          createdAt: serviceReviews.createdAt,
-        })
-        .from(serviceReviews)
-        .where(eq(serviceReviews.moderationState, 'pending'));
-      return [
-        ...postRows.map((row) => ({ ...row, kind: 'post' as const })),
-        ...serviceRows.map((row) => ({ ...row, kind: 'service' as const })),
-      ];
+      return postRows.map((row) => ({ ...row, kind: 'post' as const }));
     },
 
     async listHelpfulVotes() {
@@ -97,19 +81,12 @@ export function createReviewsLoaders(database: Database = defaultDb) {
         .select({ reviewId: postReviewHelpfulVotes.reviewId, userId: postReviewHelpfulVotes.userId, userName: user.name })
         .from(postReviewHelpfulVotes)
         .innerJoin(user, eq(postReviewHelpfulVotes.userId, user.id));
-      const serviceVotes = await database
-        .select({ reviewId: serviceReviewHelpfulVotes.reviewId, userId: serviceReviewHelpfulVotes.userId, userName: user.name })
-        .from(serviceReviewHelpfulVotes)
-        .innerJoin(user, eq(serviceReviewHelpfulVotes.userId, user.id));
-      return [
-        ...postVotes.map((vote) => ({ ...vote, kind: 'post' as const })),
-        ...serviceVotes.map((vote) => ({ ...vote, kind: 'service' as const })),
-      ];
+      return postVotes.map((vote) => ({ ...vote, kind: 'post' as const }));
     },
 
     /**
-     * Liste d'administration des avis en attente. Les deux cibles (article et
-     * prestation) sont réunies puis triées et paginées par le domaine.
+     * Liste d'administration des avis en attente sur les articles, triée et
+     * paginée par le domaine.
      */
     async listAdminPendingReviews(options: { page?: number; limit?: number; search?: string } = {}) {
       const page = options.page ?? 1;
@@ -125,22 +102,9 @@ export function createReviewsLoaders(database: Database = defaultDb) {
         })
         .from(postReviews)
         .where(eq(postReviews.moderationState, 'pending'));
-      const serviceRows = await database
-        .select({
-          id: serviceReviews.id,
-          targetId: serviceReviews.serviceId,
-          rating: serviceReviews.rating,
-          body: serviceReviews.body,
-          state: serviceReviews.moderationState,
-          createdAt: serviceReviews.createdAt,
-        })
-        .from(serviceReviews)
-        .where(eq(serviceReviews.moderationState, 'pending'));
       const query = options.search?.trim().toLowerCase() ?? '';
-      const rows = [
-        ...postRows.map((row) => ({ ...row, kind: 'post' as const })),
-        ...serviceRows.map((row) => ({ ...row, kind: 'service' as const })),
-      ]
+      const rows = postRows
+        .map((row) => ({ ...row, kind: 'post' as const }))
         .filter((row) => !query || row.body?.toLowerCase().includes(query) || row.kind.includes(query))
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       return paginateRows(rows, page, limit);
@@ -158,22 +122,13 @@ export function createReviewsLoaders(database: Database = defaultDb) {
         })
         .from(postReviewHelpfulVotes)
         .innerJoin(user, eq(postReviewHelpfulVotes.userId, user.id));
-      const serviceVotes = await database
-        .select({
-          reviewId: serviceReviewHelpfulVotes.reviewId,
-          userId: serviceReviewHelpfulVotes.userId,
-          userName: user.name,
-        })
-        .from(serviceReviewHelpfulVotes)
-        .innerJoin(user, eq(serviceReviewHelpfulVotes.userId, user.id));
       const query = options.search?.trim().toLowerCase() ?? '';
-      const rows = [
-        ...postVotes.map((vote) => ({ ...vote, kind: 'post' as const })),
-        ...serviceVotes.map((vote) => ({ ...vote, kind: 'service' as const })),
-      ].filter((vote) => !query
-        || vote.userName?.toLowerCase().includes(query)
-        || vote.reviewId.includes(query)
-        || vote.kind.includes(query));
+      const rows = postVotes
+        .map((vote) => ({ ...vote, kind: 'post' as const }))
+        .filter((vote) => !query
+          || vote.userName?.toLowerCase().includes(query)
+          || vote.reviewId.includes(query)
+          || vote.kind.includes(query));
       return paginateRows(rows, page, limit);
     },
 

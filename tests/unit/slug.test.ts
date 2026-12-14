@@ -26,7 +26,6 @@ describe('auto-slug des formulaires admin', () => {
   const forms = [
     'src/pages/admin/blog.astro',
     'src/modules/blog/components/admin/BlogCategoryAdminPanel.astro',
-    'src/pages/admin/services.astro',
     'src/pages/admin/rooms.astro',
     'src/pages/admin/menus.astro',
     'src/pages/admin/partners.astro',

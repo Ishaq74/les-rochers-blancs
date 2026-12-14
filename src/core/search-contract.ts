@@ -11,8 +11,6 @@
  */
 import { commentTable, postTable } from '@/modules/blog/admin/columns';
 import { blogLoaders } from '@/modules/blog/loaders';
-import { serviceTable } from '@/modules/services/admin/columns';
-import { servicesLoaders } from '@/modules/services/loaders';
 import {
   SEARCH_BEHAVIOUR,
   isSearchSurface,
@@ -63,14 +61,6 @@ export interface SearchDomainLoaders {
     search: string;
     categorySlug?: string;
   }): Promise<PagedLike<Record<string, unknown>>>;
-  listPublicServicesPage(
-    locale: string,
-    search: string,
-    page: number,
-  ): Promise<{
-    items: Array<Record<string, unknown>>;
-    meta: { total: number; page: number; totalPages: number };
-  }>;
   listAdminPosts(args: {
     page?: number;
     limit?: number;
@@ -78,10 +68,6 @@ export interface SearchDomainLoaders {
     publishedOnly?: boolean;
     categoryId?: string;
   }): Promise<PagedLike<Record<string, unknown>>>;
-  listAdminServices(args: {
-    search?: string;
-    sortOrder?: string;
-  }): Promise<{ items: Array<Record<string, unknown>> }>;
   listAdminComments(args: {
     page?: number;
     search?: string;
@@ -94,17 +80,8 @@ export interface SearchDomainLoaders {
 export const domainLoaders: SearchDomainLoaders = {
   listPublishedPosts: (args) =>
     blogLoaders.listPublishedPosts(args) as unknown as Promise<PagedLike<Record<string, unknown>>>,
-  listPublicServicesPage: (locale, search, page) =>
-    servicesLoaders.listPublicServicesPage(locale, search, page) as unknown as Promise<{
-      items: Array<Record<string, unknown>>;
-      meta: { total: number; page: number; totalPages: number };
-    }>,
   listAdminPosts: (args) =>
     blogLoaders.listAdminPosts(args) as unknown as Promise<PagedLike<Record<string, unknown>>>,
-  listAdminServices: (args) =>
-    servicesLoaders.listAdminServices(args) as unknown as Promise<{
-      items: Array<Record<string, unknown>>;
-    }>,
   listAdminComments: (args) =>
     blogLoaders.listAdminComments(args) as unknown as Promise<PagedLike<Record<string, unknown>>>,
 };
@@ -160,11 +137,6 @@ function publicItem(item: Record<string, unknown>, fields: readonly string[]) {
 const BLOG_FIELDS = [
   'id', 'slug', 'title', 'excerpt', 'imageUrl', 'publishedAt',
   'categories', 'author', 'commentsCount', 'rating', 'reviewCount',
-] as const;
-
-const SERVICE_FIELDS = [
-  'id', 'slug', 'name', 'description', 'imageUrl', 'icon', 'sortOrder',
-  'metaTitle', 'metaDescription', 'ratingAverage', 'ratingCount',
 ] as const;
 
 interface RowDescriptor {
@@ -239,21 +211,6 @@ export async function executeSearch(
         pagination: paginationOf(result, 20),
       };
     }
-    case 'services': {
-      const result = await loaders.listPublicServicesPage(lang, query, input.page);
-      return {
-        surface: input.surface,
-        query,
-        page: result.meta.page,
-        items: result.items.map((item) => publicItem(item, SERVICE_FIELDS)),
-        pagination: {
-          total: result.meta.total,
-          page: result.meta.page,
-          totalPages: result.meta.totalPages,
-          pageSize: 9,
-        },
-      };
-    }
     case 'admin-blog': {
       const result = await loaders.listAdminPosts({
         page: input.page,
@@ -268,27 +225,6 @@ export async function executeSearch(
         page: result.page,
         items: adminRows(postTable, result.items, result, lang),
         pagination: paginationOf(result, 20),
-      };
-    }
-    case 'admin-services': {
-      // Le loader d'administration des prestations n'est pas paginé : la page
-      // SSR en fait une seule vue, le contrat conserve donc le même total.
-      const result = await loaders.listAdminServices({
-        search: query,
-        sortOrder: input.sort || undefined,
-      });
-      const rows = adminRows(serviceTable, result.items, result, lang);
-      return {
-        surface: input.surface,
-        query,
-        page: 1,
-        items: rows,
-        pagination: {
-          total: rows.length,
-          page: 1,
-          totalPages: rows.length > 0 ? 1 : 0,
-          pageSize: rows.length || 1,
-        },
       };
     }
     case 'admin-comments': {

@@ -98,7 +98,7 @@ export const guestRecordsActions = {
     input: z.object({
       id: uuidField.optional(),
       clientId: uuidField.nullable().optional(),
-      type: z.enum(['room', 'restaurant', 'service']),
+      type: z.enum(['room', 'restaurant']),
       referenceId: uuidField.nullable().optional(),
       status: z.enum(['pending', 'confirmed', 'cancelled', 'completed']).default('pending'),
       startDate: datetimeField,

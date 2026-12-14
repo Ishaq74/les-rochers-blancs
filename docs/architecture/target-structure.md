@@ -4,7 +4,7 @@
 
 `src/` contient (hors `node_modules`) : `core` 23 fichiers, `modules` 184, `components` 251 (dont les primitives Starwind), `pages` 36, `lib` 7, `actions` 1, `database/data` 31, plus `auth`, `db`, `i18n`, `layouts`, `styles`, `assets`.
 
-Les douze modules de domaine sont `blog`, `booking`, `contact`, `content`, `dashboard`, `gallery`, `guest-records`, `hotel`, `media`, `restaurant`, `reviews`, `services`. Les contrats partagés vivent dans `src/core`. Le registre d'actions est un adapter unique dans `src/actions/index.ts`.
+Les onze modules de domaine sont `blog`, `booking`, `contact`, `content`, `dashboard`, `gallery`, `guest-records`, `hotel`, `media`, `restaurant`, `reviews`. Les contrats partagés vivent dans `src/core`. Le registre d'actions est un adapter unique dans `src/actions/index.ts`.
 
 Le désordre ressenti vient de six doublures de propriété, pas du nombre de modules :
 

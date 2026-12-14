@@ -124,7 +124,6 @@ for (const key of ['category', 'published', 'sort', 'status']) {
 
   /** Cartes vivantes : même grille et même vocabulaire visuel que le rendu serveur. */
   function resultCards(panel: HTMLElement, items: LiveItem[]): HTMLElement {
-    const surface = panel.dataset.surface ?? '';
     const root = (panel.dataset.basePath ?? location.pathname).replace(/\/$/, '');
     const view = panel.dataset.view ?? 'grid';
     const lang = panel.dataset.lang ?? '';
@@ -132,9 +131,7 @@ for (const key of ['category', 'published', 'sort', 'status']) {
     grid.className =
       view === 'horizontal' || view === 'list'
         ? 'flex flex-col gap-4'
-        : surface === 'services'
-          ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-3'
-          : 'grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+        : 'grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
 
     for (const item of items) {
       const slug = asText(item.slug);
@@ -195,7 +192,7 @@ for (const key of ['category', 'published', 'sort', 'status']) {
         body.append(summary);
       }
 
-      // Note moyenne : `rating`/`reviewCount` (blog) ou `ratingAverage`/`ratingCount` (services).
+      // Note moyenne : valeur et nombre d'avis portés par la carte.
       const rating = ratingOf(item);
       if (rating) {
         const ratingRow = document.createElement('p');
@@ -339,7 +336,7 @@ for (const key of ['category', 'published', 'sort', 'status']) {
 
       // La pagination publique vit à côté du panneau de résultats ; on la
       // délègue sur leur parent commun pour rester valide après un re-rendu.
-      if (deps.surface !== 'blog' && deps.surface !== 'services') return;
+      if (deps.surface !== 'blog') return;
       const resultsPanel = document.querySelector<HTMLElement>('[data-search-results]');
       const clickRoot = resultsPanel?.parentElement ?? document;
       clickRoot.addEventListener('click', (event) => {

@@ -11,7 +11,7 @@ interface Props {
     authorName: string;
     helpfulCount: number;
   }>;
-  targetType: 'post' | 'service';
+  targetType: 'post';
   lang: Locale;
 }
 
@@ -35,7 +35,7 @@ const { reviews, targetType, lang } = Astro.props;
   // Un script `define:vars` serait inline : les imports n'y sont pas résolus
   // par Astro et le bouton resterait mort dans le navigateur.
   for (const list of document.querySelectorAll<HTMLElement>('[data-review-list]')) {
-    const targetType = list.dataset.targetType as 'post' | 'service' | undefined;
+    const targetType = list.dataset.targetType as 'post' | undefined;
     if (!targetType) continue;
     for (const button of list.querySelectorAll<HTMLButtonElement>('[data-helpful]')) {
       button.addEventListener('click', async () => {

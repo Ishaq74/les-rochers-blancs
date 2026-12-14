@@ -301,7 +301,6 @@
       "dashboard": "仪表盘",
       "pages": "页面",
       "menu": "餐厅菜单",
-      "services": "服务",
       "formations": "培训",
       "blog": "博客",
       "blogCategories": "博客分类",
@@ -528,7 +527,6 @@
     "type": {
       "room": "客房",
       "restaurant": "餐厅",
-      "service": "服务",
       "formation": "培训"
     },
     "toast": {
@@ -820,48 +818,6 @@
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
       "noComments": "Aucun commentaire pour le moment."
-    }
-  },
-  "services": {
-    "intro": "从滑雪到徒步，了解塞姆诺兹 Les Rochers Blancs 提供的活动与服务。",
-    "cocoon": {
-      "title": "更多发现",
-      "services": "其他服务",
-      "articles": "博客文章"
-    },
-    "title": "服务管理",
-    "subtitle": "管理设施服务",
-    "new": "添加服务",
-    "editTitle": "编辑服务",
-    "newTitle": "新建服务",
-    "confirmDelete": "删除此服务？",
-    "noItems": "暂无服务",
-    "label": "服务",
-    "category": "类别",
-    "rating": "评分",
-    "reviews": "条评价",
-    "details": "服务详情",
-    "activeLabel": "活跃",
-    "inactiveLabel": "不活跃",
-    "toggleActive": "活跃",
-    "form": {
-      "slug": "标识",
-      "icon": "图标（lucide 名称）",
-      "imageUrl": "图片链接"
-    },
-    "table": {
-      "name": "名称",
-      "slug": "标识",
-      "icon": "图标",
-      "status": "状态",
-      "actions": "操作"
-    },
-    "toast": {
-      "created": "服务已创建",
-      "updated": "服务已更新",
-      "deleted": "服务已删除",
-      "errorSave": "保存失败",
-      "errorDelete": "删除失败"
     }
   },
   "formations": {

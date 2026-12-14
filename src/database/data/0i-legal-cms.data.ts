@@ -32,7 +32,7 @@ const rows: Translation[] = [
   { id: 'a0000000-0000-4000-8000-000000000026', sectionKey: 'legal_cgv', fieldKey: 'title', locale: 'en', content: "General terms & conditions" },
   { id: 'a0000000-0000-4000-8000-000000000027', sectionKey: 'legal_cgv', fieldKey: 'title', locale: 'ar', content: "الشروط العامة" },
   { id: 'a0000000-0000-4000-8000-000000000028', sectionKey: 'legal_cgv', fieldKey: 'title', locale: 'zh', content: "一般条款" },
-  { id: 'a0000000-0000-4000-8000-000000000029', sectionKey: 'legal_cgv', fieldKey: 'intro', locale: 'fr', content: "Les présentes conditions générales régissent l'utilisation du site internet et les prestations d'hébergement et de restauration proposées par Les Rochers Blancs." },
+  { id: 'a0000000-0000-4000-8000-000000000029', sectionKey: 'legal_cgv', fieldKey: 'intro', locale: 'fr', content: "Les présentes conditions générales régissent l'utilisation du site internet et les offres d'hébergement et de restauration proposées par Les Rochers Blancs." },
   { id: 'a0000000-0000-4000-8000-000000000030', sectionKey: 'legal_cgv', fieldKey: 'intro', locale: 'en', content: "These general terms and conditions govern the use of this website and the accommodation and restaurant services offered by Les Rochers Blancs." },
   { id: 'a0000000-0000-4000-8000-000000000031', sectionKey: 'legal_cgv', fieldKey: 'intro', locale: 'ar', content: "تحكم هذه الشروط العامة استخدام هذا الموقع وخدمات الإقامة والمطعم المقدمة من Les Rochers Blancs." },
   { id: 'a0000000-0000-4000-8000-000000000032', sectionKey: 'legal_cgv', fieldKey: 'intro', locale: 'zh', content: "这些一般条款适用于本网站的使用以及Les Rochers Blancs提供的住宿和餐饮服务。" },

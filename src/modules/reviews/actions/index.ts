@@ -6,7 +6,7 @@ import { intake } from '@/core/intake-policy';
 import { assertModerationTransition } from '@/core/moderation';
 import { canSubmitReview, validateRating } from '@/modules/reviews/domain';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
-import { blogPosts, services } from '@/modules/reviews/schema';
+import { blogPosts } from '@/modules/reviews/schema';
 import { tablesFor, type ReviewTarget } from '@/modules/reviews/targets';
 import {
   deleteHelpfulVoteInput,
@@ -28,17 +28,15 @@ export const reviewsActions = {
       }
       validateRating(input.rating);
 
-      const { target, reviews, ref } = tablesFor(input.targetType);
-      const visible = input.targetType === 'post'
-        ? eq(blogPosts.isPublished, true)
-        : eq(services.isActive, true);
+      const { target, reviews } = tablesFor(input.targetType);
+      const visible = eq(blogPosts.isPublished, true);
       const [found] = await db.select({ id: target.id }).from(target)
         .where(and(eq(target.id, input.targetId), visible));
       if (!found) throw new ActionError({ code: 'NOT_FOUND', message: 'Target not found' });
 
       try {
         const [row] = await db.insert(reviews).values({
-          [ref.name]: input.targetId,
+          postId: input.targetId,
           authorId: ctx.locals.user!.id,
           rating: input.rating,
           body: input.body?.trim() || null,

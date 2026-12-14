@@ -11,9 +11,7 @@
 /** Surfaces dont le chargement est déjà possédé par un domaine. */
 export const SEARCH_SURFACES = [
   'blog',
-  'services',
   'admin-blog',
-  'admin-services',
   'admin-comments',
 ] as const;
 

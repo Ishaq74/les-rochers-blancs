@@ -1,7 +1,7 @@
 import { z } from 'astro/zod';
 import { uuidField } from '@/core/action-contract';
 
-export const reviewTargetType = z.enum(['post', 'service']);
+export const reviewTargetType = z.enum(['post']);
 
 export const submitReviewInput = z.object({
   targetType: reviewTargetType,

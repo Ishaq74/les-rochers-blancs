@@ -45,7 +45,7 @@ describe("migrations on a fresh database", () => {
   it("creates the tables the site reads", async () => {
     const rows = await sql`select table_name from information_schema.tables where table_schema = 'public'`;
     const names = rows.map((row) => row.table_name);
-    for (const table of ["blog_posts", "services", "comments", "media", "gallery_images", "pages"]) {
+    for (const table of ["blog_posts", "comments", "media", "gallery_images", "pages"]) {
       expect(names).toContain(table);
     }
   });

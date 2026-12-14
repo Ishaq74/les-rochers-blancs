@@ -12,7 +12,6 @@ vi.mock("@/core/deployment-config", () => ({
 }));
 
 import { blogPostJsonLd } from "@/modules/blog/seo";
-import { serviceJsonLd, serviceListJsonLd } from "@/modules/services/seo";
 import { galleryJsonLd } from "@/modules/gallery/seo";
 import { homeJsonLd } from "@/modules/content/seo";
 import { resolveAssetUrl } from "@/core/urls";
@@ -31,16 +30,6 @@ describe("module SEO builders", () => {
       description: "Description",
       mainEntityOfPage: `${origin}/fr/blog/article`,
     });
-  });
-
-  it("reste lisible quand les métadonnées SEO sont absentes", () => {
-    const json = serviceJsonLd(
-      { slug: "ski", name: "Ski", description: "Pistes" },
-      { title: "Ski", slug: "ski", lang: "en" },
-    );
-    expect(json).toMatchObject({ '@type': 'Service', name: "Ski", description: "Pistes" });
-    expect(serviceListJsonLd([{ slug: "ski", name: "Ski" }], { title: "Services", lang: "fr" }))
-      .toMatchObject({ '@type': 'ItemList', itemListElement: [{ position: 1, name: "Ski" }] });
   });
 
   it("ne préfixe pas l'origine sur une URL d'image absolue", () => {

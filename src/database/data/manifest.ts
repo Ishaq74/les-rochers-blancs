@@ -15,8 +15,6 @@ export interface SeedEntry {
 export const seedManifest: SeedEntry[] = [
   { dataFile: '01-users.data.ts', schemaExport: 'user', label: 'users' },
   { dataFile: '02-site-settings.data.ts', schemaExport: 'siteSettings', label: 'site settings' },
-  { dataFile: '03-services.data.ts', schemaExport: 'services', label: 'services' },
-  { dataFile: '03b-service-translations.data.ts', schemaExport: 'serviceTranslations', label: 'service translations' },
   { dataFile: '04-gallery-images.data.ts', schemaExport: 'galleryImages', label: 'gallery images' },
   { dataFile: '04b-gallery-image-translations.data.ts', schemaExport: 'galleryImageTranslations', label: 'gallery image translations' },
   { dataFile: '05-rooms.data.ts', schemaExport: 'rooms', label: 'rooms' },

@@ -9,7 +9,6 @@ import { hotelActions } from '@/modules/hotel/actions';
 import { mediaActions } from '@/modules/media/actions';
 import { restaurantActions } from '@/modules/restaurant/actions';
 import { reviewsActions } from '@/modules/reviews/actions';
-import { servicesActions } from '@/modules/services/actions';
 import { settingsActions } from '@/modules/settings/actions';
 
 /**
@@ -53,9 +52,6 @@ export const server = {
   listGallery: galleryActions.listGallery,
   saveGalleryImage: galleryActions.saveGalleryImage,
   deleteGalleryImage: galleryActions.deleteGalleryImage,
-  listServices: servicesActions.listServices,
-  saveService: servicesActions.saveService,
-  deleteService: servicesActions.deleteService,
   listBlogPosts: blogActions.listBlogPosts,
   listComments: blogActions.listComments,
   approveComment: blogActions.approveComment,

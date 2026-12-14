@@ -12,8 +12,8 @@ const votes = [
 ];
 
 describe('Reviews admin loaders', () => {
-  it('réunit les avis en attente des deux cibles et les pagine', async () => {
-    const { database } = fakeAdminDb([[review], [], [], []]);
+  it('réunit les avis en attente et les pagine', async () => {
+    const { database } = fakeAdminDb([[review], []]);
     const loaders = createReviewsLoaders(database as never);
 
     const result = await loaders.listAdminPendingReviews({ page: 1, limit: 1 });

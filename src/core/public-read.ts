@@ -10,8 +10,8 @@ export interface PublicReadResult<T> {
 export interface PublicReadOptions<TRow, TItem> {
   /**
    * Charge les lignes pour la requête normalisée (trim + lowercase).
-   * C'est ici que se trouve la recherche : préfiltre SQL (Post) ou lecture
-   * complète suivie d'un filtre en mémoire (Service).
+   * C'est ici que se trouve la recherche : préfiltre SQL ou lecture
+   * complète suivie d'un filtre en mémoire.
    */
   loadRows: (query: string) => Promise<ReadonlyArray<TRow>> | ReadonlyArray<TRow>;
   locale: string;

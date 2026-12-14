@@ -301,7 +301,6 @@
       "dashboard": "لوحة التحكم",
       "pages": "الصفحات",
       "menu": "قوائم المطعم",
-      "services": "الخدمات",
       "formations": "الدورات",
       "blog": "المدونة",
       "blogCategories": "فئات المدونة",
@@ -528,7 +527,6 @@
     "type": {
       "room": "غرفة",
       "restaurant": "مطعم",
-      "service": "خدمة",
       "formation": "تدريب"
     },
     "toast": {
@@ -820,48 +818,6 @@
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
       "noComments": "Aucun commentaire pour le moment."
-    }
-  },
-  "services": {
-    "intro": "من التزلج إلى المشي، اكتشف الأنشطة والخدمات التي يقدمها روشر بلان في سيمونوز قرب أنسي.",
-    "cocoon": {
-      "title": "اكتشف أيضاً",
-      "services": "خدماتنا الأخرى",
-      "articles": "على المدوّنة"
-    },
-    "title": "الخدمات",
-    "subtitle": "إدارة خدمات المنشأة",
-    "new": "إضافة خدمة",
-    "editTitle": "تعديل الخدمة",
-    "newTitle": "خدمة جديدة",
-    "confirmDelete": "حذف هذه الخدمة؟",
-    "noItems": "لا توجد خدمات",
-    "label": "خدمة",
-    "category": "الفئة",
-    "rating": "التقييم",
-    "reviews": "تقييمات",
-    "details": "تفاصيل الخدمة",
-    "activeLabel": "نشطة",
-    "inactiveLabel": "غير نشطة",
-    "toggleActive": "نشطة",
-    "form": {
-      "slug": "المعرّف",
-      "icon": "الأيقونة (اسم lucide)",
-      "imageUrl": "رابط الصورة"
-    },
-    "table": {
-      "name": "الاسم",
-      "slug": "المعرّف",
-      "icon": "أيقونة",
-      "status": "الحالة",
-      "actions": "إجراءات"
-    },
-    "toast": {
-      "created": "تم إنشاء الخدمة",
-      "updated": "تم تحديث الخدمة",
-      "deleted": "تم حذف الخدمة",
-      "errorSave": "خطأ في الحفظ",
-      "errorDelete": "خطأ في الحذف"
     }
   },
   "formations": {

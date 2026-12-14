@@ -301,7 +301,6 @@
       "dashboard": "Dashboard",
       "pages": "Pages",
       "menu": "Menus Restaurant",
-      "services": "Services",
       "formations": "Formations",
       "blog": "Blog",
       "blogCategories": "Catégories blog",
@@ -528,7 +527,6 @@
     "type": {
       "room": "Chambre",
       "restaurant": "Restaurant",
-      "service": "Service",
       "formation": "Formation"
     },
     "toast": {
@@ -820,48 +818,6 @@
       "deleted": "Commentaire supprimé",
       "confirmDelete": "Supprimer ce commentaire ?",
       "error": "Erreur"
-    }
-  },
-  "services": {
-    "intro": "Du ski à la randonnée, découvrez les activités et services proposés aux Rochers Blancs, au Semnoz près d'Annecy.",
-    "cocoon": {
-      "title": "À découvrir aussi",
-      "services": "Nos autres prestations",
-      "articles": "Sur le blog"
-    },
-    "title": "Services",
-    "subtitle": "Gérez les services de l'établissement",
-    "new": "Ajouter un service",
-    "editTitle": "Modifier le service",
-    "newTitle": "Nouveau service",
-    "confirmDelete": "Supprimer ce service ?",
-    "noItems": "Aucun service",
-    "label": "Prestation",
-    "category": "Catégorie",
-    "rating": "Note",
-    "reviews": "avis",
-    "details": "Fiche du service",
-    "activeLabel": "Actif",
-    "inactiveLabel": "Inactif",
-    "toggleActive": "Actif",
-    "form": {
-      "slug": "Slug (identifiant)",
-      "icon": "Icône (nom lucide)",
-      "imageUrl": "URL de l'image"
-    },
-    "table": {
-      "name": "Nom",
-      "slug": "Slug",
-      "icon": "Icône",
-      "status": "Statut",
-      "actions": "Actions"
-    },
-    "toast": {
-      "created": "Service créé",
-      "updated": "Service mis à jour",
-      "deleted": "Service supprimé",
-      "errorSave": "Erreur lors de la sauvegarde",
-      "errorDelete": "Erreur lors de la suppression"
     }
   },
   "formations": {
@@ -1361,7 +1317,7 @@
       {
         "id": "cgv",
         "title": "Conditions générales",
-        "intro": "Les présentes conditions générales régissent l'utilisation du site internet et les prestations d'hébergement et de restauration proposées par Les Rochers Blancs.",
+        "intro": "Les présentes conditions générales régissent l'utilisation du site internet et les offres d'hébergement et de restauration proposées par Les Rochers Blancs.",
         "items": [
           {
             "question": "Objet",

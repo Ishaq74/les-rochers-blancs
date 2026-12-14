@@ -10,9 +10,7 @@ import {
 
 const PUBLIC_KINDS: readonly PresentationKind[] = [
   "blog-list",
-  "services-list",
   "blog-reader",
-  "services-reader",
 ];
 
 describe("presentation preferences", () => {
@@ -27,20 +25,8 @@ describe("presentation preferences", () => {
       allowed: ["grid", "horizontal"],
       fallback: "grid",
     });
-    expect(PRESENTATIONS["services-list"]).toMatchObject({
-      storageKey: "services-view",
-      storage: "cookie",
-      allowed: ["grid", "list"],
-      fallback: "grid",
-    });
     expect(PRESENTATIONS["blog-reader"]).toMatchObject({
       storageKey: "blog-reader",
-      storage: "cookie",
-      allowed: ["standard", "reader"],
-      fallback: "standard",
-    });
-    expect(PRESENTATIONS["services-reader"]).toMatchObject({
-      storageKey: "services-reader",
       storage: "cookie",
       allowed: ["standard", "reader"],
       fallback: "standard",
@@ -61,7 +47,6 @@ describe("presentation preferences", () => {
       get(name: string) {
         const values: Record<string, string> = {
           "blog-view": "horizontal",
-          "services-view": "unknown",
           "blog-reader": "reader",
         };
         return values[name] ? { value: values[name] } : undefined;
@@ -69,9 +54,7 @@ describe("presentation preferences", () => {
     };
     const source = cookieSource(cookies);
     expect(resolvePresentation("blog-list", source)).toBe("horizontal");
-    expect(resolvePresentation("services-list", source)).toBe("grid");
     expect(resolvePresentation("blog-reader", source)).toBe("reader");
-    expect(resolvePresentation("services-reader", source)).toBe("standard");
   });
 
   it("falls back for every public kind when no preference is stored", () => {
@@ -92,21 +75,7 @@ describe("presentation preferences", () => {
         ],
         spacing: "mt-6",
       },
-      "services-list": {
-        options: [
-          { value: "grid", labelKey: "common.gridView", icon: "mdi:view-grid" },
-          { value: "list", labelKey: "common.listView", icon: "mdi:view-headline" },
-        ],
-        spacing: "mt-6",
-      },
       "blog-reader": {
-        options: [
-          { value: "standard", labelKey: "common.standardView", icon: "mdi:file-document-outline" },
-          { value: "reader", labelKey: "common.readerView", icon: "mdi:book-open-outline" },
-        ],
-        spacing: "mt-4",
-      },
-      "services-reader": {
         options: [
           { value: "standard", labelKey: "common.standardView", icon: "mdi:file-document-outline" },
           { value: "reader", labelKey: "common.readerView", icon: "mdi:book-open-outline" },

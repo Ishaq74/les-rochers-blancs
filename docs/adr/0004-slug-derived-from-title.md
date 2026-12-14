@@ -1,6 +1,6 @@
 # Slug dérivé du titre, jamais saisi à la main
 
-Tous les formulaires d'administration (blog, catégories, prestations, chambres, suppléments, menus, partenaires, pages CMS) remplissent le slug depuis le titre — la traduction française quand le formulaire est multilingue — via un seul comportement partagé branché par `data-slug-form` / `data-slug-source` / `data-slug-target`. Le champ reste éditable.
+Tous les formulaires d'administration (blog, catégories, chambres, suppléments, menus, partenaires, pages CMS) remplissent le slug depuis le titre — la traduction française quand le formulaire est multilingue — via un seul comportement partagé branché par `data-slug-form` / `data-slug-source` / `data-slug-target`. Le champ reste éditable.
 
 Le slug est dérivé à la création et **préservé lors d'une modification du titre** : les URL, canonicals, JSON-LD, avis et commentaires sont indexés par slug, donc le régénérer à chaque édition casserait des liens publiés. L'administrateur peut le corriger manuellement ; un `reset` du formulaire réactive la génération automatique.
 

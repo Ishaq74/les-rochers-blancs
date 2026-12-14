@@ -25,7 +25,7 @@ export const reservationStatusEnum = pgEnum('reservation_status', [
 ]);
 
 export const reservationTypeEnum = pgEnum('reservation_type', [
-  'room', 'restaurant', 'service',
+  'room', 'restaurant',
 ]);
 
 export const invoiceStatusEnum = pgEnum('invoice_status', [
@@ -193,38 +193,6 @@ export const menuItemTranslations = pgTable('menu_item_translations', {
   description: text('description'),
 }, (table) => [
   uniqueIndex('item_trans_unique').on(table.itemId, table.locale),
-]);
-
-// =====================================================
-// SERVICES
-// =====================================================
-
-export const services = pgTable('services', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  slug: text('slug').notNull().unique(),
-  icon: text('icon'),
-  imageUrl: text('image_url'),
-  isActive: boolean('is_active').notNull().default(true),
-  sortOrder: integer('sort_order').notNull().default(0),
-  ratingAverage100: integer('rating_average_100').notNull().default(0),
-  ratingCount: integer('rating_count').notNull().default(0),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  index('idx_services_slug').on(table.slug),
-]);
-
-export const serviceTranslations = pgTable('service_translations', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  serviceId: uuid('service_id').notNull().references(() => services.id, { onDelete: 'cascade' }),
-  locale: text('locale').notNull(),
-  name: text('name').notNull(),
-  description: text('description'),
-  content: text('content'),
-  metaTitle: text('meta_title'),
-  metaDescription: text('meta_description'),
-}, (table) => [
-  uniqueIndex('svc_trans_unique').on(table.serviceId, table.locale),
 ]);
 
 // =====================================================
@@ -717,20 +685,6 @@ export const postReviews = pgTable('post_reviews', {
   check('post_reviews_rating_check', sql`${table.rating} >= 1 and ${table.rating} <= 5`),
 ]);
 
-export const serviceReviews = pgTable('service_reviews', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  serviceId: uuid('service_id').notNull().references(() => services.id, { onDelete: 'cascade' }),
-  authorId: text('author_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
-  rating: integer('rating').notNull(),
-  body: text('body'),
-  moderationState: moderationStateEnum('moderation_state').notNull().default('pending'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [
-  uniqueIndex('service_reviews_target_author_unique').on(table.serviceId, table.authorId),
-  check('service_reviews_rating_check', sql`${table.rating} >= 1 and ${table.rating} <= 5`),
-]);
-
 export const postReviewHelpfulVotes = pgTable('post_review_helpful_votes', {
   reviewId: uuid('review_id').notNull().references(() => postReviews.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
@@ -738,15 +692,8 @@ export const postReviewHelpfulVotes = pgTable('post_review_helpful_votes', {
   primaryKey({ columns: [table.reviewId, table.userId] }),
 ]);
 
-export const serviceReviewHelpfulVotes = pgTable('service_review_helpful_votes', {
-  reviewId: uuid('review_id').notNull().references(() => serviceReviews.id, { onDelete: 'cascade' }),
-  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
-}, (table) => [
-  primaryKey({ columns: [table.reviewId, table.userId] }),
-]);
-
 // Une seule réaction par compte et par article : changer de réaction remplace
-// la précédente (contrat partagé avec les modules services et voyages).
+// la précédente.
 export const postReactions = pgTable('post_reactions', {
   postId: uuid('post_id').notNull().references(() => blogPosts.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),

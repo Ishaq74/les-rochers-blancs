@@ -1,9 +1,9 @@
 /**
  * Shared progress wiring for the domain-neutral reading shell.
  *
- * Both Post and Service readers render the same shell, so the scroll binding
- * lives here once. Re-initialisation is safe: a new shell after a view
- * transition gets a fresh bar, and the document listener is installed once.
+ * Content readers render the same shell, so the scroll binding lives here
+ * once. Re-initialisation is safe: a new shell after a view transition gets a
+ * fresh bar, and the document listener is installed once.
  */
 
 const ARTICLE = '[data-reader-article]';

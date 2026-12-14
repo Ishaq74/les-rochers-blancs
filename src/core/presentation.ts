@@ -13,9 +13,7 @@
 
 export type PresentationKind =
   | 'blog-list'
-  | 'services-list'
-  | 'blog-reader'
-  | 'services-reader';
+  | 'blog-reader';
 
 export type PresentationStorage = 'cookie';
 
@@ -71,14 +69,8 @@ export const PRESENTATIONS = {
   'blog-list': definePresentation(
     'blog-view', 'cookie', [VIEW_OPTIONS.grid, VIEW_OPTIONS.horizontal], 'grid', 'mt-6',
   ),
-  'services-list': definePresentation(
-    'services-view', 'cookie', [VIEW_OPTIONS.grid, VIEW_OPTIONS.list], 'grid', 'mt-6',
-  ),
   'blog-reader': definePresentation(
     'blog-reader', 'cookie', [VIEW_OPTIONS.standard, VIEW_OPTIONS.reader], 'standard', 'mt-4',
-  ),
-  'services-reader': definePresentation(
-    'services-reader', 'cookie', [VIEW_OPTIONS.standard, VIEW_OPTIONS.reader], 'standard', 'mt-4',
   ),
 } satisfies Record<PresentationKind, PresentationPreference<string>>;
 

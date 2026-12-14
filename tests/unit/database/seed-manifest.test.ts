@@ -5,8 +5,6 @@ import * as schema from "@/db/schema";
 import { seedManifest } from "@/database/data/manifest";
 import users from "@/database/data/01-users.data";
 import settings from "@/database/data/02-site-settings.data";
-import services from "@/database/data/03-services.data";
-import serviceTranslations from "@/database/data/03b-service-translations.data";
 import galleryImages from "@/database/data/04-gallery-images.data";
 import galleryImageTranslations from "@/database/data/04b-gallery-image-translations.data";
 import rooms from "@/database/data/05-rooms.data";
@@ -40,8 +38,6 @@ import reactions from "@/database/data/18-blog-reactions.data";
 const datasets: Record<string, Record<string, unknown>[]> = {
   "01-users.data.ts": users as Record<string, unknown>[],
   "02-site-settings.data.ts": settings as Record<string, unknown>[],
-  "03-services.data.ts": services as Record<string, unknown>[],
-  "03b-service-translations.data.ts": serviceTranslations as Record<string, unknown>[],
   "04-gallery-images.data.ts": galleryImages as Record<string, unknown>[],
   "04b-gallery-image-translations.data.ts": galleryImageTranslations as Record<string, unknown>[],
   "05-rooms.data.ts": rooms as Record<string, unknown>[],
@@ -90,8 +86,6 @@ const dataDir = resolve(process.cwd(), "src/database/data");
 const expected = [
   ["01-users.data.ts", "user"],
   ["02-site-settings.data.ts", "siteSettings"],
-  ["03-services.data.ts", "services"],
-  ["03b-service-translations.data.ts", "serviceTranslations"],
   ["04-gallery-images.data.ts", "galleryImages"],
   ["04b-gallery-image-translations.data.ts", "galleryImageTranslations"],
   ["05-rooms.data.ts", "rooms"],
@@ -189,7 +183,7 @@ describe("seed manifest", () => {
     }
   });
 
-  it("couvre les quatre langues pour chaque chambre, option, menu, prestation et saison", () => {
+  it("couvre les quatre langues pour chaque chambre, option, menu et saison", () => {
     const locales = ["fr", "en", "ar", "zh"];
     const check = (
       rows: Record<string, unknown>[],
@@ -216,7 +210,6 @@ describe("seed manifest", () => {
     check(restaurantMenuTranslations, "menuId", restaurantMenus.length, "menu translations");
     check(menuCategoryTranslations, "categoryId", menuCategories.length, "category translations");
     check(menuItemTranslations, "itemId", menuItems.length, "menu item translations");
-    check(serviceTranslations, "serviceId", services.length, "service translations");
   });
 
   it("déclare des clés naturelles ciblées pour les openings et le CMS", () => {
@@ -287,29 +280,6 @@ describe("seed manifest", () => {
     ).sort();
     expect(inserting).toEqual(["create-admin.ts", "seed-manifest.ts"]);
     expect(readFileSync(resolve(scriptsDir, "seed.ts"), "utf8")).not.toMatch(/\.insert\(/);
-  });
-
-  it("couvre les quatre langues et le cocon des prestations", () => {
-    const locales = ["fr", "en", "ar", "zh"];
-    const perService = new Map<string, Set<string>>();
-    for (const row of serviceTranslations) {
-      const set = perService.get(row.serviceId) ?? new Set<string>();
-      set.add(row.locale);
-      perService.set(row.serviceId, set);
-    }
-    expect(perService.size).toBe(4);
-    for (const set of perService.values()) {
-      expect([...set].sort()).toEqual([...locales].sort());
-    }
-    for (const row of serviceTranslations.filter((row) => row.locale === "fr" || row.locale === "en")) {
-      const rendered = `${row.metaTitle} — Les Rochers Blancs`;
-      expect(rendered.length, row.metaTitle).toBeGreaterThanOrEqual(60);
-      expect(rendered.length, row.metaTitle).toBeLessThanOrEqual(80);
-      expect(row.metaTitle).not.toContain("Rochers Blancs");
-      expect(row.content).toContain("](/" + row.locale + "/services/");
-      expect(row.content).toContain("](/" + row.locale + "/blog/");
-      expect(row.content).toContain("## ");
-    }
   });
 
   it("fournit un texte alternatif dans les quatre langues pour chaque photo", () => {

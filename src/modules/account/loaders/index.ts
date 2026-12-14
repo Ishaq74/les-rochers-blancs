@@ -9,8 +9,6 @@ import {
   postReviews,
   quotes,
   reservations,
-  serviceReviews,
-  services,
 } from '@/db/schema';
 
 type Database = typeof defaultDb;
@@ -51,7 +49,6 @@ export function createAccountLoaders(database: Database = defaultDb) {
         reservationRows,
         commentRows,
         postReviewRows,
-        serviceReviewRows,
         messageRows,
       ] = await Promise.all([
         database
@@ -121,19 +118,6 @@ export function createAccountLoaders(database: Database = defaultDb) {
           .orderBy(desc(postReviews.createdAt)),
         database
           .select({
-            id: serviceReviews.id,
-            targetSlug: services.slug,
-            rating: serviceReviews.rating,
-            body: serviceReviews.body,
-            moderationState: serviceReviews.moderationState,
-            createdAt: serviceReviews.createdAt,
-          })
-          .from(serviceReviews)
-          .innerJoin(services, eq(serviceReviews.serviceId, services.id))
-          .where(eq(serviceReviews.authorId, user.id))
-          .orderBy(desc(serviceReviews.createdAt)),
-        database
-          .select({
             id: contactMessages.id,
             name: contactMessages.name,
             message: contactMessages.message,
@@ -179,10 +163,8 @@ export function createAccountLoaders(database: Database = defaultDb) {
           content: row.content,
           createdAt: row.createdAt,
         })),
-        reviews: [
-          ...postReviewRows.map((row) => ({ ...row, targetType: 'post' as const })),
-          ...serviceReviewRows.map((row) => ({ ...row, targetType: 'service' as const })),
-        ]
+        reviews: postReviewRows
+          .map((row) => ({ ...row, targetType: 'post' as const }))
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
           .map((row) => ({
             id: row.id,

@@ -64,17 +64,6 @@ vi.mock('@/modules/reviews/components', () => ({
   ReviewStats: () => null,
   ReviewSignIn: () => null,
 }));
-vi.mock('@/modules/services/components', () => ({
-  ServiceCard: () => null,
-  ServiceList: () => null,
-  ServiceListingPage: () => null,
-  ServiceDetail: () => null,
-  ServiceContent: () => null,
-  ServiceCocoon: () => null,
-  ServiceReader: () => null,
-  ServiceRating: () => null,
-}));
-
 import { readingTimeMinutes } from '@/core/reading';
 import * as sharedComponents from '@/components/engagement';
 import { accountPresentations } from '@/modules/account/module';
@@ -95,8 +84,6 @@ import { mediaPresentations } from '@/modules/media/module';
 import { restaurantPresentations } from '@/modules/restaurant/module';
 import { reviewPresentations } from '@/modules/reviews/module';
 import * as reviewComponents from '@/modules/reviews/components';
-import { servicesPresentations } from '@/modules/services/module';
-import * as serviceComponents from '@/modules/services/components';
 import { settingsPresentations } from '@/modules/settings/module';
 
 type Kind = 'card' | 'list' | 'single' | 'ui';
@@ -125,7 +112,6 @@ const moduleSeams: ModuleSeam[] = [
   { name: 'media', presentations: mediaPresentations, renderers: [] },
   { name: 'restaurant', presentations: restaurantPresentations, renderers: [] },
   { name: 'reviews', presentations: reviewPresentations, renderers: renderersOf(reviewComponents) },
-  { name: 'services', presentations: servicesPresentations, renderers: renderersOf(serviceComponents) },
   { name: 'settings', presentations: settingsPresentations, renderers: [] },
 ];
 
@@ -134,7 +120,6 @@ const moduleSeams: ModuleSeam[] = [
 // composant autrement nommé, sections de galerie et hooks CMS/thème existants.
 const DOCUMENTED_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   blog: ['reader-toggle'],
-  services: ['reader-toggle'],
   booking: ['admin-panel'],
   content: ['opening-hours', 'theme-css'],
   gallery: ['section', 'standalone'],

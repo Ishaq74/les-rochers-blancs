@@ -46,10 +46,6 @@ function fakeLoaders(overrides: Partial<SearchDomainLoaders> = {}): SearchDomain
       const offset = (page - 1) * limit;
       return paged(matched.slice(offset, offset + limit), page, limit, matched.length);
     }),
-    listPublicServicesPage: vi.fn(async (_locale: string, _search: string, page: number) => {
-      const items = [{ id: 's1', slug: 'massage', name: 'Massage', description: 'Calme' }];
-      return { items, meta: { total: 1, page, totalPages: 1 } };
-    }),
     listAdminPosts: vi.fn(async ({ page, limit, search }: {
       page?: number;
       limit?: number;
@@ -62,7 +58,6 @@ function fakeLoaders(overrides: Partial<SearchDomainLoaders> = {}): SearchDomain
       const offset = (effectivePage - 1) * effectiveLimit;
       return paged(matched.slice(offset, offset + effectiveLimit), effectivePage, effectiveLimit, matched.length);
     }),
-    listAdminServices: vi.fn(async () => ({ items: [{ id: 's1', slug: 'massage', name: 'Massage' }] })),
     listAdminComments: vi.fn(async () => paged([], 1, 20)),
     ...overrides,
   };
@@ -207,9 +202,7 @@ describe('recherche temps réel — contrat JSON', () => {
 
   it('résout la surface depuis le chemin public ou admin', () => {
     expect(resolveSearchSurface('/fr/blog')).toBe('blog');
-    expect(resolveSearchSurface('/en/services')).toBe('services');
     expect(resolveSearchSurface('/admin/blog')).toBe('admin-blog');
-    expect(resolveSearchSurface('/admin/services')).toBe('admin-services');
     expect(resolveSearchSurface('/admin/inconnu')).toBeUndefined();
   });
 });

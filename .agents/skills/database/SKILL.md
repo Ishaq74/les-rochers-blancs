@@ -23,6 +23,6 @@ One schema source: `src/db/schema.ts`. One ordering source: `src/database/data/m
 
 ## Reference
 
-- `scripts/seed.ts` is a two-line historical entry point that imports the runner; it owns no data. Rooms, menus, services, theme and CMS content now live in numbered data files and are registered in the manifest. The runner deletes only rows matched by the manifest's natural keys (or all rows of dedicated child/junction tables), never tables outside the manifest.
+- `scripts/seed.ts` is a two-line historical entry point that imports the runner; it owns no data. Rooms, menus, theme and CMS content now live in numbered data files and are registered in the manifest. The runner deletes only rows matched by the manifest's natural keys (or all rows of dedicated child/junction tables), never tables outside the manifest.
 - `tests/unit/database/seed-manifest.test.ts` is the guardrail for manifest wiring, file naming, locale coverage and SEO title length. Extend it whenever a dataset is added.
 - Reference pattern: `Ishaq74/atlaselle:src/database/data/` and `src/database/commands/db.seed.ts`; see `docs/research/reference-repos-astro.md`.

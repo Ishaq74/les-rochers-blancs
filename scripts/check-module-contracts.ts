@@ -70,7 +70,6 @@ for (const name of [
   'listBlogCategories', 'saveBlogCategory', 'deleteBlogCategory',
   'getPublicBlogPosts', 'getPublicBlogPost', 'listPublicBlogCategories',
   'listComments', 'approveComment', 'rejectComment', 'deleteComment', 'submitComment',
-  'listServices', 'saveService', 'deleteService',
   'saveBookingConfig',
   'submitReview', 'voteHelpful', 'deleteHelpfulVote', 'approveReview', 'rejectReview',
   'listGallery', 'saveGalleryImage', 'deleteGalleryImage',
@@ -253,7 +252,6 @@ if (fs.existsSync(sharedBarrel)) {
 // sont documentées ici comme les suppressions le sont dans les module.ts.
 const documentedRenderings: Readonly<Record<string, readonly string[]>> = {
   blog: ['reader-toggle'],
-  services: ['reader-toggle'],
   booking: ['admin-panel'],
   content: ['opening-hours', 'theme-css'],
   gallery: ['section', 'standalone'],

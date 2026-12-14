@@ -67,7 +67,7 @@ async function seed() {
       if (rows.length === 0) continue;
       const table = entries[i].table as Record<string, unknown>;
       const deleter = (tx as unknown as Deleter).delete(entries[i].table);
-      // Clés naturelles : le seed historique crée services et galerie avec des
+      // Clés naturelles : le seed historique crée certaines tables avec des
       // UUID aléatoires. Les remplacer par ces clés évite doublons et conflits
       // d'unicité au retour. Chaque groupe du manifest est un AND de colonnes,
       // les groupes étant combinés en OR (défaut : id / slug / settingKey /

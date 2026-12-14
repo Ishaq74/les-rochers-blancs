@@ -301,7 +301,6 @@
       "dashboard": "Dashboard",
       "pages": "Pages",
       "menu": "Restaurant Menus",
-      "services": "Services",
       "formations": "Trainings",
       "blog": "Blog",
       "blogCategories": "Blog categories",
@@ -528,7 +527,6 @@
     "type": {
       "room": "Room",
       "restaurant": "Restaurant",
-      "service": "Service",
       "formation": "Training"
     },
     "toast": {
@@ -820,48 +818,6 @@
       "deleted": "Comment deleted",
       "confirmDelete": "Delete this comment?",
       "error": "Error"
-    }
-  },
-  "services": {
-    "intro": "From skiing to hiking, discover the activities and services offered at Les Rochers Blancs, in the Semnoz near Annecy.",
-    "cocoon": {
-      "title": "Explore also",
-      "services": "Our other services",
-      "articles": "On the blog"
-    },
-    "title": "Services",
-    "subtitle": "Manage property services",
-    "new": "Add a service",
-    "editTitle": "Edit service",
-    "newTitle": "New service",
-    "confirmDelete": "Delete this service?",
-    "noItems": "No services",
-    "label": "Service",
-    "category": "Category",
-    "rating": "Rating",
-    "reviews": "reviews",
-    "details": "Service details",
-    "activeLabel": "Active",
-    "inactiveLabel": "Inactive",
-    "toggleActive": "Active",
-    "form": {
-      "slug": "Slug (identifier)",
-      "icon": "Icon (lucide name)",
-      "imageUrl": "Image URL"
-    },
-    "table": {
-      "name": "Name",
-      "slug": "Slug",
-      "icon": "Icon",
-      "status": "Status",
-      "actions": "Actions"
-    },
-    "toast": {
-      "created": "Service created",
-      "updated": "Service updated",
-      "deleted": "Service deleted",
-      "errorSave": "Error saving",
-      "errorDelete": "Error deleting"
     }
   },
   "formations": {

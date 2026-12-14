@@ -8,12 +8,8 @@ Le domaine du site de l'hôtel-restaurant : ce qui est publié aux visiteurs, ce
 Un article du blog, publié dans une ou plusieurs langues.
 _Avoid_: article, entrée de blog
 
-**Service**:
-Une prestation de l'hôtel-restaurant, décrite dans une ou plusieurs langues.
-_Avoid_: prestation, offre, module service
-
 **Review**:
-Une note de 1 à 5, avec un texte optionnel, laissée par un **Guest** sur un **Post** ou un **Service**.
+Une note de 1 à 5, avec un texte optionnel, laissée par un **Guest** sur un **Post**.
 _Avoid_: avis, témoignage, feedback, Note
 
 **Guest**:
@@ -27,10 +23,6 @@ _Avoid_: message, remarque, feedback
 **PostReview**:
 Une **Review** attachée à un **Post**.
 _Avoid_: avis de blog
-
-**ServiceReview**:
-Une **Review** attachée à un **Service**.
-_Avoid_: avis de prestation
 
 **HelpfulVote**:
 Le vote d'un compte authentifié qui marque une **Review** comme utile, compté une seule fois par **Review**.
@@ -53,15 +45,15 @@ L'origine publique canonique du site, dont dérivent les origines de confiance, 
 _Avoid_: SITE_URL, APP_DOMAIN, site, configuration du site
 
 **Mode de vue**:
-La forme choisie pour afficher une liste publique de **Post** ou de **Service** : grille, liste ou lecture. Le visiteur choisit ; les listes d'administration utilisent le **Tableau d'administration**.
+La forme choisie pour afficher une liste publique de **Post** : grille, liste ou lecture. Le visiteur choisit ; les listes d'administration utilisent le **Tableau d'administration**.
 _Avoid_: format, vue, affichage, sections
 
 **Variante de présentation**:
-Une déclinaison d'une carte ou d'une page de **Post** ou de **Service** — compacte, mise en avant, horizontale ou mode lecture — partagée par les pages publiques et l'administration.
+Une déclinaison d'une carte ou d'une page de **Post** — compacte, mise en avant, horizontale ou mode lecture — partagée par les pages publiques et l'administration.
 _Avoid_: thème, template, layout, design
 
 **Mode lecture**:
-Une présentation resserrée d'un **Post** ou d'un **Service**, centrée sur le texte et sa progression de lecture.
+Une présentation resserrée d'un **Post**, centrée sur le texte et sa progression de lecture.
 _Avoid_: lecteur, reader, article plein écran
 
 **Tableau d'administration**:
