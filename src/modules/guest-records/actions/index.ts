@@ -18,10 +18,20 @@ async function pagedList(table: any, conditions: any, orderColumn: any, page: nu
   return { items: rows, total, page, totalPages: Math.ceil(total / limit) };
 }
 
-async function syncItems(tx: any, table: any, ownerColumn: any, ownerId: string, items: any[]) {
-  if (!items.length) return;
+async function syncItems(
+  tx: any,
+  table: any,
+  ownerColumn: any,
+  ownerKey: string,
+  ownerId: string,
+  items: any[],
+) {
+  // Always replace the existing lines: an empty payload means "delete them all".
   await tx.delete(table).where(eq(ownerColumn, ownerId));
-  await tx.insert(table).values(items.map((item) => ({ ...item, [ownerColumn.name]: ownerId })));
+  if (!items.length) return;
+  // Drizzle `values()` is keyed by the TypeScript property, not by the physical
+  // DB column name (`ownerColumn.name` would be e.g. `invoice_id`).
+  await tx.insert(table).values(items.map((item) => ({ ...item, [ownerKey]: ownerId })));
 }
 
 export const guestRecordsActions = {
@@ -85,15 +95,6 @@ export const guestRecordsActions = {
   // -------------------------------------------------
   // RESERVATIONS
   // -------------------------------------------------
-  listReservations: defineAction({
-    input: z.object({ ...paginationInput, status: z.enum(['pending', 'confirmed', 'cancelled', 'completed']).optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const conditions = input.status ? eq(schema.reservations.status, input.status) : undefined;
-      return pagedList(schema.reservations, conditions, schema.reservations.createdAt, input.page, input.limit);
-    },
-  }),
-
   saveReservation: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -135,15 +136,6 @@ export const guestRecordsActions = {
   // -------------------------------------------------
   // INVOICES
   // -------------------------------------------------
-  listInvoices: defineAction({
-    input: z.object({ ...paginationInput, status: z.enum(['draft', 'sent', 'paid', 'overdue', 'cancelled']).optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const conditions = input.status ? eq(schema.invoices.status, input.status) : undefined;
-      return pagedList(schema.invoices, conditions, schema.invoices.createdAt, input.page, input.limit);
-    },
-  }),
-
   saveInvoice: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -180,7 +172,7 @@ export const guestRecordsActions = {
           invoiceId = row.id;
         }
 
-        await syncItems(tx, schema.invoiceItems, schema.invoiceItems.invoiceId, invoiceId, items);
+        await syncItems(tx, schema.invoiceItems, schema.invoiceItems.invoiceId, 'invoiceId', invoiceId, items);
 
         freshness.declareChange('site');
 
@@ -210,15 +202,6 @@ export const guestRecordsActions = {
   // -------------------------------------------------
   // QUOTES
   // -------------------------------------------------
-  listQuotes: defineAction({
-    input: z.object({ ...paginationInput, status: z.enum(['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted']).optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const conditions = input.status ? eq(schema.quotes.status, input.status) : undefined;
-      return pagedList(schema.quotes, conditions, schema.quotes.createdAt, input.page, input.limit);
-    },
-  }),
-
   saveQuote: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -254,7 +237,7 @@ export const guestRecordsActions = {
           quoteId = row.id;
         }
 
-        await syncItems(tx, schema.quoteItems, schema.quoteItems.quoteId, quoteId, items);
+        await syncItems(tx, schema.quoteItems, schema.quoteItems.quoteId, 'quoteId', quoteId, items);
 
         freshness.declareChange('site');
 
@@ -342,23 +325,6 @@ export const guestRecordsActions = {
   // -------------------------------------------------
   // CONTACT MESSAGES (admin)
   // -------------------------------------------------
-  listContactMessages: defineAction({
-    input: z.object({ ...paginationInput, unreadOnly: z.boolean().default(false), search: z.string().optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const unreadCond = input.unreadOnly ? eq(schema.contactMessages.isRead, false) : undefined;
-      const searchCond = input.search
-        ? or(
-            ilike(schema.contactMessages.name, `%${escapeLikePattern(input.search)}%`),
-            ilike(schema.contactMessages.email, `%${escapeLikePattern(input.search)}%`),
-            ilike(schema.contactMessages.message, `%${escapeLikePattern(input.search)}%`),
-          )
-        : undefined;
-      const conditions = unreadCond && searchCond ? and(unreadCond, searchCond) : unreadCond ?? searchCond;
-      return pagedList(schema.contactMessages, conditions, schema.contactMessages.createdAt, input.page, input.limit);
-    },
-  }),
-
   markMessageRead: defineAction({
     input: z.object({ id: uuidField, isRead: z.boolean().default(true) }),
     handler: async (input, ctx) => {

@@ -1,7 +1,8 @@
 CREATE TYPE "public"."invoice_status" AS ENUM('draft', 'sent', 'paid', 'overdue', 'cancelled');--> statement-breakpoint
+CREATE TYPE "public"."moderation_state" AS ENUM('pending', 'approved', 'rejected');--> statement-breakpoint
 CREATE TYPE "public"."quote_status" AS ENUM('draft', 'sent', 'accepted', 'rejected', 'expired', 'converted');--> statement-breakpoint
 CREATE TYPE "public"."reservation_status" AS ENUM('pending', 'confirmed', 'cancelled', 'completed');--> statement-breakpoint
-CREATE TYPE "public"."reservation_type" AS ENUM('room', 'restaurant', 'service', 'formation');--> statement-breakpoint
+CREATE TYPE "public"."reservation_type" AS ENUM('room', 'restaurant');--> statement-breakpoint
 CREATE TYPE "public"."room_type" AS ENUM('single', 'double', 'twin', 'triple', 'quad', 'five', 'suite');--> statement-breakpoint
 CREATE TYPE "public"."season" AS ENUM('summer', 'winter');--> statement-breakpoint
 CREATE TABLE "account" (
@@ -18,6 +19,31 @@ CREATE TABLE "account" (
 	"password" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "blog_categories" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"slug" text NOT NULL,
+	"image_url" text,
+	"is_active" boolean DEFAULT true NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "blog_categories_slug_unique" UNIQUE("slug")
+);
+--> statement-breakpoint
+CREATE TABLE "blog_category_translations" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"category_id" uuid NOT NULL,
+	"locale" text NOT NULL,
+	"name" text NOT NULL,
+	"description" text
+);
+--> statement-breakpoint
+CREATE TABLE "blog_post_categories" (
+	"post_id" uuid NOT NULL,
+	"category_id" uuid NOT NULL,
+	CONSTRAINT "blog_post_categories_post_id_category_id_pk" PRIMARY KEY("post_id","category_id")
 );
 --> statement-breakpoint
 CREATE TABLE "blog_post_translations" (
@@ -39,6 +65,8 @@ CREATE TABLE "blog_posts" (
 	"is_published" boolean DEFAULT false NOT NULL,
 	"published_at" timestamp with time zone,
 	"views_count" integer DEFAULT 0 NOT NULL,
+	"rating_average_100" integer DEFAULT 0 NOT NULL,
+	"rating_count" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "blog_posts_slug_unique" UNIQUE("slug")
@@ -79,8 +107,7 @@ CREATE TABLE "comments" (
 	"author_name" text NOT NULL,
 	"author_email" text NOT NULL,
 	"content" text NOT NULL,
-	"is_approved" boolean DEFAULT false NOT NULL,
-	"is_rejected" boolean DEFAULT false NOT NULL,
+	"moderation_state" "moderation_state" DEFAULT 'pending' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -94,26 +121,25 @@ CREATE TABLE "contact_messages" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "formation_translations" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"formation_id" uuid NOT NULL,
+CREATE TABLE "gallery_image_translations" (
+	"image_id" uuid NOT NULL,
 	"locale" text NOT NULL,
-	"name" text NOT NULL,
-	"description" text,
-	"objectives" text
+	"alt_text" text,
+	"caption" text,
+	CONSTRAINT "gallery_image_translations_image_id_locale_pk" PRIMARY KEY("image_id","locale")
 );
 --> statement-breakpoint
-CREATE TABLE "formations" (
+CREATE TABLE "gallery_images" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"slug" text NOT NULL,
-	"image_url" text,
-	"duration" text,
-	"price" numeric,
-	"is_active" boolean DEFAULT true NOT NULL,
+	"section_key" text NOT NULL,
+	"entity_id" uuid,
+	"image_url" text NOT NULL,
+	"alt_text" text,
+	"caption" text,
 	"sort_order" integer DEFAULT 0 NOT NULL,
+	"is_active" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "formations_slug_unique" UNIQUE("slug")
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "invoice_items" (
@@ -155,7 +181,8 @@ CREATE TABLE "media" (
 	"alt_text" text,
 	"folder" text DEFAULT 'general',
 	"uploaded_by" text,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "menu_categories" (
@@ -229,11 +256,22 @@ CREATE TABLE "openings" (
 --> statement-breakpoint
 CREATE TABLE "page_sections" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"page_slug" text DEFAULT 'accueil' NOT NULL,
 	"section_key" text NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	"is_visible" boolean DEFAULT true NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "pages" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"slug" text NOT NULL,
+	"title" text NOT NULL,
+	"is_system" boolean DEFAULT false NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "page_sections_section_key_unique" UNIQUE("section_key")
+	CONSTRAINT "pages_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
 CREATE TABLE "partners" (
@@ -247,6 +285,33 @@ CREATE TABLE "partners" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "partners_slug_unique" UNIQUE("slug")
+);
+--> statement-breakpoint
+CREATE TABLE "post_reactions" (
+	"post_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	"reaction_type" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "post_reactions_post_id_user_id_pk" PRIMARY KEY("post_id","user_id")
+);
+--> statement-breakpoint
+CREATE TABLE "post_review_helpful_votes" (
+	"review_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	CONSTRAINT "post_review_helpful_votes_review_id_user_id_pk" PRIMARY KEY("review_id","user_id")
+);
+--> statement-breakpoint
+CREATE TABLE "post_reviews" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"post_id" uuid NOT NULL,
+	"author_id" text NOT NULL,
+	"rating" integer NOT NULL,
+	"body" text,
+	"moderation_state" "moderation_state" DEFAULT 'pending' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "post_reviews_rating_check" CHECK ("post_reviews"."rating" >= 1 and "post_reviews"."rating" <= 5)
 );
 --> statement-breakpoint
 CREATE TABLE "quote_items" (
@@ -277,6 +342,12 @@ CREATE TABLE "quotes" (
 	CONSTRAINT "quotes_quote_number_unique" UNIQUE("quote_number")
 );
 --> statement-breakpoint
+CREATE TABLE "rate_limit_counters" (
+	"key" text PRIMARY KEY NOT NULL,
+	"count" integer DEFAULT 0 NOT NULL,
+	"reset_at" timestamp with time zone NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "reservations" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"client_id" uuid,
@@ -304,7 +375,7 @@ CREATE TABLE "restaurant_menu_translations" (
 CREATE TABLE "restaurant_menus" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"slug" text NOT NULL,
-	"price" numeric,
+	"price" numeric(10, 2),
 	"year" integer,
 	"start_date" date,
 	"end_date" date,
@@ -314,6 +385,25 @@ CREATE TABLE "restaurant_menus" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "restaurant_menus_slug_unique" UNIQUE("slug")
+);
+--> statement-breakpoint
+CREATE TABLE "restaurant_pricing_items" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"slug" text NOT NULL,
+	"price" numeric(10, 2),
+	"is_active" boolean DEFAULT true NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "restaurant_pricing_items_slug_unique" UNIQUE("slug")
+);
+--> statement-breakpoint
+CREATE TABLE "restaurant_pricing_translations" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"item_id" uuid NOT NULL,
+	"locale" text NOT NULL,
+	"name" text NOT NULL,
+	"description" text
 );
 --> statement-breakpoint
 CREATE TABLE "room_extra_translations" (
@@ -354,26 +444,6 @@ CREATE TABLE "rooms" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "rooms_slug_unique" UNIQUE("slug")
-);
---> statement-breakpoint
-CREATE TABLE "service_translations" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"service_id" uuid NOT NULL,
-	"locale" text NOT NULL,
-	"name" text NOT NULL,
-	"description" text
-);
---> statement-breakpoint
-CREATE TABLE "services" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"slug" text NOT NULL,
-	"icon" text,
-	"image_url" text,
-	"is_active" boolean DEFAULT true NOT NULL,
-	"sort_order" integer DEFAULT 0 NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "services_slug_unique" UNIQUE("slug")
 );
 --> statement-breakpoint
 CREATE TABLE "session" (
@@ -434,11 +504,14 @@ CREATE TABLE "verification" (
 );
 --> statement-breakpoint
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "blog_category_translations" ADD CONSTRAINT "blog_category_translations_category_id_blog_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."blog_categories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "blog_post_categories" ADD CONSTRAINT "blog_post_categories_post_id_blog_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."blog_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "blog_post_categories" ADD CONSTRAINT "blog_post_categories_category_id_blog_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."blog_categories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "blog_post_translations" ADD CONSTRAINT "blog_post_translations_post_id_blog_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."blog_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "blog_posts" ADD CONSTRAINT "blog_posts_author_id_user_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "clients" ADD CONSTRAINT "clients_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "comments" ADD CONSTRAINT "comments_post_id_blog_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."blog_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "formation_translations" ADD CONSTRAINT "formation_translations_formation_id_formations_id_fk" FOREIGN KEY ("formation_id") REFERENCES "public"."formations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gallery_image_translations" ADD CONSTRAINT "gallery_image_translations_image_id_gallery_images_id_fk" FOREIGN KEY ("image_id") REFERENCES "public"."gallery_images"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_invoice_id_invoices_id_fk" FOREIGN KEY ("invoice_id") REFERENCES "public"."invoices"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "invoices" ADD CONSTRAINT "invoices_client_id_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."clients"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "invoices" ADD CONSTRAINT "invoices_reservation_id_reservations_id_fk" FOREIGN KEY ("reservation_id") REFERENCES "public"."reservations"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -448,37 +521,47 @@ ALTER TABLE "menu_category_translations" ADD CONSTRAINT "menu_category_translati
 ALTER TABLE "menu_item_translations" ADD CONSTRAINT "menu_item_translations_item_id_menu_items_id_fk" FOREIGN KEY ("item_id") REFERENCES "public"."menu_items"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "menu_items" ADD CONSTRAINT "menu_items_category_id_menu_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."menu_categories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "opening_translations" ADD CONSTRAINT "opening_translations_opening_id_openings_id_fk" FOREIGN KEY ("opening_id") REFERENCES "public"."openings"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_reactions" ADD CONSTRAINT "post_reactions_post_id_blog_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."blog_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_reactions" ADD CONSTRAINT "post_reactions_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_review_helpful_votes" ADD CONSTRAINT "post_review_helpful_votes_review_id_post_reviews_id_fk" FOREIGN KEY ("review_id") REFERENCES "public"."post_reviews"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_review_helpful_votes" ADD CONSTRAINT "post_review_helpful_votes_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_reviews" ADD CONSTRAINT "post_reviews_post_id_blog_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."blog_posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_reviews" ADD CONSTRAINT "post_reviews_author_id_user_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "quote_items" ADD CONSTRAINT "quote_items_quote_id_quotes_id_fk" FOREIGN KEY ("quote_id") REFERENCES "public"."quotes"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "quotes" ADD CONSTRAINT "quotes_client_id_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."clients"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "quotes" ADD CONSTRAINT "quotes_converted_invoice_id_invoices_id_fk" FOREIGN KEY ("converted_invoice_id") REFERENCES "public"."invoices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reservations" ADD CONSTRAINT "reservations_client_id_clients_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."clients"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "restaurant_menu_translations" ADD CONSTRAINT "restaurant_menu_translations_menu_id_restaurant_menus_id_fk" FOREIGN KEY ("menu_id") REFERENCES "public"."restaurant_menus"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "restaurant_pricing_translations" ADD CONSTRAINT "rpt_item_fk" FOREIGN KEY ("item_id") REFERENCES "public"."restaurant_pricing_items"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "room_extra_translations" ADD CONSTRAINT "room_extra_translations_extra_id_room_extras_id_fk" FOREIGN KEY ("extra_id") REFERENCES "public"."room_extras"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "room_translations" ADD CONSTRAINT "room_translations_room_id_rooms_id_fk" FOREIGN KEY ("room_id") REFERENCES "public"."rooms"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "service_translations" ADD CONSTRAINT "service_translations_service_id_services_id_fk" FOREIGN KEY ("service_id") REFERENCES "public"."services"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "idx_blog_categories_slug" ON "blog_categories" USING btree ("slug");--> statement-breakpoint
+CREATE UNIQUE INDEX "blog_category_trans_unique" ON "blog_category_translations" USING btree ("category_id","locale");--> statement-breakpoint
 CREATE UNIQUE INDEX "post_trans_unique" ON "blog_post_translations" USING btree ("post_id","locale");--> statement-breakpoint
 CREATE INDEX "idx_blog_posts_slug" ON "blog_posts" USING btree ("slug");--> statement-breakpoint
 CREATE INDEX "idx_blog_posts_published" ON "blog_posts" USING btree ("is_published","published_at");--> statement-breakpoint
 CREATE INDEX "idx_clients_email" ON "clients" USING btree ("email");--> statement-breakpoint
 CREATE UNIQUE INDEX "cms_content_unique" ON "cms_content" USING btree ("section_key","locale","field_key");--> statement-breakpoint
-CREATE INDEX "idx_comments_post" ON "comments" USING btree ("post_id","is_approved");--> statement-breakpoint
+CREATE INDEX "idx_comments_post" ON "comments" USING btree ("post_id","moderation_state");--> statement-breakpoint
 CREATE INDEX "idx_contact_messages_read" ON "contact_messages" USING btree ("is_read");--> statement-breakpoint
-CREATE UNIQUE INDEX "form_trans_unique" ON "formation_translations" USING btree ("formation_id","locale");--> statement-breakpoint
-CREATE INDEX "idx_formations_slug" ON "formations" USING btree ("slug");--> statement-breakpoint
+CREATE INDEX "idx_gallery_section_entity" ON "gallery_images" USING btree ("section_key","entity_id");--> statement-breakpoint
 CREATE INDEX "idx_invoices_status" ON "invoices" USING btree ("status");--> statement-breakpoint
 CREATE UNIQUE INDEX "cat_trans_unique" ON "menu_category_translations" USING btree ("category_id","locale");--> statement-breakpoint
 CREATE UNIQUE INDEX "item_trans_unique" ON "menu_item_translations" USING btree ("item_id","locale");--> statement-breakpoint
 CREATE UNIQUE INDEX "item_cat_slug_unique" ON "menu_items" USING btree ("category_id","slug");--> statement-breakpoint
 CREATE UNIQUE INDEX "opening_trans_unique" ON "opening_translations" USING btree ("opening_id","locale");--> statement-breakpoint
 CREATE UNIQUE INDEX "opening_season_year_unique" ON "openings" USING btree ("season","year");--> statement-breakpoint
+CREATE UNIQUE INDEX "page_sections_slug_key" ON "page_sections" USING btree ("page_slug","section_key");--> statement-breakpoint
 CREATE INDEX "idx_partners_slug" ON "partners" USING btree ("slug");--> statement-breakpoint
+CREATE INDEX "idx_post_reactions_post_type" ON "post_reactions" USING btree ("post_id","reaction_type");--> statement-breakpoint
+CREATE UNIQUE INDEX "post_reviews_target_author_unique" ON "post_reviews" USING btree ("post_id","author_id");--> statement-breakpoint
 CREATE INDEX "idx_quotes_status" ON "quotes" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "idx_reservations_status" ON "reservations" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "idx_reservations_dates" ON "reservations" USING btree ("start_date","end_date");--> statement-breakpoint
 CREATE UNIQUE INDEX "menu_trans_unique" ON "restaurant_menu_translations" USING btree ("menu_id","locale");--> statement-breakpoint
+CREATE INDEX "idx_rest_pricing_slug" ON "restaurant_pricing_items" USING btree ("slug");--> statement-breakpoint
+CREATE UNIQUE INDEX "rest_pricing_trans_unique" ON "restaurant_pricing_translations" USING btree ("item_id","locale");--> statement-breakpoint
 CREATE UNIQUE INDEX "room_extra_trans_unique" ON "room_extra_translations" USING btree ("extra_id","locale");--> statement-breakpoint
 CREATE UNIQUE INDEX "room_trans_unique" ON "room_translations" USING btree ("room_id","locale");--> statement-breakpoint
-CREATE INDEX "idx_rooms_slug" ON "rooms" USING btree ("slug");--> statement-breakpoint
-CREATE UNIQUE INDEX "svc_trans_unique" ON "service_translations" USING btree ("service_id","locale");--> statement-breakpoint
-CREATE INDEX "idx_services_slug" ON "services" USING btree ("slug");
+CREATE INDEX "idx_rooms_slug" ON "rooms" USING btree ("slug");

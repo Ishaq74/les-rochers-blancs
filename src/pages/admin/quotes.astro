@@ -79,7 +79,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
           <div class="space-y-1"><label class="text-sm font-medium">{t('quotes.form.number', lang)}</label><input name="quoteNumber" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
           <div class="space-y-1"><label class="text-sm font-medium">{t('quotes.form.status', lang)}</label>
             <select name="status" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-              <option value="draft">{t('quotes.status.draft', lang)}</option><option value="sent">{t('quotes.status.sent', lang)}</option><option value="accepted">{t('quotes.status.accepted', lang)}</option><option value="rejected">{t('quotes.status.rejected', lang)}</option><option value="expired">{t('quotes.status.expired', lang)}</option>
+              <option value="draft">{t('quotes.status.draft', lang)}</option><option value="sent">{t('quotes.status.sent', lang)}</option><option value="accepted">{t('quotes.status.accepted', lang)}</option><option value="rejected">{t('quotes.status.rejected', lang)}</option><option value="expired">{t('quotes.status.expired', lang)}</option><option value="converted">{t('quotes.status.converted', lang)}</option>
             </select>
           </div>
         </div>
@@ -146,6 +146,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
 
     document.getElementById('btn-add')?.addEventListener('click',()=>{
       const f=document.getElementById('edit-form');f.reset();f.querySelector('[name=id]').value='';
+      f.status.disabled=false; f.status.value='draft';
       f.querySelector('[name=issueDate]').value=new Date().toISOString().slice(0,10);
       f.querySelector('[name=validUntil]').value=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
       clearLines();addLine();
@@ -156,7 +157,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
       const r=(quotes||[]).find(x=>x.id===id);if(!r)return;
       const f=document.getElementById('edit-form');
       f.querySelector('[name=id]').value=r.id;f.quoteNumber.value=r.quoteNumber;
-      f.status.value=r.status;f.clientId.value=r.clientId||'';
+      f.status.value=r.status;f.status.disabled=r.status==='converted';f.clientId.value=r.clientId||'';
       f.issueDate.value=r.issueDate;f.validUntil.value=r.validUntil;
       f.taxRate.value=r.taxRate||'20';f.notes.value=r.notes||'';
       clearLines();

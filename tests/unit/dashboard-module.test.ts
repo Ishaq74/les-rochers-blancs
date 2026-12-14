@@ -40,3 +40,20 @@ describe('Dashboard module boundaries', () => {
     expect(dashboardExports.actions).toBe(dashboardImplementation.actions);
   });
 });
+
+describe('Admin dashboard stats', () => {
+  const page = readFileSync(resolve(process.cwd(), 'src/pages/admin/index.astro'), 'utf8');
+
+  it('renders the unread messages stat and links it to the messages screen', () => {
+    expect(page).toContain("'messages'");
+    expect(page).toContain('id={`stat-${key}`}');
+    expect(page).toContain('href="/admin/messages"');
+    expect(page).toContain('messages: d.unreadMessages');
+  });
+
+  it('still renders the other four stats', () => {
+    for (const key of ['clients', 'reservations', 'blogPosts', 'comments']) {
+      expect(page).toContain(`'${key}'`);
+    }
+  });
+});

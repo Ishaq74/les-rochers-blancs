@@ -13,14 +13,23 @@ const lang = 'fr';
     </div>
 
     <!-- Stats cards -->
-    <div id="stats-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {['clients', 'reservations', 'blogPosts', 'comments'].map(key => (
-        <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-          <p class="text-sm font-medium text-muted-foreground">{t(`dashboard.stats.${key}.title`, lang)}</p>
-          <p class="mt-1 text-3xl font-bold" id={`stat-${key}`}>—</p>
-          <p class="text-xs text-muted-foreground">{t(`dashboard.stats.${key}.description`, lang) || t(`dashboard.stats.${key}.pendingDescription`, lang)}</p>
-        </div>
-      ))}
+    <div id="stats-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      {['clients', 'reservations', 'blogPosts', 'comments', 'messages'].map(key => {
+        const isMessages = key === 'messages';
+        const title = isMessages ? t('messages.title', lang) : t(`dashboard.stats.${key}.title`, lang);
+        const description = isMessages
+          ? t('messages.filterUnread', lang)
+          : t(`dashboard.stats.${key}.description`, lang) || t(`dashboard.stats.${key}.pendingDescription`, lang);
+        return (
+          <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <p class="text-sm font-medium text-muted-foreground">{title}</p>
+            <p class="mt-1 text-3xl font-bold" id={`stat-${key}`}>—</p>
+            {isMessages
+              ? <a href="/admin/messages" class="text-xs text-primary hover:underline">{description} →</a>
+              : <p class="text-xs text-muted-foreground">{description}</p>}
+          </div>
+        );
+      })}
     </div>
 
     <!-- Quick actions -->
@@ -74,6 +83,7 @@ const lang = 'fr';
           reservations: d.pendingReservations,
           blogPosts: d.publishedPosts,
           comments: d.pendingComments,
+          messages: d.unreadMessages,
         };
         Object.entries(map).forEach(([key, val]) => {
           const el = document.getElementById('stat-' + key);

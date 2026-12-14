@@ -4,7 +4,7 @@ import { db } from '@/db';
 import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import * as schema from '@/db/schema';
 import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
-import { assertModerationTransition, MODERATION_STATES } from '@/core/moderation';
+import { assertModerationTransition } from '@/core/moderation';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { saveCategoryInput, savePostInput, submitCommentInput, toggleBlogReactionInput } from '@/modules/blog/validation';
 import { intake } from '@/core/intake-policy';
@@ -252,52 +252,6 @@ export const blogActions = {
   // -------------------------------------------------
   // COMMENTS
   // -------------------------------------------------
-  listComments: defineAction({
-    input: z.object({
-      ...paginationInput,
-      status: z.enum(MODERATION_STATES).optional(),
-      search: z.string().optional(),
-    }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const { offset, limit } = paginate(input.page, input.limit);
-
-      const statusCond = input.status
-        ? eq(schema.comments.moderationState, input.status)
-        : undefined;
-
-      const searchCond = input.search
-        ? or(
-            ilike(schema.comments.authorName, `%${input.search}%`),
-            ilike(schema.comments.authorEmail, `%${input.search}%`),
-            ilike(schema.comments.content, `%${input.search}%`),
-          )
-        : undefined;
-
-      const conditions = statusCond && searchCond ? and(statusCond, searchCond) : statusCond ?? searchCond;
-
-      const rows = await db.select({
-        id: schema.comments.id,
-        postId: schema.comments.postId,
-        authorName: schema.comments.authorName,
-        authorEmail: schema.comments.authorEmail,
-        content: schema.comments.content,
-        moderationState: schema.comments.moderationState,
-        createdAt: schema.comments.createdAt,
-        postSlug: schema.blogPosts.slug,
-      })
-        .from(schema.comments)
-        .leftJoin(schema.blogPosts, eq(schema.comments.postId, schema.blogPosts.id))
-        .where(conditions)
-        .orderBy(desc(schema.comments.createdAt))
-        .limit(limit)
-        .offset(offset);
-
-      const [total] = await db.select({ value: count() }).from(schema.comments).where(conditions);
-      return { items: rows, total: total.value, page: input.page, totalPages: Math.ceil(total.value / input.limit) };
-    },
-  }),
-
   approveComment: defineAction({
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {

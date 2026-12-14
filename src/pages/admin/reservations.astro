@@ -14,6 +14,7 @@ const rawStatus = Astro.url.searchParams.get('status') ?? '';
 const statuses = ['pending', 'confirmed', 'cancelled', 'completed'] as const;
 const status = statuses.find((value) => value === rawStatus) ?? '';
 const result = await guestRecordsLoaders.listAdminReservations({ page, search, status, limit: 20 });
+const clients = (await guestRecordsLoaders.listAdminClients({ page: 1, limit: 200 })).items;
 
 const table = buildAdminTableModel({
   descriptor: reservationTable,
@@ -50,6 +51,12 @@ const i18n = {
       <h2 id="dialog-title" class="text-lg font-semibold">{t('reservations.newTitle', lang)}</h2>
       <form id="edit-form" class="space-y-4">
         <input type="hidden" name="id" />
+        <div class="space-y-1"><label class="text-sm font-medium">{t('reservations.form.client', lang)}</label>
+          <select name="clientId" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
+            <option value="">—</option>
+            {clients.map(client => <option value={client.id}>{client.firstName} {client.lastName} ({client.email})</option>)}
+          </select>
+        </div>
         <div class="space-y-1"><label class="text-sm font-medium">{t('reservations.form.type', lang)} *</label>
           <select name="type" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
             <option value="room">{t('reservations.type.room', lang)}</option><option value="restaurant">{t('reservations.type.restaurant', lang)}</option>
@@ -86,11 +93,13 @@ const i18n = {
 
     document.getElementById('btn-add')?.addEventListener('click', () => {
       const f = document.getElementById('edit-form'); f.reset(); f.querySelector('[name=id]').value='';
+      f.querySelector('[name=clientId]').value='';
       document.getElementById('dialog-title').textContent = i18n.newTitle; openD();
     });
     window.edit = function(id) {
       const r = reservations.find(x=>x.id===id); if(!r) return;
       const f = document.getElementById('edit-form'); f.querySelector('[name=id]').value=r.id;
+      f.querySelector('[name=clientId]').value=r.clientId||'';
       f.type.value=r.type; f.status.value=r.status;
       f.startDate.value = r.startDate ? new Date(r.startDate).toISOString().slice(0,16) : '';
       f.endDate.value = r.endDate ? new Date(r.endDate).toISOString().slice(0,16) : '';
@@ -102,7 +111,7 @@ const i18n = {
       e.preventDefault(); const f=e.target; const id=f.querySelector('[name=id]').value||undefined;
       const startDate = f.startDate.value ? new Date(f.startDate.value).toISOString() : undefined;
       const endDate = f.endDate.value ? new Date(f.endDate.value).toISOString() : null;
-      await API('saveReservation', { id, type:f.type.value, status:f.status.value, startDate, endDate, guestsCount:parseInt(f.guestsCount.value)||1, totalAmount:f.totalAmount.value||null, specialRequests:f.specialRequests.value||undefined, notes:f.notes.value||undefined });
+      await API('saveReservation', { id, clientId:f.querySelector('[name=clientId]').value||null, type:f.type.value, status:f.status.value, startDate, endDate, guestsCount:parseInt(f.guestsCount.value)||1, totalAmount:f.totalAmount.value||null, specialRequests:f.specialRequests.value||undefined, notes:f.notes.value||undefined });
       closeD(); window.location.reload();
     });
     window.addEventListener('admin-table-action', async (event) => {
