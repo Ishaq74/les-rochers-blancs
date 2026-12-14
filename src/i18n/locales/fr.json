@@ -1429,7 +1429,12 @@
       "target": "Cible",
       "date": "Date",
       "user": "Utilisateur",
-      "reviewId": "Identifiant de l'avis"
+      "reviewId": "Identifiant de l'avis",
+      "approve": "Approuver",
+      "reject": "Rejeter",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer cet avis ? Cette action est définitive.",
+      "withdrawVote": "Retirer mon vote"
     },
     "form": {
       "title": "Laisser un avis",

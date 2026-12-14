@@ -1429,7 +1429,12 @@
       "target": "Target",
       "date": "Date",
       "user": "User",
-      "reviewId": "Review ID"
+      "reviewId": "Review ID",
+      "approve": "Approve",
+      "reject": "Reject",
+      "delete": "Delete",
+      "confirmDelete": "Delete this review? This cannot be undone.",
+      "withdrawVote": "Withdraw my vote"
     },
     "form": {
       "title": "Leave a review",

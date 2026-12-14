@@ -10,6 +10,7 @@ interface Props {
     createdAt: Date | string;
     authorName: string;
     helpfulCount: number;
+    viewerHasVoted?: boolean;
   }>;
   targetType: 'post';
   lang: Locale;
@@ -18,7 +19,14 @@ interface Props {
 const { reviews, targetType, lang } = Astro.props;
 ---
 
-<section class="mt-12" aria-label={t('reviews.title', lang)} data-review-list data-target-type={targetType}>
+<section
+  class="mt-12"
+  aria-label={t('reviews.title', lang)}
+  data-review-list
+  data-target-type={targetType}
+  data-helpful-label={t('reviews.helpful', lang)}
+  data-withdraw-label={t('reviews.table.withdrawVote', lang)}
+>
   <h2 class="font-heading text-2xl font-semibold">{t('reviews.title', lang)}</h2>
   {reviews.length === 0 ? (
     <p class="mt-4 text-muted-foreground">{t('reviews.noReviews', lang)}</p>
@@ -33,13 +41,33 @@ const { reviews, targetType, lang } = Astro.props;
   import { actions } from 'astro:actions';
 
   // Un script `define:vars` serait inline : les imports n'y sont pas résolus
-  // par Astro et le bouton resterait mort dans le navigateur.
+  // par Astro et le bouton resterait mort dans le navigateur. Les libellés
+  // viennent donc des attributs rendus par le module, pas du code client.
   for (const list of document.querySelectorAll<HTMLElement>('[data-review-list]')) {
     const targetType = list.dataset.targetType as 'post' | undefined;
     if (!targetType) continue;
+    const helpfulLabel = list.dataset.helpfulLabel ?? 'Helpful';
+    const withdrawLabel = list.dataset.withdrawLabel ?? 'Withdraw my vote';
+
     for (const button of list.querySelectorAll<HTMLButtonElement>('[data-helpful]')) {
       button.addEventListener('click', async () => {
-        await actions.voteHelpful({ targetType, reviewId: button.dataset.helpful });
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+          const { data, error } = await actions.toggleHelpfulVote({
+            targetType,
+            reviewId: button.dataset.helpful,
+          });
+          if (error || !data) return;
+          button.dataset.voted = String(data.voted);
+          button.setAttribute('aria-pressed', String(data.voted));
+          const label = button.querySelector<HTMLElement>('[data-helpful-label]');
+          if (label) label.textContent = data.voted ? withdrawLabel : helpfulLabel;
+          const count = button.querySelector<HTMLElement>('[data-helpful-count]');
+          if (count) count.textContent = String(data.helpfulCount);
+        } finally {
+          button.disabled = false;
+        }
       });
     }
   }
