@@ -16,7 +16,14 @@ vi.mock('astro:actions', () => ({
   defineAction: (definition: unknown) => definition,
 }));
 
-import { createFileDocumentStore, createInvoicingActions, createInvoicingLoaders, type EmissionIssuer } from '@/modules/invoicing';
+import {
+  createFileDocumentStore,
+  createInvoiceDelivery,
+  createInvoicingActions,
+  createInvoicingLoaders,
+  type EmissionIssuer,
+} from '@/modules/invoicing';
+import type { EmailPayload } from '@/smtp';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required for integration tests');
@@ -146,5 +153,51 @@ describe('Factur-X emission on a real database', () => {
     }, adminCtx);
     await expect((actions.emitInvoiceDocument as Action).handler({ invoiceId: id }, adminCtx))
       .rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('previews, downloads and emails the exact emitted bytes, then journals the send', async () => {
+    const id = await issuedInvoice();
+    const emitted = await (actions.emitInvoiceDocument as Action).handler({ invoiceId: id }, adminCtx);
+    const sent: EmailPayload[] = [];
+    const delivery = createInvoiceDelivery({
+      loaders,
+      issuer,
+      sendEmail: async (payload) => { sent.push({ ...payload }); },
+      recordSent: (input) => (actions.recordInvoiceSent as Action).handler(input, adminCtx),
+    });
+
+    const preview = await delivery.getPrintPreview(id);
+    const readable = preview.lines.map((line) => line.text).join('\n');
+    const download = await delivery.getDownload(id);
+
+    expect(readable).toContain('Total TTC : 220.00');
+    expect(Buffer.from(download!.xml).toString('utf8')).toContain('220.00');
+    expect(fs.readFileSync(path.join(storageRoot, emitted.pdfStorageKey)))
+      .toEqual(Buffer.from(download!.bytes));
+    expect(fs.readFileSync(path.join(storageRoot, emitted.xmlStorageKey)))
+      .toEqual(Buffer.from(download!.xml));
+
+    const result = await delivery.sendByEmail(id, 'fr');
+    expect(result.to).toBe('emission@example.test');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].attachments?.[0].content).toEqual(download!.bytes);
+    expect(sent[0].attachments?.[1].content).toEqual(download!.xml);
+    expect((await loaders.getInvoiceEvents(id)).map((event) => event.eventType)).toEqual(['issued', 'sent']);
+  });
+
+  it('leaves the journal untouched when the SMTP layer fails', async () => {
+    const id = await issuedInvoice();
+    await (actions.emitInvoiceDocument as Action).handler({ invoiceId: id }, adminCtx);
+    const sendEmail = vi.fn<[EmailPayload], Promise<void>>(async () => {
+      throw new Error('SMTP transport unavailable');
+    });
+    const recordSent = vi.fn(async (input: { invoiceId: string; detail?: string }) =>
+      (actions.recordInvoiceSent as Action).handler(input, adminCtx));
+    const delivery = createInvoiceDelivery({ loaders, issuer, sendEmail, recordSent });
+
+    await expect(delivery.sendByEmail(id)).rejects.toThrow('SMTP transport unavailable');
+
+    expect(recordSent).not.toHaveBeenCalled();
+    expect((await loaders.getInvoiceEvents(id)).map((event) => event.eventType)).toEqual(['issued']);
   });
 });

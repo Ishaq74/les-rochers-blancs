@@ -89,6 +89,10 @@ export const invoiceTable: AdminTableDescriptor<Invoice> = {
   rowActions: ({ lang }) => [
     ...editAndDelete(lang),
     { kind: 'journal', label: t('invoices.journal.action', lang) },
+    { kind: 'emit', label: t('invoices.document.emit', lang) },
+    { kind: 'preview', label: t('invoices.document.preview', lang) },
+    { kind: 'download', label: t('invoices.document.download', lang) },
+    { kind: 'send', label: t('invoices.document.send', lang) },
   ],
   formatRow: (row, { lang }) => ({
     id: row.id,

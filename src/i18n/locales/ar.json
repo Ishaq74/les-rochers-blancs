@@ -595,6 +595,22 @@
         "sent": "الإرسال"
       }
     },
+    "document": {
+      "emit": "إصدار المستند",
+      "preview": "معاينة للطباعة",
+      "download": "تنزيل PDF",
+      "send": "إرسال إلى العميل",
+      "print": "طباعة",
+      "sent": "تم إرسال الفاتورة إلى العميل",
+      "error": "فشل الإرسال",
+      "missing": "المستند غير متوفر"
+    },
+    "email": {
+      "subject": "فاتورتك {number}",
+      "greeting": "مرحبًا {name}،",
+      "body": "مرفقًا تجدون فاتورتك {number} بصيغة PDF/A-3 مع بيانات Factur-X.",
+      "signature": "مع خالص التحيات، Les Rochers Blancs."
+    },
     "countSuffix": "فاتورة/فواتير",
     "toast": {
       "created": "تم إنشاء الفاتورة",

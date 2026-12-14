@@ -37,6 +37,9 @@ dist-ssr
 public/uploads/
 storage/uploads/
 
+# Emitted invoice documents and their attached Factur-X XML (never committed)
+storage/invoices/
+
 # Playwright screenshots
 .playwright-mcp/
 .playwright-mcp/*

@@ -4,8 +4,9 @@ import { and, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
-import { adminGuard, dateField, uuidField } from '@/core/action-contract';
+import { adminGuard, dateField, localeField, uuidField } from '@/core/action-contract';
 import { freshness } from '@/core/freshness';
+import type { EmailPayload } from '@/smtp';
 import {
   buildCreditNoteSnapshot,
   buildInvoiceEvent,
@@ -28,12 +29,15 @@ import {
   type GeneratedInvoiceDocument,
   type InvoiceDocumentStore,
 } from '../emission';
+import { createInvoiceDelivery, InvoiceDeliveryError } from '../delivery';
+import { createInvoicingLoaders } from '../loaders';
 
 type Database = typeof defaultDb;
 type Tx = any;
 type InvoicingActionsOptions = {
   documentStore?: InvoiceDocumentStore;
   issuer?: EmissionIssuer;
+  sendEmail?: (payload: EmailPayload) => Promise<void>;
 };
 const SERIES = 'F';
 const DAY = 24 * 60 * 60 * 1000;
@@ -247,6 +251,39 @@ export function createInvoicingActions(
   const store = options.documentStore ?? createFileDocumentStore();
   const issuer = options.issuer ?? issuerFromEnvironment();
 
+  /**
+   * The `recordInvoiceSent` journal writer. Shared with the email delivery so
+   * a send is journalised through exactly the action from ticket 03, without
+   * reaching into Astro's action object at runtime.
+   */
+  async function recordSent(
+    input: { invoiceId: string; detail?: string },
+    ctx: { locals: App.Locals },
+  ) {
+    adminGuard(ctx);
+    return database.transaction(async (tx: Tx) => {
+      const [invoice] = await tx.select().from(schema.invoices)
+        .where(eq(schema.invoices.id, input.invoiceId));
+      if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+      if (!isInvoiceIssued(invoice.status)) {
+        throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be sent' });
+      }
+      const [snapshotRow] = await tx.select().from(schema.invoiceSnapshots)
+        .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
+      const documentNumber = (snapshotRow?.data as InvoiceSnapshotData | undefined)?.number
+        ?? invoice.invoiceNumber;
+      const occurredAt = new Date().toISOString();
+      await appendInvoiceEvent(tx, {
+        invoiceId: invoice.id,
+        eventType: 'sent',
+        occurredAt,
+        documentNumber,
+        detail: input.detail ?? null,
+      });
+      return { invoiceId: invoice.id, eventType: 'sent', occurredAt, documentNumber };
+    });
+  }
+
   return {
     /** Save a draft only. Issued invoices are never written again. */
     saveInvoice: defineAction({
@@ -453,29 +490,36 @@ export function createInvoicingActions(
         invoiceId: uuidField,
         detail: z.string().optional(),
       }),
+      handler: recordSent,
+    }),
+
+    /**
+     * Print/download/email share the snapshot and the emitted bytes. Delivery
+     * journals through the `recordInvoiceSent` writer above, and only after
+     * the SMTP layer has accepted the message.
+     */
+    sendInvoiceByEmail: defineAction({
+      input: z.object({ invoiceId: uuidField, locale: localeField.optional() }),
       handler: async (input, ctx) => {
         adminGuard(ctx);
-        return database.transaction(async (tx: Tx) => {
-          const [invoice] = await tx.select().from(schema.invoices)
-            .where(eq(schema.invoices.id, input.invoiceId));
-          if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
-          if (!isInvoiceIssued(invoice.status)) {
-            throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be sent' });
-          }
-          const [snapshotRow] = await tx.select().from(schema.invoiceSnapshots)
-            .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
-          const documentNumber = (snapshotRow?.data as InvoiceSnapshotData | undefined)?.number
-            ?? invoice.invoiceNumber;
-          const occurredAt = new Date().toISOString();
-          await appendInvoiceEvent(tx, {
-            invoiceId: invoice.id,
-            eventType: 'sent',
-            occurredAt,
-            documentNumber,
-            detail: input.detail ?? null,
-          });
-          return { invoiceId: invoice.id, eventType: 'sent', occurredAt, documentNumber };
+        const delivery = createInvoiceDelivery({
+          loaders: createInvoicingLoaders(database, { documentStore: store }),
+          issuer,
+          sendEmail: options.sendEmail,
+          recordSent: (sent) => recordSent(sent, ctx),
         });
+        try {
+          return await delivery.sendByEmail(input.invoiceId, input.locale ?? 'fr');
+        } catch (error) {
+          if (error instanceof InvoiceDeliveryError) {
+            const code = error.code === 'NO_SNAPSHOT' || error.code === 'NO_DOCUMENT'
+              ? 'CONFLICT' : 'BAD_REQUEST';
+            throw new ActionError({ code, message: error.message });
+          }
+          // A transport failure must not be journalised as a successful send,
+          // and its internals must not leak into an admin action response.
+          throw new ActionError({ code: 'INTERNAL_SERVER_ERROR', message: 'Invoice email could not be sent' });
+        }
       },
     }),
 
