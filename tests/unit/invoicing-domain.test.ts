@@ -168,8 +168,8 @@ describe('invoicing domain', () => {
     expect(snapshot.originalInvoice.document?.lines[0].description).toBe('Nuitee');
   });
 
-  it('recognises exactly the four lifecycle events of the immutable journal', () => {
-    expect(INVOICE_EVENT_TYPES).toEqual(['issued', 'credit_note', 'cancelled', 'sent']);
+  it('recognises exactly the lifecycle events of the immutable journal', () => {
+    expect(INVOICE_EVENT_TYPES).toEqual(['issued', 'credit_note', 'cancelled', 'sent', 'send_failed']);
     for (const type of INVOICE_EVENT_TYPES) expect(isInvoiceEventType(type)).toBe(true);
     expect(isInvoiceEventType('paid')).toBe(false);
     expect(isInvoiceEventType('updated')).toBe(false);

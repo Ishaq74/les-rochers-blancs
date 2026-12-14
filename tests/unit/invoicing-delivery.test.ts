@@ -58,6 +58,9 @@ function setup(overrides: {
   const recordSent = vi.fn<[{ invoiceId: string; detail?: string }], Promise<unknown>>(
     async (input) => ({ invoiceId: input.invoiceId, eventType: 'sent' }),
   );
+  const recordSendFailed = vi.fn<[{ invoiceId: string; detail?: string }], Promise<unknown>>(
+    async (input) => ({ invoiceId: input.invoiceId, eventType: 'send_failed' }),
+  );
   const loaders = {
     getInvoice: vi.fn(async (id: string) => ({ id, invoiceNumber: 'F-2026-001' })),
     getInvoiceSnapshot: vi.fn(async () => overrides.snapshot === undefined ? snapshot : overrides.snapshot),
@@ -65,8 +68,10 @@ function setup(overrides: {
       ? { pdf: pdfBytes, xml: xmlBytes, record: {} }
       : overrides.files),
   };
-  const delivery = createInvoiceDelivery({ loaders: loaders as never, issuer, sendEmail, recordSent });
-  return { delivery, loaders, sendEmail, recordSent };
+  const delivery = createInvoiceDelivery({
+    loaders: loaders as never, issuer, sendEmail, recordSent, recordSendFailed,
+  });
+  return { delivery, loaders, sendEmail, recordSent, recordSendFailed };
 }
 
 describe('invoice document delivery', () => {
@@ -145,13 +150,14 @@ describe('invoice document delivery', () => {
     }
   });
 
-  it('does not journal a send that failed', async () => {
-    const { delivery, sendEmail, recordSent } = setup();
+  it('journals a failed send as send_failed and never as a successful send', async () => {
+    const { delivery, sendEmail, recordSent, recordSendFailed } = setup();
     sendEmail.mockRejectedValueOnce(new Error('SMTP down'));
 
-    await expect(delivery.sendByEmail('invoice-1')).rejects.toThrow('SMTP down');
+    await expect(delivery.sendByEmail('invoice-1')).rejects.toMatchObject({ code: 'SEND_FAILED' });
 
     expect(recordSent).not.toHaveBeenCalled();
+    expect(recordSendFailed).toHaveBeenCalledWith({ invoiceId: 'invoice-1', detail: 'camille@example.test' });
   });
 
   it('does not send or journal when the document is missing', async () => {

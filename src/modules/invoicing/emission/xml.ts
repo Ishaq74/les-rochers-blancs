@@ -6,7 +6,7 @@ import {
   VAT_TYPE_CODE,
   type EmissionIssuer,
 } from './contract';
-import type { CustomerIdentity, InvoiceSnapshotData } from '../domain';
+import { money, type CustomerIdentity, type InvoiceSnapshotData } from '../domain';
 
 /** Escapes the five XML markup characters; everything else is kept as-is. */
 export function escapeXml(value: string): string {
@@ -21,11 +21,6 @@ export function escapeXml(value: string): string {
 /** UN/CEFACT format 102: YYYYMMDD. */
 export function date102(date: string): string {
   return String(date).slice(0, 10).replace(/-/g, '');
-}
-
-/** CII amounts are decimals with two fraction digits. */
-function money(value: string): string {
-  return (Math.round(Number(value) * 100) / 100).toFixed(2);
 }
 
 const COUNTRY_CODES: Record<string, string> = {

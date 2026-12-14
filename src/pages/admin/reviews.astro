@@ -54,7 +54,6 @@ const voteTableModel = buildAdminTableModel({
       if (payload.kind === 'vote') {
         if (event.detail.kind !== 'delete') return;
         await API('deleteHelpfulVote', {
-          targetType: payload.targetType,
           reviewId: payload.reviewId,
           userId: payload.userId,
         });
@@ -65,7 +64,6 @@ const voteTableModel = buildAdminTableModel({
         if (!confirm(confirmDelete)) return;
         await API('deleteReview', {
           id: payload.id,
-          targetType: payload.targetType,
           targetId: payload.targetId,
         });
         window.location.reload();
@@ -74,7 +72,6 @@ const voteTableModel = buildAdminTableModel({
       const action = event.detail.kind === 'approve' ? 'approveReview' : 'rejectReview';
       await API(action, {
         id: payload.id,
-        targetType: payload.targetType,
         targetId: payload.targetId,
       });
       window.location.reload();

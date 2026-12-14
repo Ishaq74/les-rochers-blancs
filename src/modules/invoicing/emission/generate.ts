@@ -5,6 +5,7 @@ import {
   FACTURX_FORMAT_VERSION,
   InvalidInvoiceDocumentError,
   type EmissionIssuer,
+  type EmissionValidationReport,
   type GeneratedInvoiceDocument,
 } from './contract';
 import type { InvoiceSnapshotData } from '../domain';
@@ -30,15 +31,21 @@ export function generateInvoiceDocument(
   const xmlReport = validateFacturXDocument(xml, snapshot, issuer);
   const pdfReport = validatePdfA3(pdf, xml);
   const issues = [...xmlReport.issues, ...pdfReport.issues];
-  const validation = {
-    valid: issues.length === 0,
+  const validation: EmissionValidationReport = {
+    // Conformance is never claimed: the XSD, Schematron and PDF/A dimensions
+    // carry explicit blockers (see VALIDATION_BLOCKERS and ADR 0008).
+    valid: false,
+    conformanceClaimed: false as const,
     issues,
+    dimensions: [...xmlReport.dimensions, ...pdfReport.dimensions],
     checked: {
       ...xmlReport.checked,
-      pdfaStructure: pdfReport.valid,
+      pdfaStructure: false,
     },
   };
-  if (!validation.valid) throw new InvalidInvoiceDocumentError(issues);
+  // Only real defects found by the checks that ran withhold emission. An
+  // unvalidated dimension is reported false, not silently passed.
+  if (issues.length > 0) throw new InvalidInvoiceDocumentError(issues);
 
   return {
     xml,

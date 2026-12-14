@@ -1,6 +1,9 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, lte, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { invoices, invoiceEvents, invoiceSnapshots, invoiceDocuments, invoiceArchive, creditNotes, quotes } from '@/db/schema';
+import {
+  invoices, invoiceEvents, invoiceSnapshots, invoiceDocuments, invoiceArchive, creditNotes, quotes,
+  INVOICE_STATUSES, QUOTE_STATUSES,
+} from '@/db/schema';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
 import { createFileDocumentStore, type InvoiceDocumentStore } from '../emission';
 import {
@@ -12,12 +15,6 @@ import {
 
 type Database = typeof defaultDb;
 type ListOptions = { search?: string; page?: number; limit?: number };
-
-type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
-type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'converted';
-
-const INVOICE_STATUSES: readonly InvoiceStatus[] = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
-const QUOTE_STATUSES: readonly QuoteStatus[] = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'];
 
 function allowedStatus<T extends string>(value: string | undefined, values: readonly T[]): T | undefined {
   return value && values.includes(value as T) ? (value as T) : undefined;
@@ -188,6 +185,22 @@ export function createInvoicingLoaders(
         .from(invoiceArchive)
         .where(eq(invoiceArchive.invoiceId, invoiceId));
       return row ?? null;
+    },
+
+    /** Active invoices whose ten-year retention deadline has already passed. */
+    async listInvoicesPastRetention(now: Date = new Date()) {
+      const today = now.toISOString().slice(0, 10);
+      return database
+        .select({
+          invoiceId: invoiceArchive.invoiceId,
+          retentionUntil: invoiceArchive.retentionUntil,
+        })
+        .from(invoiceArchive)
+        .where(and(
+          eq(invoiceArchive.archiveState, 'active'),
+          lte(invoiceArchive.retentionUntil, today),
+        ))
+        .orderBy(asc(invoiceArchive.retentionUntil));
     },
 
     /** Retention metadata is created once and never recomputed. */

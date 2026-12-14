@@ -22,7 +22,7 @@ describe('invoice journal admin labels', () => {
         ...Object.values(labels.types),
       ].join(' ');
 
-      expect(Object.keys(labels.types).sort()).toEqual(['cancelled', 'credit_note', 'issued', 'sent']);
+      expect(Object.keys(labels.types).sort()).toEqual(['cancelled', 'credit_note', 'issued', 'send_failed', 'sent']);
       expect(rendered.trim()).not.toBe('');
       expect(rendered).not.toMatch(/NF\s*-?\s*(525|203)/i);
     }

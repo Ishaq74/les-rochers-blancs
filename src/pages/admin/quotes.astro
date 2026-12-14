@@ -2,8 +2,9 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
-import { quoteTable } from '@/modules/guest-records/admin';
+import { quoteTable } from '@/modules/invoicing/admin';
 import { invoicingLoaders } from '@/modules/invoicing/loaders';
+import { QUOTE_STATUSES } from '@/modules/invoicing/schema';
 import { t } from '@/core/i18n';
 export const prerender = false;
 const lang = 'fr';
@@ -11,8 +12,7 @@ const lang = 'fr';
 const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const rawStatus = Astro.url.searchParams.get('status') ?? '';
-const statuses = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'] as const;
-const status = statuses.find((value) => value === rawStatus) ?? '';
+const status = QUOTE_STATUSES.find((value) => value === rawStatus) ?? '';
 const result = await invoicingLoaders.listAdminQuotes({ page, search, status, limit: 20 });
 
 // Le descripteur porte les actions métier : chaque `kind` est transmis tel quel

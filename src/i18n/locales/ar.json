@@ -592,7 +592,8 @@
         "issued": "الإصدار",
         "credit_note": "إشعار دائن",
         "cancelled": "الإلغاء",
-        "sent": "الإرسال"
+        "sent": "الإرسال",
+        "send_failed": "فشل الإرسال"
       }
     },
     "document": {

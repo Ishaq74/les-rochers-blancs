@@ -11,19 +11,18 @@ export const submitReviewInput = z.object({
   _honey: z.string().max(0).nullish().transform((value) => value ?? ''),
 });
 
+// Reviews are post-only: the target type is fixed by the module, not accepted
+// from the client. Extra keys in a payload are stripped by Zod.
 export const voteHelpfulInput = z.object({
-  targetType: reviewTargetType,
   reviewId: uuidField,
 });
 
 export const deleteHelpfulVoteInput = z.object({
-  targetType: reviewTargetType,
   reviewId: uuidField,
   userId: uuidField,
 });
 
 export const moderateReviewInput = z.object({
   id: uuidField,
-  targetType: reviewTargetType,
   targetId: uuidField,
 });

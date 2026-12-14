@@ -63,15 +63,16 @@ export type InvoiceDeliveryOptions = {
   issuer?: EmissionIssuer;
   sendEmail?: (payload: EmailPayload) => Promise<void>;
   recordSent?: (input: InvoiceSentJournal) => Promise<unknown>;
+  recordSendFailed?: (input: InvoiceSentJournal) => Promise<unknown>;
 };
 
-export type InvoiceDeliveryErrorCode = 'NO_SNAPSHOT' | 'NO_DOCUMENT' | 'NO_RECIPIENT' | 'NO_JOURNAL';
+export type InvoiceDeliveryErrorCode = 'NO_SNAPSHOT' | 'NO_DOCUMENT' | 'NO_RECIPIENT' | 'NO_JOURNAL' | 'SEND_FAILED';
 
 export class InvoiceDeliveryError extends Error {
   readonly code: InvoiceDeliveryErrorCode;
 
-  constructor(code: InvoiceDeliveryErrorCode, message: string) {
-    super(message);
+  constructor(code: InvoiceDeliveryErrorCode, message: string, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = 'InvoiceDeliveryError';
     this.code = code;
   }
@@ -138,6 +139,7 @@ export function createInvoiceDelivery(options: InvoiceDeliveryOptions = {}) {
   const issuer = options.issuer ?? issuerFromEnvironment();
   const send = options.sendEmail ?? defaultSendEmail;
   const recordSent = options.recordSent;
+  const recordSendFailed = options.recordSendFailed;
 
   return {
     /** Printable representation derived from the frozen snapshot, ticket 04 seam. */
@@ -202,7 +204,16 @@ export function createInvoiceDelivery(options: InvoiceDeliveryOptions = {}) {
       ];
       const { subject, text, html } = buildInvoiceEmail(locale, snapshot, readable);
 
-      await send({ to, subject, text, html, attachments });
+      try {
+        await send({ to, subject, text, html, attachments });
+      } catch (error) {
+        // Ticket 67: the journal records success OR failure. A transport
+        // failure is written as `send_failed`, never as a successful send.
+        if (recordSendFailed) {
+          await recordSendFailed({ invoiceId, detail: to });
+        }
+        throw new InvoiceDeliveryError('SEND_FAILED', 'Invoice email could not be sent', { cause: error });
+      }
       const journal = await recordSent({ invoiceId, detail: to });
 
       return { invoiceId, to, subject, attachments, journal, sent: true };

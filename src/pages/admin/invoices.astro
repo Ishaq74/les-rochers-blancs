@@ -4,7 +4,9 @@ import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { invoicingLoaders } from '@/modules/invoicing/loaders';
 import InvoiceJournal from '@/modules/invoicing/components/admin/InvoiceJournal.astro';
-import { invoiceTable } from '@/modules/guest-records/admin';
+import InvoiceDocumentActions from '@/modules/invoicing/components/admin/InvoiceDocumentActions.astro';
+import { invoiceTable } from '@/modules/invoicing/admin';
+import { INVOICE_STATUSES } from '@/modules/invoicing/schema';
 import { t } from '@/core/i18n';
 export const prerender = false;
 const lang = 'fr';
@@ -12,8 +14,7 @@ const lang = 'fr';
 const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const rawStatus = Astro.url.searchParams.get('status') ?? '';
-const statuses = ['draft', 'sent', 'paid', 'overdue', 'cancelled'] as const;
-const status = statuses.find((value) => value === rawStatus) ?? '';
+const status = INVOICE_STATUSES.find((value) => value === rawStatus) ?? '';
 const result = await invoicingLoaders.listAdminInvoices({ page, search, status, limit: 20 });
 const journalId = Astro.url.searchParams.get('journal');
 const journalInvoice = journalId ? await invoicingLoaders.getInvoice(journalId) : null;
@@ -33,8 +34,10 @@ const table = buildAdminTableModel({
 const i18n = {
   newTitle: t('invoices.newTitle', lang),
   editTitle: t('invoices.editTitle', lang),
-  confirmDelete: t('invoices.confirmDelete', lang),
   descPlaceholder: t('invoices.form.descriptionPlaceholder', lang),
+};
+const documentLabels = {
+  confirmDelete: t('invoices.confirmDelete', lang),
   sent: t('invoices.document.sent', lang),
   sendError: t('invoices.document.error', lang),
 };
@@ -51,7 +54,7 @@ const i18n = {
     </div>
 
     <AdminTable lang={lang} model={table} />
-    <p id="document-feedback" role="status" aria-live="polite" class="text-sm text-muted-foreground"></p>
+    <InvoiceDocumentActions labels={documentLabels} />
     {journalInvoice && (
       <InvoiceJournal
         lang={lang}
@@ -72,7 +75,7 @@ const i18n = {
           <div class="space-y-1"><label class="text-sm font-medium">{t('invoices.form.number', lang)}</label><input name="invoiceNumber" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
           <div class="space-y-1"><label class="text-sm font-medium">{t('invoices.form.status', lang)}</label>
             <select name="status" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-              <option value="draft">{t('invoices.status.draft', lang)}</option><option value="sent">{t('invoices.status.sent', lang)}</option><option value="paid">{t('invoices.status.paid', lang)}</option><option value="overdue">{t('invoices.status.overdue', lang)}</option><option value="cancelled">{t('invoices.status.cancelled', lang)}</option>
+              {INVOICE_STATUSES.map((value) => <option value={value}>{t(`invoices.status.${value}`, lang)}</option>)}
             </select>
           </div>
         </div>
@@ -187,27 +190,6 @@ const i18n = {
       closeD(); window.location.reload();
     });
 
-    window.addEventListener('admin-table-action', async (event) => {
-      const { kind, id } = event.detail;
-      if (kind === 'journal') { window.location.href = '/admin/invoices?journal=' + encodeURIComponent(id); return; }
-      if (kind === 'edit') { window.edit(id); return; }
-      if (kind === 'emit') { await API('emitInvoiceDocument',{invoiceId:id}); window.location.reload(); return; }
-      if (kind === 'preview') { window.open('/admin/invoices/preview?id=' + encodeURIComponent(id), '_blank'); return; }
-      if (kind === 'download') { window.location.assign('/api/admin/invoices/' + encodeURIComponent(id) + '/download'); return; }
-      if (kind === 'send') {
-        const feedback = document.getElementById('document-feedback');
-        try {
-          const result = await API('sendInvoiceByEmail',{invoiceId:id, locale:'fr'});
-          if (result.error || !result.data) throw new Error('send failed');
-          if (feedback) feedback.textContent = i18n.sent;
-        } catch (error) {
-          if (feedback) feedback.textContent = i18n.sendError;
-        }
-        return;
-      }
-      if (!confirm(i18n.confirmDelete)) return;
-      await API('deleteInvoice',{id});
-      window.location.reload();
-    });
+    // Document actions are mounted by InvoiceDocumentActions (invoicing module).
   </script>
 </AdminLayout>

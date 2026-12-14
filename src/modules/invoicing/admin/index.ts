@@ -1,6 +1,8 @@
 import { t, type Locale } from '@/core/i18n';
 import type { InvoiceEventType } from '../domain';
 
+export { invoiceTable, quoteTable } from './columns';
+
 /**
  * Every label rendered by the invoice-journal admin UI. They deliberately
  * describe what the journal does, without claiming any certification.
@@ -20,6 +22,7 @@ export function invoiceJournalLabels(lang: Locale) {
       credit_note: t('invoices.journal.type.credit_note', lang),
       cancelled: t('invoices.journal.type.cancelled', lang),
       sent: t('invoices.journal.type.sent', lang),
+      send_failed: t('invoices.journal.type.send_failed', lang),
     } satisfies Record<InvoiceEventType, string>,
   };
 }

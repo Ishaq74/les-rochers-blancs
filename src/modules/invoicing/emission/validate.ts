@@ -15,6 +15,7 @@ import {
   FACTURX_FORMAT_VERSION,
   INVOICE_TYPE_CODE,
   REJECTED_PROFILE_URIS,
+  VALIDATION_BLOCKERS,
   VAT_TYPE_CODE,
   type EmissionValidationIssue,
   type EmissionValidationReport,
@@ -322,15 +323,26 @@ export function validateFacturXDocument(
   snapshot: InvoiceSnapshotData,
   issuer: { name: string; countryCode: string },
 ): EmissionValidationReport {
-  const { issues: xsdIssues, root } = validateXsd(xml);
-  const issues: EmissionValidationIssue[] = [
-    ...validateSnapshot(snapshot),
-    ...xsdIssues,
+  const { issues: structureIssues, root } = validateXsd(xml);
+  const snapshotIssues = validateSnapshot(snapshot);
+  const contractIssues = [
+    ...structureIssues,
     ...(root ? validateBusinessTerms(root, snapshot, issuer) : []),
   ];
   return {
-    valid: issues.length === 0,
-    issues,
+    valid: false,
+    conformanceClaimed: false,
+    issues: [...snapshotIssues, ...contractIssues],
+    dimensions: [
+      { name: 'snapshot', status: 'validated', valid: snapshotIssues.length === 0, issues: snapshotIssues },
+      { name: 'xmlContract', status: 'validated', valid: contractIssues.length === 0, issues: contractIssues },
+      {
+        name: 'xsd', status: 'unvalidated', valid: false, issues: [], blocker: VALIDATION_BLOCKERS.xsd,
+      },
+      {
+        name: 'schematron', status: 'unvalidated', valid: false, issues: [], blocker: VALIDATION_BLOCKERS.schematron,
+      },
+    ],
     checked: {
       profileUri: FACTURX_EN16931_PROFILE_URI,
       formatVersion: FACTURX_FORMAT_VERSION,

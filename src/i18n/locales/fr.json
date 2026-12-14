@@ -592,7 +592,8 @@
         "issued": "Émission",
         "credit_note": "Avoir",
         "cancelled": "Annulation",
-        "sent": "Envoi"
+        "sent": "Envoi",
+        "send_failed": "Échec d'envoi"
       }
     },
     "document": {

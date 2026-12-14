@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LOCALES, t } from '@/core/i18n';
-import { invoiceTable } from '@/modules/guest-records/admin';
+import { invoiceTable } from '@/modules/invoicing/admin';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 const actionKinds = (lang: 'fr' | 'en' | 'ar' | 'zh') => {
@@ -25,28 +25,29 @@ describe('invoice document actions visible to an administrator', () => {
     }
   });
 
-  it('wires the row actions to the module actions and the authorised routes', () => {
+  it('wires the row actions in the invoicing module, with the page as an adapter', () => {
     const page = read('src/pages/admin/invoices.astro');
+    const dispatcher = read('src/modules/invoicing/components/admin/document-actions.ts');
+    const component = read('src/modules/invoicing/components/admin/InvoiceDocumentActions.astro');
 
-    expect(page).toContain("kind === 'emit'");
-    expect(page).toContain('emitInvoiceDocument');
-    expect(page).toContain("kind === 'preview'");
-    expect(page).toContain('/admin/invoices/preview?id=');
-    expect(page).toContain("kind === 'download'");
-    expect(page).toContain('/api/admin/invoices/');
-    expect(page).toContain("kind === 'send'");
-    expect(page).toContain('sendInvoiceByEmail');
-    expect(page).toContain('aria-live="polite"');
+    expect(page).toContain('InvoiceDocumentActions');
+    expect(dispatcher).toContain('emitInvoiceDocument');
+    expect(dispatcher).toContain('/admin/invoices/preview?id=');
+    expect(dispatcher).toContain('/api/admin/invoices/');
+    expect(dispatcher).toContain('sendInvoiceByEmail');
+    expect(component).toContain('aria-live="polite"');
   });
 
   it('renders the printable preview from the module component on an admin page', () => {
     const page = read('src/pages/admin/invoices/preview.astro');
+    const preview = read('src/modules/invoicing/components/admin/InvoicePreview.astro');
     const component = read('src/modules/invoicing/components/admin/InvoicePrint.astro');
 
     expect(resolve(process.cwd(), 'src/pages/admin/invoices/preview.astro').replaceAll('\\', '/'))
       .toContain('/src/pages/admin/');
-    expect(page).toContain('getPrintPreview');
-    expect(page).toContain('InvoicePrint');
+    expect(page).toContain('InvoicePreview');
+    expect(preview).toContain('getPrintPreview');
+    expect(preview).toContain('InvoicePrint');
     expect(component).toContain('preview.lines');
     expect(component).toContain('@media print');
     expect(component).toContain('invoices.document.print');

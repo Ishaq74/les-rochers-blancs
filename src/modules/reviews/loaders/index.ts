@@ -1,6 +1,6 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { recomputeAggregateFor } from '@/modules/reviews/domain';
+import { averageFrom100 } from '@/modules/reviews/domain';
 import {
   postReviewHelpfulVotes,
   postReviews,
@@ -142,8 +142,19 @@ export function createReviewsLoaders(database: Database = defaultDb) {
       return paginateRows(rows, page, limit);
     },
 
+    /** Recomputes the denormalised average from approved reviews of this target. */
     async recomputeAggregate(targetType: ReviewTargetType, targetId: string) {
-      return recomputeAggregateFor(database, targetType, targetId);
+      const { target, reviews, ref } = tablesFor(targetType);
+      const rows = await database
+        .select({ rating: reviews.rating })
+        .from(reviews)
+        .where(and(eq(ref, targetId), eq(reviews.moderationState, 'approved')));
+      const aggregate = averageFrom100(rows.map((row) => row.rating * 100));
+      await database
+        .update(target)
+        .set({ ratingAverage100: aggregate.average100, ratingCount: aggregate.count })
+        .where(eq(target.id, targetId));
+      return aggregate;
     },
   };
 }
