@@ -172,6 +172,21 @@ if (adminEmail && adminPassword) {
       });
     }
 
+    // Le libellé de la navigation Messages doit être celui de la page, pas
+    // celui de la section Contact, dans le HTML rendu au navigateur.
+    const messagesPage = await authenticated('/admin/messages');
+    const messagesBody = await messagesPage.text();
+    const navMatch = messagesBody.match(/<a[^>]+href="\/admin\/messages"[^>]*>([\s\S]*?)<\/a>/);
+    const renderedNavLabel = (navMatch?.[1] ?? '').replace(/<[^>]*>/g, '').trim();
+    const headingMatch = messagesBody.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+    const renderedPageTitle = (headingMatch?.[1] ?? '').trim();
+    const messagesNavOk = messagesPage.ok
+      && Boolean(navMatch)
+      && renderedNavLabel === 'Messages'
+      && renderedNavLabel === renderedPageTitle;
+    console.log(`${messagesNavOk ? 'PASS' : 'FAIL'}  admin Messages nav label matches the page title in the browser`);
+    if (!messagesNavOk) failed++;
+
     const list = await authenticated('/admin/invoices');
     const listBody = await list.text();
     const listOk = list.ok

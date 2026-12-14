@@ -50,3 +50,32 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { key: 'theme', href: '/admin/theme', icon: 'palette' },
   { key: 'settings', href: '/admin/settings', icon: 'settings' },
 ];
+
+/** Clés i18n des libellés de la navigation administrative, indexées par `AdminNavItem.key`. */
+export const ADMIN_NAV_LABEL_KEYS: Readonly<Record<string, string>> = {
+  dashboard: 'adminLayout.nav.dashboard',
+  rooms: 'nav.rooms',
+  menu: 'adminLayout.nav.menu',
+  openings: 'openings.sectionLabel',
+  partners: 'partners.sectionLabel',
+  hotel: 'adminLayout.nav.hotel',
+  restaurant: 'adminLayout.nav.restaurant',
+  reservations: 'reservations.title',
+  clients: 'clients.title',
+  invoices: 'invoices.title',
+  quotes: 'quotes.title',
+  messages: 'messages.title',
+  blog: 'blog.title',
+  'blog-categories': 'adminLayout.nav.blogCategories',
+  comments: 'comments.title',
+  reviews: 'reviews.title',
+  pages: 'adminLayout.nav.pages',
+  media: 'media.title',
+  gallery: 'adminLayout.nav.gallery',
+  theme: 'theme.title',
+  settings: 'settings.title',
+  'divider-hotel': 'adminLayout.nav.dividerHotel',
+  'divider-cms': 'adminLayout.nav.dividerCms',
+  'divider-business': 'adminLayout.nav.dividerBusiness',
+  'divider-config': 'adminLayout.nav.dividerConfig',
+};
