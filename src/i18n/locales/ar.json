@@ -1524,6 +1524,8 @@
     "amount": "المبلغ",
     "status": "الحالة",
     "date": "التاريخ",
+    "cancelled": "ملغية",
+    "downloadInvoice": "تنزيل الفاتورة",
     "hotel": "الفندق",
     "profile": "الملف الشخصي",
     "identity": "الهوية",

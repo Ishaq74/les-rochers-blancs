@@ -1,9 +1,14 @@
 import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { invoices, invoiceEvents, invoiceSnapshots, invoiceDocuments, creditNotes, quotes } from '@/db/schema';
+import { invoices, invoiceEvents, invoiceSnapshots, invoiceDocuments, invoiceArchive, creditNotes, quotes } from '@/db/schema';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
 import { createFileDocumentStore, type InvoiceDocumentStore } from '../emission';
-import type { CreditNoteSnapshotData, InvoiceSnapshotData } from '../domain';
+import {
+  INVOICE_RETENTION_YEARS,
+  invoiceRetentionUntil,
+  type CreditNoteSnapshotData,
+  type InvoiceSnapshotData,
+} from '../domain';
 
 type Database = typeof defaultDb;
 type ListOptions = { search?: string; page?: number; limit?: number };
@@ -171,6 +176,56 @@ export function createInvoicingLoaders(
         ))
         .limit(1);
       return rows.length > 0;
+    },
+
+    // =====================================================
+    // TEN-YEAR INTERMEDIATE ARCHIVE
+    // =====================================================
+
+    async getInvoiceArchive(invoiceId: string) {
+      const [row] = await database
+        .select()
+        .from(invoiceArchive)
+        .where(eq(invoiceArchive.invoiceId, invoiceId));
+      return row ?? null;
+    },
+
+    /** Retention metadata is created once and never recomputed. */
+    async ensureInvoiceArchive(invoiceId: string) {
+      const existing = await this.getInvoiceArchive(invoiceId);
+      if (existing) return existing;
+      const invoice = await this.getInvoice(invoiceId);
+      if (!invoice) return null;
+      try {
+        await database.insert(invoiceArchive).values({
+          invoiceId,
+          retentionUntil: invoiceRetentionUntil(invoice.issueDate),
+          retentionYears: INVOICE_RETENTION_YEARS,
+        });
+      } catch (error) {
+        // A concurrent writer may have created the single row first.
+        if ((error as { code?: string })?.code !== '23505') throw error;
+      }
+      return this.getInvoiceArchive(invoiceId);
+    },
+
+    /**
+     * Moves the metadata into the restricted intermediate archive. The invoice
+     * and its emitted document are never updated or deleted, so the ten-year
+     * trace and the customer's deletion right can coexist.
+     */
+    async archiveInvoice(invoiceId: string, archivedAt: Date = new Date()) {
+      await this.ensureInvoiceArchive(invoiceId);
+      const [row] = await database
+        .update(invoiceArchive)
+        .set({
+          archiveState: 'intermediate_archive',
+          archivedAt,
+          updatedAt: archivedAt,
+        })
+        .where(eq(invoiceArchive.invoiceId, invoiceId))
+        .returning();
+      return row ?? null;
     },
   };
 }

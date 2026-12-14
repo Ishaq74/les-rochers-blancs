@@ -9,5 +9,5 @@ Ce choix satisfait l'exigence de numérotation unique et continue du CGI et rend
 - Annuler puis réémettre sans avoir : écarté au profit de l'avoir, plus proche de l'usage comptable et explicitement choisi.
 
 **Consequences**
-- Aucun `UPDATE`/`DELETE` sur une facture émise ; l'historique est conservé 10 ans en archivage intermédiaire séparé.
+- Aucun `UPDATE`/`DELETE` sur une facture émise ; l'historique est conservé 10 ans en archivage intermédiaire séparé (politique détaillée dans l'ADR 0010).
 - Le statut `cancelled` et les notes d'avoir font partie du modèle, pas des exceptions.

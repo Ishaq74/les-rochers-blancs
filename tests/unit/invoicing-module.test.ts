@@ -53,6 +53,7 @@ describe('Invoicing module boundaries', () => {
       'listAdminInvoices', 'getInvoice', 'getInvoiceSnapshot', 'getInvoiceEvents',
       'getInvoiceDocument', 'getInvoiceDocumentFiles',
       'getCreditNote', 'getCreditNotesForInvoice', 'getCreditNoteSnapshot', 'isInvoiceCancelled',
+      'getInvoiceArchive', 'ensureInvoiceArchive', 'archiveInvoice',
     ]) {
       expect(invoicingLoaders).toHaveProperty(loader);
     }
@@ -60,6 +61,7 @@ describe('Invoicing module boundaries', () => {
     expect(invoicingModule.implementation.schema).toHaveProperty('invoiceSnapshots');
     expect(invoicingModule.implementation.schema).toHaveProperty('invoiceEvents');
     expect(invoicingModule.implementation.schema).toHaveProperty('invoiceDocuments');
+    expect(invoicingModule.implementation.schema).toHaveProperty('invoiceArchive');
     expect(invoicingModule.implementation.schema).toHaveProperty('creditNotes');
   });
 });

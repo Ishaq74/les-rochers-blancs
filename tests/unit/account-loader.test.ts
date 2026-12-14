@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createAccountLoaders } from '@/modules/account/loaders';
 
 const user = { id: 'u1', email: 'camille@example.test', name: 'Camille' };
@@ -31,6 +31,7 @@ function fakeDatabase(results: unknown[][]) {
   };
   return {
     select: () => chainFor(results[call++] ?? []),
+    get calls() { return call; },
   };
 }
 
@@ -78,5 +79,34 @@ describe('Account loader', () => {
 
     expect(overview.client).toBeNull();
     expect(overview.reservations).toEqual([]);
+  });
+
+  it('does not consult the email fallback when an explicit Account link exists', async () => {
+    const database = fakeDatabase([
+      [client], // client by userId
+      [], [], [], [], [], [],
+    ]);
+    const loaders = createAccountLoaders(database as never);
+
+    await loaders.overview(user);
+
+    expect((database as { calls: number }).calls).toBe(7);
+  });
+
+  it('derives cancellation from the invoicing seam rather than filtering by status', async () => {
+    const invoice = {
+      id: 'invoice-1', invoiceNumber: 'F-2026-001', status: 'sent',
+      issueDate: '2026-01-05', dueDate: '2026-02-04', total: '220.00',
+    };
+    const database = fakeDatabase([
+      [client], [invoice], [], [], [], [], [],
+    ]);
+    const isInvoiceCancelled = vi.fn(async () => true);
+    const loaders = createAccountLoaders(database as never, { isInvoiceCancelled });
+
+    const overview = await loaders.overview(user);
+
+    expect(overview.invoices).toEqual([{ ...invoice, cancelled: true }]);
+    expect(isInvoiceCancelled).toHaveBeenCalledWith('invoice-1');
   });
 });

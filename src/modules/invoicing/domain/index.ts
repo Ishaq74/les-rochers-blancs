@@ -59,6 +59,30 @@ export function isInvoiceIssued(status: string): boolean {
   return status !== 'draft';
 }
 
+// =====================================================
+// RETENTION AND INTERMEDIATE ARCHIVE
+// =====================================================
+
+/** Legal retention of accounting supporting documents, from year-end (S6, S9). */
+export const INVOICE_RETENTION_YEARS = 10;
+
+export const INVOICE_ARCHIVE_STATES = ['active', 'intermediate_archive'] as const;
+export type InvoiceArchiveState = (typeof INVOICE_ARCHIVE_STATES)[number];
+
+/**
+ * Ten years after the close of the financial year of issue — not ten years
+ * after the invoice date, and never a deadline that deletes the document.
+ */
+export function invoiceRetentionUntil(issueDate: string | Date): string {
+  const date = issueDate instanceof Date ? issueDate : new Date(issueDate);
+  return `${date.getUTCFullYear() + INVOICE_RETENTION_YEARS}-12-31`;
+}
+
+/** Only the separate, restricted intermediate archive counts as archived. */
+export function isInvoiceArchived(state: string): boolean {
+  return state === 'intermediate_archive';
+}
+
 /** A quote becomes read-only from the moment it is converted. */
 export function isQuoteLocked(quote: { status: string; convertedInvoiceId?: string | null }): boolean {
   return quote.status === 'converted' || Boolean(quote.convertedInvoiceId);

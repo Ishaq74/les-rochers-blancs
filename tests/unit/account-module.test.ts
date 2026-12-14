@@ -9,12 +9,15 @@ vi.mock('@/modules/account/components', () => ({ AccountOverview: () => null }))
 
 import { assertModuleCapabilityProviders, MODULE_CAPABILITIES } from '@/core/modules';
 import {
+  AccountDocumentError,
   accountCapabilities,
   accountCapabilityProviders,
+  accountDocumentAccesses,
   accountExports,
   accountLoaders,
   accountModule,
   accountPresentations,
+  createAccountDocuments,
   createAccountLoaders,
 } from '@/modules/account';
 import { accountImplementation } from '@/modules/account/capabilities';
@@ -37,7 +40,12 @@ describe('Account module boundaries', () => {
     expect(accountExports.loaders).toBe(accountImplementation.loaders);
     expect(accountExports.loaders).toBe(accountLoaders);
     expect(typeof accountLoaders.overview).toBe('function');
+    expect(typeof accountLoaders.resolveCustomer).toBe('function');
+    expect(typeof accountLoaders.recordDocumentAccess).toBe('function');
     expect(typeof createAccountLoaders).toBe('function');
+    expect(typeof createAccountDocuments).toBe('function');
+    expect(typeof AccountDocumentError).toBe('function');
+    expect(accountDocumentAccesses).toBeDefined();
     expect(AccountOverview).toBeDefined();
   });
 });

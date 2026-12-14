@@ -47,6 +47,16 @@ export const quoteStatusEnum = pgEnum('quote_status', [
   'draft', 'sent', 'accepted', 'rejected', 'expired', 'converted',
 ]);
 
+/** Logical separation of the active database from the intermediate archive. */
+export const invoiceArchiveStateEnum = pgEnum('invoice_archive_state', [
+  'active', 'intermediate_archive',
+]);
+
+/** Both successful and denied account document reads are journalised. */
+export const accountDocumentAccessOutcomeEnum = pgEnum('account_document_access_outcome', [
+  'granted', 'denied',
+]);
+
 export const moderationStateEnum = pgEnum('moderation_state', [
   'pending', 'approved', 'rejected',
 ]);
@@ -468,6 +478,42 @@ export const invoiceDocuments = pgTable('invoice_documents', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex('uq_invoice_documents_invoice').on(table.invoiceId),
+]);
+
+/**
+ * Retention metadata in a separate table: invoices are never deleted, they
+ * move from the active area to a restricted intermediate archive. The ten-year
+ * deadline runs from the close of the financial year of issue (S6, S8, S9).
+ */
+export const invoiceArchive = pgTable('invoice_archive', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  retentionUntil: date('retention_until').notNull(),
+  retentionYears: integer('retention_years').notNull().default(10),
+  archiveState: invoiceArchiveStateEnum('archive_state').notNull().default('active'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_invoice_archive_invoice').on(table.invoiceId),
+  index('idx_invoice_archive_state').on(table.archiveState),
+]);
+
+/**
+ * Access journal for the account area. Deliberately has no foreign keys: the
+ * trace must survive deletion of a Customer or an Account (S8, S10). Rows are
+ * append-only by convention; no action updates or deletes them.
+ */
+export const accountDocumentAccesses = pgTable('account_document_accesses', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  accountId: text('account_id').notNull(),
+  customerId: uuid('customer_id'),
+  invoiceId: uuid('invoice_id').notNull(),
+  outcome: accountDocumentAccessOutcomeEnum('outcome').notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_account_document_accesses_account').on(table.accountId, table.occurredAt),
+  index('idx_account_document_accesses_invoice').on(table.invoiceId, table.occurredAt),
 ]);
 
 // =====================================================
