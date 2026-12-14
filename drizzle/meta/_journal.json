@@ -29,6 +29,13 @@
       "when": 1797273055196,
       "tag": "0003_invoice_lifecycle_event_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797275079254,
+      "tag": "0004_invoice_emission_documents",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ export {
   invoiceSequences,
   invoiceSnapshots,
   invoiceEvents,
+  invoiceDocuments,
   creditNotes,
   quotes,
   quoteItems,

@@ -18,9 +18,23 @@ import {
   type InvoiceEventInput,
   type InvoiceSnapshotData,
 } from '../domain';
+import {
+  InvalidInvoiceDocumentError,
+  createFileDocumentStore,
+  documentStorageKeys,
+  generateInvoiceDocument,
+  issuerFromEnvironment,
+  type EmissionIssuer,
+  type GeneratedInvoiceDocument,
+  type InvoiceDocumentStore,
+} from '../emission';
 
 type Database = typeof defaultDb;
 type Tx = any;
+type InvoicingActionsOptions = {
+  documentStore?: InvoiceDocumentStore;
+  issuer?: EmissionIssuer;
+};
 const SERIES = 'F';
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -226,7 +240,13 @@ async function createCorrection(
   });
 }
 
-export function createInvoicingActions(database: Database = defaultDb) {
+export function createInvoicingActions(
+  database: Database = defaultDb,
+  options: InvoicingActionsOptions = {},
+) {
+  const store = options.documentStore ?? createFileDocumentStore();
+  const issuer = options.issuer ?? issuerFromEnvironment();
+
   return {
     /** Save a draft only. Issued invoices are never written again. */
     saveInvoice: defineAction({
@@ -304,6 +324,85 @@ export function createInvoicingActions(database: Database = defaultDb) {
           freshness.declareChange('site');
           return { id: invoice.id, invoiceNumber: number, sequence };
         });
+      },
+    }),
+
+    /**
+     * The single emission pipeline: both the readable PDF/A-3 page and the
+     * attached Factur-X XML are generated from the frozen snapshot. Validation
+     * is part of emission — an invalid document is withheld, never stored.
+     * Nothing is sent to a plateforme agréée and no certification is claimed.
+     * The `issued` journal event is written by `issueInvoice`, unchanged.
+     */
+    emitInvoiceDocument: defineAction({
+      input: z.object({ invoiceId: uuidField }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        const [invoice] = await database.select().from(schema.invoices)
+          .where(eq(schema.invoices.id, input.invoiceId));
+        if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+        if (!isInvoiceIssued(invoice.status)) {
+          throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be emitted' });
+        }
+        const [existing] = await database.select().from(schema.invoiceDocuments)
+          .where(eq(schema.invoiceDocuments.invoiceId, invoice.id));
+        if (existing) {
+          throw new ActionError({ code: 'CONFLICT', message: 'Invoice document was already emitted' });
+        }
+        const [snapshotRow] = await database.select().from(schema.invoiceSnapshots)
+          .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
+        if (!snapshotRow) {
+          throw new ActionError({ code: 'CONFLICT', message: 'Invoice has no frozen snapshot' });
+        }
+
+        let document: GeneratedInvoiceDocument;
+        try {
+          document = generateInvoiceDocument(snapshotRow.data as InvoiceSnapshotData, issuer);
+        } catch (error) {
+          if (error instanceof InvalidInvoiceDocumentError) {
+            throw new ActionError({ code: 'BAD_REQUEST', message: error.message });
+          }
+          throw error;
+        }
+
+        const keys = documentStorageKeys(snapshotRow.number, document.pdfSha256, document.xmlSha256);
+        await store.write(keys.pdf, document.pdf);
+        await store.write(keys.xml, Buffer.from(document.xml, 'utf8'));
+
+        let row: { id: string };
+        try {
+          [row] = await database.insert(schema.invoiceDocuments).values({
+            invoiceId: invoice.id,
+            schemaVersion: document.schemaVersion,
+            profile: document.profileUri,
+            formatVersion: document.formatVersion,
+            pdfStorageKey: keys.pdf,
+            pdfSha256: document.pdfSha256,
+            pdfSize: document.pdf.byteLength,
+            xmlStorageKey: keys.xml,
+            xmlSha256: document.xmlSha256,
+            xmlSize: Buffer.byteLength(document.xml, 'utf8'),
+            validationReport: document.validation,
+          }).returning({ id: schema.invoiceDocuments.id });
+        } catch (error) {
+          // The unique index settles a concurrent double emission.
+          if ((error as { code?: string })?.code === '23505') {
+            throw new ActionError({ code: 'CONFLICT', message: 'Invoice document was already emitted' });
+          }
+          throw error;
+        }
+
+        return {
+          id: row.id,
+          invoiceId: invoice.id,
+          number: snapshotRow.number as string,
+          profileUri: document.profileUri,
+          formatVersion: document.formatVersion,
+          pdfStorageKey: keys.pdf,
+          xmlStorageKey: keys.xml,
+          pdfSha256: document.pdfSha256,
+          xmlSha256: document.xmlSha256,
+        };
       },
     }),
 

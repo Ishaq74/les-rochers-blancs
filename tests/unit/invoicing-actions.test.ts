@@ -123,6 +123,7 @@ vi.mock('@/db', () => {
 
 import * as schema from '@/db/schema';
 import { createInvoicingActions, createInvoicingLoaders } from '@/modules/invoicing';
+import type { EmissionIssuer, InvoiceDocumentStore } from '@/modules/invoicing/emission';
 
 type Action = { handler: (input: Record<string, unknown>, ctx: unknown) => Promise<any> };
 const adminCtx = { locals: { user: { role: 'admin' } } };
@@ -145,6 +146,24 @@ const line = { description: 'Nuitee', quantity: '2', unitPrice: '100', total: '2
 const actions = createInvoicingActions();
 const loaders = createInvoicingLoaders();
 
+const storedFiles = new Map<string, Uint8Array>();
+const documentStore: InvoiceDocumentStore = {
+  write: async (key, bytes) => { storedFiles.set(key, new Uint8Array(bytes)); },
+  read: async (key) => storedFiles.get(key) ?? null,
+};
+const issuer: EmissionIssuer = {
+  name: 'Les Rochers Blancs',
+  addressLine: 'Semnoz',
+  city: 'Annecy',
+  postalCode: '74000',
+  countryCode: 'FR',
+  vatId: null,
+  registrationId: null,
+  email: null,
+};
+const emissionActions = createInvoicingActions(undefined, { documentStore, issuer });
+const emissionLoaders = createInvoicingLoaders(undefined, { documentStore });
+
 async function expectActionError(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
 }
@@ -155,10 +174,12 @@ describe('invoicing actions', () => {
     state.names.clear();
     state.writes.length = 0;
     state.changes.length = 0;
+    storedFiles.clear();
     for (const [name, table] of [
       ['clients', schema.clients], ['invoices', schema.invoices], ['invoice_items', schema.invoiceItems],
       ['invoice_sequences', schema.invoiceSequences], ['invoice_snapshots', schema.invoiceSnapshots],
       ['invoice_events', schema.invoiceEvents],
+      ['invoice_documents', (schema as any).invoiceDocuments],
       ['credit_notes', (schema as any).creditNotes], ['quotes', schema.quotes], ['quote_items', schema.quoteItems],
     ] as Array<[string, Table]>) {
       state.names.set(table, name);
@@ -501,5 +522,87 @@ describe('invoicing actions', () => {
     expect((await loaders.getInvoiceEvents('invoice-1'))[0]).toEqual(before[0]);
     expect(actions).not.toHaveProperty('updateInvoiceEvent');
     expect(actions).not.toHaveProperty('deleteInvoiceEvent');
+  });
+
+  it('emits and stores a validated Factur-X document without changing the issued journal', async () => {
+    await issuedInvoice();
+
+    const emitted = await (emissionActions.emitInvoiceDocument as Action).handler(
+      { invoiceId: 'invoice-1' }, adminCtx,
+    );
+
+    expect(emitted).toMatchObject({
+      invoiceId: 'invoice-1',
+      number: 'F-2026-001',
+      profileUri: 'urn:factur-x.eu:1p0:en16931',
+      formatVersion: '1.10',
+    });
+    expect(storedFiles.size).toBe(2);
+    const record = await emissionLoaders.getInvoiceDocument('invoice-1');
+    expect(record).toMatchObject({
+      invoiceId: 'invoice-1',
+      pdfSha256: emitted.pdfSha256,
+      xmlSha256: emitted.xmlSha256,
+      schemaVersion: 1,
+    });
+    expect(record?.validationReport).toMatchObject({ valid: true });
+
+    const files = await emissionLoaders.getInvoiceDocumentFiles('invoice-1');
+    expect(Buffer.from(files!.pdf).toString('latin1')).toContain('%PDF-1.7');
+    expect(Buffer.from(files!.xml).toString('utf8')).toContain('urn:factur-x.eu:1p0:en16931');
+
+    expect(await loaders.getInvoiceEvents('invoice-1')).toMatchObject([
+      { eventType: 'issued', documentNumber: 'F-2026-001' },
+    ]);
+    expect(state.writes).not.toContain('insert:invoice_events');
+    expect(state.writes).not.toContain('update:invoices');
+  });
+
+  it('refuses to emit for a draft, a missing invoice, or a second time', async () => {
+    state.rows.get(schema.invoices)!.push({
+      id: 'draft-1', invoiceNumber: 'DRAFT-1', clientId: CLIENT_ID, status: 'draft',
+      issueDate: '2026-01-05', dueDate: '2026-02-04', total: '220',
+    });
+    await expectActionError(
+      (emissionActions.emitInvoiceDocument as Action).handler({ invoiceId: 'draft-1' }, adminCtx), 'CONFLICT',
+    );
+    await expectActionError(
+      (emissionActions.emitInvoiceDocument as Action).handler({ invoiceId: 'missing' }, adminCtx), 'NOT_FOUND',
+    );
+    expect(storedFiles.size).toBe(0);
+
+    await issuedInvoice();
+    await (emissionActions.emitInvoiceDocument as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+    await expectActionError(
+      (emissionActions.emitInvoiceDocument as Action).handler({ invoiceId: 'invoice-1' }, adminCtx), 'CONFLICT',
+    );
+    expect(storedFiles.size).toBe(2);
+  });
+
+  it('emits locally without any network transmission to a plateforme agréée', async () => {
+    await issuedInvoice();
+    const fetchSpy = vi.fn(() => { throw new Error('network is not allowed during emission'); });
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      await (emissionActions.emitInvoiceDocument as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('withholds emission of an invalid snapshot and stores nothing', async () => {
+    await issuedInvoice();
+    const snapshotRow = state.rows.get(schema.invoiceSnapshots)![0];
+    snapshotRow.data = { ...(snapshotRow.data as Record<string, unknown>), total: '999.00' };
+    const filesBefore = storedFiles.size;
+
+    await expectActionError(
+      (emissionActions.emitInvoiceDocument as Action).handler({ invoiceId: 'invoice-1' }, adminCtx), 'BAD_REQUEST',
+    );
+
+    expect(storedFiles.size).toBe(filesBefore);
+    expect(state.rows.get((schema as any).invoiceDocuments)).toHaveLength(0);
+    expect(await loaders.getInvoiceEvents('invoice-1')).toHaveLength(1);
   });
 });
