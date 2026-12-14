@@ -9,16 +9,36 @@ Un article du blog, publié dans une ou plusieurs langues.
 _Avoid_: article, entrée de blog
 
 **Review**:
-Une note de 1 à 5, avec un texte optionnel, laissée par un **Guest** sur un **Post**.
+Une note de 1 à 5, avec un texte optionnel, laissée par un **Account** sur un **Post**.
 _Avoid_: avis, témoignage, feedback, Note
 
 **Guest**:
-Une personne qui consulte le site et peut laisser un **Comment** ou une **Review**.
-_Avoid_: visiteur, utilisateur, client
+Une personne qui visite le site sans être connectée.
+_Avoid_: visiteur, utilisateur
+
+**Customer**:
+Une personne ou une organisation qui réserve ou achète à l'hôtel-restaurant. C'est la fiche qui porte ses factures, ses devis et ses réservations, distincte d'un **Account**.
+_Avoid_: client, Guest, dossier
+
+**Account**:
+L'identité authentifiée d'une personne sur le site, distincte de son **Customer**.
+_Avoid_: utilisateur, user, membre
 
 **Comment**:
-Un message laissé par un **Guest** sur un **Post**, soumis à un **ModerationState**.
+Un message laissé par un **Account** sur un **Post**, soumis à un **ModerationState**.
 _Avoid_: message, remarque, feedback
+
+**Invoice**:
+Un document adressé à un **Customer** qui constate une vente, son montant et sa TVA. Son contenu et sa numérotation sont figés dès l'émission.
+_Avoid_: facture
+
+**Quote**:
+Une proposition commerciale adressée à un **Customer**, convertible en **Invoice**.
+_Avoid_: devis
+
+**CreditNote**:
+Un document qui corrige une **Invoice** déjà émise en référençant son numéro et sa date, sans modifier l'original.
+_Avoid_: avoir, note de crédit
 
 **PostReview**:
 Une **Review** attachée à un **Post**.
