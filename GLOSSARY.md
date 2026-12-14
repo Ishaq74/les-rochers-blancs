@@ -40,6 +40,10 @@ _Avoid_: devis
 Un document qui corrige une **Invoice** déjà émise en référençant son numéro et sa date, sans modifier l'original.
 _Avoid_: avoir, note de crédit
 
+**InvoiceEvent**:
+Un événement horodaté du cycle de vie d'une **Invoice** — émission, avoir, annulation ou envoi — enregistré une fois dans son journal et consultable en lecture seule depuis l'administration.
+_Avoid_: journal event, événement, log, audit trail
+
 **PostReview**:
 Une **Review** attachée à un **Post**.
 _Avoid_: avis de blog

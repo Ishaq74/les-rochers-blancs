@@ -579,6 +579,22 @@
       "overdue": "Overdue",
       "cancelled": "Cancelled"
     },
+    "journal": {
+      "action": "Journal",
+      "title": "Invoice journal",
+      "subtitle": "Lifecycle events, recorded once and never modified.",
+      "date": "Date and time",
+      "event": "Event",
+      "document": "Document",
+      "detail": "Detail",
+      "empty": "No events recorded.",
+      "type": {
+        "issued": "Issue",
+        "credit_note": "Credit note",
+        "cancelled": "Cancellation",
+        "sent": "Sending"
+      }
+    },
     "countSuffix": "invoice(s)",
     "toast": {
       "created": "Invoice created",

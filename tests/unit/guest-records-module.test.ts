@@ -7,6 +7,7 @@ vi.mock("astro:actions", () => ({
 vi.mock("@/db", () => ({ db: {} }));
 
 import { assertModuleCapabilityProviders } from "@/core/modules";
+import { buildAdminTableModel } from '@/core/admin-table';
 import {
   guestRecordCapabilities,
   guestRecordCapabilityProviders,
@@ -37,5 +38,16 @@ describe("Guest records module boundaries", () => {
       expect(typeof table.formatRow).toBe('function');
       expect(table.columns).toBeDefined();
     }
+  });
+
+  it("offers a journal row action on the invoice admin table", () => {
+    const model = buildAdminTableModel({
+      descriptor: invoiceTable,
+      result: { items: [], total: 0, page: 1, totalPages: 1 },
+      lang: 'fr',
+      basePath: '/admin/invoices',
+    });
+
+    expect(model.rowActions).toContainEqual({ kind: 'journal', label: 'Journal' });
   });
 });

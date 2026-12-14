@@ -86,7 +86,10 @@ export const invoiceTable: AdminTableDescriptor<Invoice> = {
       ...INVOICE_STATUSES.map((value) => ({ value, label: t(`invoices.status.${value}`, lang) })),
     ],
   }],
-  rowActions: ({ lang }) => editAndDelete(lang),
+  rowActions: ({ lang }) => [
+    ...editAndDelete(lang),
+    { kind: 'journal', label: t('invoices.journal.action', lang) },
+  ],
   formatRow: (row, { lang }) => ({
     id: row.id,
     number: row.invoiceNumber,

@@ -158,6 +158,7 @@ describe('invoicing actions', () => {
     for (const [name, table] of [
       ['clients', schema.clients], ['invoices', schema.invoices], ['invoice_items', schema.invoiceItems],
       ['invoice_sequences', schema.invoiceSequences], ['invoice_snapshots', schema.invoiceSnapshots],
+      ['invoice_events', schema.invoiceEvents],
       ['credit_notes', (schema as any).creditNotes], ['quotes', schema.quotes], ['quote_items', schema.quoteItems],
     ] as Array<[string, Table]>) {
       state.names.set(table, name);
@@ -365,5 +366,140 @@ describe('invoicing actions', () => {
     await expectActionError(
       (actions.issueCreditNote as Action).handler({ invoiceId: 'missing' }, adminCtx), 'NOT_FOUND',
     );
+  });
+
+  it('records a timestamped emission when an invoice is issued, readable by invoice', async () => {
+    await issuedInvoice();
+
+    const events = await loaders.getInvoiceEvents('invoice-1');
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      invoiceId: 'invoice-1', eventType: 'issued', documentNumber: 'F-2026-001',
+    });
+    expect(Date.parse(String(events[0].occurredAt))).not.toBeNaN();
+  });
+
+  it('records a credit-note event on the original invoice when an avoir is issued', async () => {
+    await issuedInvoice();
+
+    const note = await (actions.issueCreditNote as Action).handler(
+      { invoiceId: 'invoice-1', reason: 'Erreur de prix' }, adminCtx,
+    );
+
+    expect(await loaders.getInvoiceEvents('invoice-1')).toMatchObject([
+      { eventType: 'issued', documentNumber: 'F-2026-001' },
+      { eventType: 'credit_note', documentNumber: note.number, detail: 'Erreur de prix' },
+    ]);
+  });
+
+  it('records a cancellation event on the original invoice when it is cancelled', async () => {
+    await issuedInvoice();
+
+    const cancellation = await (actions.cancelInvoice as Action).handler(
+      { invoiceId: 'invoice-1', reason: 'Annulation' }, adminCtx,
+    );
+
+    expect(await loaders.getInvoiceEvents('invoice-1')).toMatchObject([
+      { eventType: 'issued', documentNumber: 'F-2026-001' },
+      { eventType: 'cancelled', documentNumber: cancellation.number, detail: 'Annulation' },
+    ]);
+  });
+
+  it('records a sent event through the journal action the email domain can call', async () => {
+    await issuedInvoice();
+
+    const recorded = await (actions.recordInvoiceSent as Action).handler(
+      { invoiceId: 'invoice-1', detail: 'camille@example.test' }, adminCtx,
+    );
+
+    expect(recorded).toMatchObject({ eventType: 'sent', documentNumber: 'F-2026-001' });
+    expect(await loaders.getInvoiceEvents('invoice-1')).toMatchObject([
+      { eventType: 'issued', documentNumber: 'F-2026-001' },
+      { eventType: 'sent', detail: 'camille@example.test' },
+    ]);
+  });
+
+  it('refuses to record a send for a draft or an unknown invoice', async () => {
+    state.rows.get(schema.invoices)!.push({
+      id: 'invoice-1', invoiceNumber: 'DRAFT-1', clientId: CLIENT_ID, status: 'draft',
+      issueDate: '2026-01-05', dueDate: '2026-02-04', total: '220',
+    });
+
+    await expectActionError(
+      (actions.recordInvoiceSent as Action).handler({ invoiceId: 'invoice-1' }, adminCtx), 'CONFLICT',
+    );
+    await expectActionError(
+      (actions.recordInvoiceSent as Action).handler({ invoiceId: 'missing' }, adminCtx), 'NOT_FOUND',
+    );
+    expect(await loaders.getInvoiceEvents('invoice-1')).toEqual([]);
+  });
+
+  it('records an emission when a quote is converted into an invoice', async () => {
+    state.rows.get(schema.quotes)!.push({
+      id: 'quote-1', quoteNumber: 'D-2026-001', clientId: CLIENT_ID, status: 'draft',
+      issueDate: '2026-01-01', validUntil: '2026-01-31', subtotal: '200', taxRate: '10',
+      taxAmount: '20', total: '220', convertedInvoiceId: null,
+    });
+    state.rows.get(schema.quoteItems)!.push({ id: 'quote-line-1', quoteId: 'quote-1', ...line });
+
+    const converted = await (actions.convertQuoteToInvoice as Action).handler({ quoteId: 'quote-1' }, adminCtx);
+
+    expect(await loaders.getInvoiceEvents(converted.invoiceId)).toMatchObject([
+      { eventType: 'issued', documentNumber: converted.invoiceNumber },
+    ]);
+  });
+
+  it('keeps a whole lifecycle in chronological order, oldest event first', async () => {
+    await issuedInvoice();
+    const credit = await (actions.issueCreditNote as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+    const cancellation = await (actions.cancelInvoice as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+    await (actions.recordInvoiceSent as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+
+    const events = await loaders.getInvoiceEvents('invoice-1');
+    expect(events.map((event) => event.eventType)).toEqual([
+      'issued', 'credit_note', 'cancelled', 'sent',
+    ]);
+    expect(events.map((event) => event.documentNumber)).toEqual([
+      'F-2026-001', credit.number, cancellation.number, 'F-2026-001',
+    ]);
+    const times = events.map((event) => Date.parse(String(event.occurredAt)));
+    expect(times.every((value) => !Number.isNaN(value))).toBe(true);
+    expect(times).toEqual([...times].sort((left, right) => left - right));
+  });
+
+  it('reads only the events of the requested invoice', async () => {
+    await issuedInvoice();
+    state.rows.get(schema.invoices)!.push({
+      id: 'invoice-2', invoiceNumber: 'DRAFT-2', clientId: CLIENT_ID, status: 'draft',
+      issueDate: '2026-01-06', dueDate: '2026-02-05', subtotal: '200', taxRate: '10',
+      taxAmount: '20', total: '220',
+    });
+    state.rows.get(schema.invoiceItems)!.push({ id: 'line-2', invoiceId: 'invoice-2', ...line });
+    await (actions.issueInvoice as Action).handler({ id: 'invoice-2' }, adminCtx);
+
+    const first = await loaders.getInvoiceEvents('invoice-1');
+    const second = await loaders.getInvoiceEvents('invoice-2');
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(first[0]).toMatchObject({ invoiceId: 'invoice-1', documentNumber: 'F-2026-001' });
+    expect(second[0]).toMatchObject({ invoiceId: 'invoice-2', documentNumber: 'F-2026-002' });
+    expect(await loaders.getInvoiceEvents('unknown')).toEqual([]);
+  });
+
+  it('never updates or deletes a journal event from application code', async () => {
+    await issuedInvoice();
+    const before = await loaders.getInvoiceEvents('invoice-1');
+
+    await (actions.issueCreditNote as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+    await (actions.cancelInvoice as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+    await (actions.recordInvoiceSent as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+
+    expect(state.writes).not.toContain('update:invoice_events');
+    expect(state.writes).not.toContain('delete:invoice_events');
+    expect(state.rows.get(schema.invoiceEvents)).toHaveLength(4);
+    expect((await loaders.getInvoiceEvents('invoice-1'))[0]).toEqual(before[0]);
+    expect(actions).not.toHaveProperty('updateInvoiceEvent');
+    expect(actions).not.toHaveProperty('deleteInvoiceEvent');
   });
 });

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildCreditNoteSnapshot,
+  buildInvoiceEvent,
   buildInvoiceSnapshot,
   buildTaxBreakdown,
   formatInvoiceNumber,
+  isInvoiceEventType,
   isInvoiceIssued,
   isQuoteLocked,
   originalInvoiceReference,
+  INVOICE_EVENT_TYPES,
   type InvoiceSnapshotData,
 } from '@/modules/invoicing/domain';
 
@@ -163,5 +166,29 @@ describe('invoicing domain', () => {
 
     document.lines[0].description = 'Modifie';
     expect(snapshot.originalInvoice.document?.lines[0].description).toBe('Nuitee');
+  });
+
+  it('recognises exactly the four lifecycle events of the immutable journal', () => {
+    expect(INVOICE_EVENT_TYPES).toEqual(['issued', 'credit_note', 'cancelled', 'sent']);
+    for (const type of INVOICE_EVENT_TYPES) expect(isInvoiceEventType(type)).toBe(true);
+    expect(isInvoiceEventType('paid')).toBe(false);
+    expect(isInvoiceEventType('updated')).toBe(false);
+  });
+
+  it('builds a plain event record that cannot carry mutable source state', () => {
+    const event = buildInvoiceEvent({
+      invoiceId: 'invoice-1',
+      eventType: 'sent',
+      occurredAt: '2026-01-05T10:00:00.000Z',
+      documentNumber: 'F-2026-001',
+    });
+
+    expect(event).toEqual({
+      invoiceId: 'invoice-1',
+      eventType: 'sent',
+      occurredAt: '2026-01-05T10:00:00.000Z',
+      documentNumber: 'F-2026-001',
+      detail: null,
+    });
   });
 });

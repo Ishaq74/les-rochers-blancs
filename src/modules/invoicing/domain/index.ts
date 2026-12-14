@@ -228,3 +228,45 @@ export function buildCreditNoteSnapshot(input: {
     },
   };
 }
+
+// =====================================================
+// LIFECYCLE JOURNAL — DOMAIN VOCABULARY
+// =====================================================
+
+/** The four lifecycle events. This is the only set of events that may be journalised. */
+export const INVOICE_EVENT_TYPES = ['issued', 'credit_note', 'cancelled', 'sent'] as const;
+
+export type InvoiceEventType = (typeof INVOICE_EVENT_TYPES)[number];
+
+export type InvoiceEventInput = {
+  invoiceId: string;
+  eventType: InvoiceEventType;
+  occurredAt: string;
+  documentNumber: string;
+  detail?: string | null;
+};
+
+/** The read model: timestamps come back as `Date` from the database, as ISO strings from in-memory seams. */
+export type InvoiceEvent = {
+  id: string;
+  invoiceId: string;
+  eventType: InvoiceEventType;
+  occurredAt: Date | string;
+  documentNumber: string;
+  detail: string | null;
+};
+
+export function isInvoiceEventType(value: string): value is InvoiceEventType {
+  return (INVOICE_EVENT_TYPES as readonly string[]).includes(value);
+}
+
+/** Events are plain, frozen records: the journal is only ever appended to. */
+export function buildInvoiceEvent(input: InvoiceEventInput): InvoiceEventInput {
+  return {
+    invoiceId: input.invoiceId,
+    eventType: input.eventType,
+    occurredAt: input.occurredAt,
+    documentNumber: input.documentNumber,
+    detail: input.detail ?? null,
+  };
+}
