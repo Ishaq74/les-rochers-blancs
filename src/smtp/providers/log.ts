@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EmailFrom, EmailPayload } from '../types';
@@ -22,6 +23,12 @@ export async function send(payload: EmailPayload, from: EmailFrom): Promise<void
     subject: payload.subject,
     html: payload.html ?? null,
     text: payload.text ?? null,
+    attachments: (payload.attachments ?? []).map((attachment) => ({
+      filename: attachment.filename,
+      contentType: attachment.contentType,
+      size: attachment.content.byteLength,
+      sha256: createHash('sha256').update(attachment.content).digest('hex'),
+    })),
   });
 
   await mkdir(LOGS_DIR, { recursive: true, mode: 0o700 });

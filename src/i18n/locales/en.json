@@ -595,6 +595,22 @@
         "sent": "Sending"
       }
     },
+    "document": {
+      "emit": "Emit document",
+      "preview": "Printable preview",
+      "download": "Download PDF",
+      "send": "Email to customer",
+      "print": "Print",
+      "sent": "Invoice sent to customer",
+      "error": "Sending failed",
+      "missing": "Document unavailable"
+    },
+    "email": {
+      "subject": "Your invoice {number}",
+      "greeting": "Hello {name},",
+      "body": "Please find attached your invoice {number} as a PDF/A-3 file with Factur-X data.",
+      "signature": "Kind regards, Les Rochers Blancs."
+    },
     "countSuffix": "invoice(s)",
     "toast": {
       "created": "Invoice created",

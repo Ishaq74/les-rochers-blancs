@@ -602,6 +602,22 @@
         "sent": "发送"
       }
     },
+    "document": {
+      "emit": "生成单据",
+      "preview": "可打印预览",
+      "download": "下载 PDF",
+      "send": "发送给客户",
+      "print": "打印",
+      "sent": "发票已发送给客户",
+      "error": "发送失败",
+      "missing": "单据不可用"
+    },
+    "email": {
+      "subject": "您的发票 {number}",
+      "greeting": "您好 {name}，",
+      "body": "随附您的发票 {number}，PDF/A-3 格式并含 Factur-X 数据。",
+      "signature": "此致，Les Rochers Blancs。"
+    },
     "countSuffix": "facture(s)"
   },
   "quotes": {

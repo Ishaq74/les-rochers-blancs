@@ -32,6 +32,11 @@ export async function send(payload: EmailPayload, from: EmailFrom): Promise<void
     subject: payload.subject,
     html: payload.html,
     text: payload.text,
+    attachments: (payload.attachments ?? []).map((attachment) => ({
+      filename: attachment.filename,
+      contentType: attachment.contentType,
+      content: Buffer.from(attachment.content),
+    })),
   });
 }
 

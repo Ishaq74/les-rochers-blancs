@@ -1,0 +1,40 @@
+---
+import { t, type Locale } from '@/core/i18n';
+import type { InvoicePrintPreview } from '../../delivery';
+
+interface Props {
+  lang: Locale;
+  preview: InvoicePrintPreview;
+}
+
+const { lang, preview } = Astro.props;
+---
+
+<section class="invoice-print space-y-4 rounded-md border border-border bg-card p-6" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  <div class="flex items-center justify-between gap-4 print:hidden">
+    <p class="text-sm text-muted-foreground">{t('invoices.document.preview', lang)}</p>
+    <button
+      type="button"
+      class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
+      onclick="window.print()"
+    >{t('invoices.document.print', lang)}</button>
+  </div>
+  <article data-invoice-print class="rounded-md bg-background p-6 font-mono text-sm leading-6">
+    <h1 class="mb-4 text-lg font-bold">{preview.title}</h1>
+    <pre class="whitespace-pre-wrap font-mono">{preview.lines.map((line) => line.text).join('\n')}</pre>
+  </article>
+</section>
+
+<style>
+  @media print {
+    .invoice-print :global(.print\:hidden) { display: none; }
+    .invoice-print {
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+    }
+    .invoice-print article {
+      padding: 0;
+    }
+  }
+</style>

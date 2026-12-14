@@ -82,6 +82,15 @@ export async function sendEmail(payload: EmailPayload): Promise<void> {
   if (/[\r\n]/.test(payload.subject)) {
     throw new Error('Sujet invalide : contient un retour à la ligne');
   }
+  for (const attachment of payload.attachments ?? []) {
+    if (!attachment.filename || attachment.filename === '.' || attachment.filename === '..'
+      || /[\r\n/\\]/.test(attachment.filename)) {
+      throw new Error('Nom de pièce jointe invalide');
+    }
+    if (!attachment.content || attachment.content.byteLength === 0) {
+      throw new Error('Pièce jointe vide');
+    }
+  }
 
   const provider = getSmtpProvider();
   const from = getSmtpFrom();

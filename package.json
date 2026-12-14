@@ -30,7 +30,7 @@
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx --env-file=.env scripts/check-migrations.ts",
     "check:contrast": "tsx scripts/check-contrast.ts",
-    "qa:smoke": "node scripts/qa-smoke.mjs",
+    "qa:smoke": "node --env-file=.env scripts/qa-smoke.mjs",
     "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test"
   },
   "dependencies": {

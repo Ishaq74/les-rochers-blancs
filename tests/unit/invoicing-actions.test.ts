@@ -124,6 +124,7 @@ vi.mock('@/db', () => {
 import * as schema from '@/db/schema';
 import { createInvoicingActions, createInvoicingLoaders } from '@/modules/invoicing';
 import type { EmissionIssuer, InvoiceDocumentStore } from '@/modules/invoicing/emission';
+import type { EmailPayload } from '@/smtp';
 
 type Action = { handler: (input: Record<string, unknown>, ctx: unknown) => Promise<any> };
 const adminCtx = { locals: { user: { role: 'admin' } } };
@@ -164,42 +165,55 @@ const issuer: EmissionIssuer = {
 const emissionActions = createInvoicingActions(undefined, { documentStore, issuer });
 const emissionLoaders = createInvoicingLoaders(undefined, { documentStore });
 
+const sentPayloads: EmailPayload[] = [];
+let sendError: Error | null = null;
+const emailActions = createInvoicingActions(undefined, {
+  documentStore,
+  issuer,
+  sendEmail: async (payload) => {
+    sentPayloads.push({ ...payload });
+    if (sendError) throw sendError;
+  },
+});
+
 async function expectActionError(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
 }
 
-describe('invoicing actions', () => {
-  beforeEach(() => {
-    state.rows.clear();
-    state.names.clear();
-    state.writes.length = 0;
-    state.changes.length = 0;
-    storedFiles.clear();
-    for (const [name, table] of [
-      ['clients', schema.clients], ['invoices', schema.invoices], ['invoice_items', schema.invoiceItems],
-      ['invoice_sequences', schema.invoiceSequences], ['invoice_snapshots', schema.invoiceSnapshots],
-      ['invoice_events', schema.invoiceEvents],
-      ['invoice_documents', (schema as any).invoiceDocuments],
-      ['credit_notes', (schema as any).creditNotes], ['quotes', schema.quotes], ['quote_items', schema.quoteItems],
-    ] as Array<[string, Table]>) {
-      state.names.set(table, name);
-      state.rows.set(table, []);
-    }
-    state.rows.set(schema.clients, [{ ...client }]);
+/** An issued invoice plus its frozen document, the starting point of a correction. */
+async function issuedInvoice() {
+  state.rows.get(schema.invoiceItems)!.push({ id: 'line-1', invoiceId: 'invoice-1', ...line });
+  state.rows.get(schema.invoices)!.push({
+    id: 'invoice-1', invoiceNumber: 'DRAFT-1', clientId: CLIENT_ID, status: 'draft',
+    issueDate: '2026-01-05', dueDate: '2026-02-04', subtotal: '200', taxRate: '10',
+    taxAmount: '20', total: '220',
   });
+  await (actions.issueInvoice as Action).handler({ id: 'invoice-1' }, adminCtx);
+  state.writes.length = 0;
+  return (await loaders.getInvoice('invoice-1'))!;
+}
 
-  /** An issued invoice plus its frozen document, the starting point of a correction. */
-  async function issuedInvoice() {
-    state.rows.get(schema.invoiceItems)!.push({ id: 'line-1', invoiceId: 'invoice-1', ...line });
-    state.rows.get(schema.invoices)!.push({
-      id: 'invoice-1', invoiceNumber: 'DRAFT-1', clientId: CLIENT_ID, status: 'draft',
-      issueDate: '2026-01-05', dueDate: '2026-02-04', subtotal: '200', taxRate: '10',
-      taxAmount: '20', total: '220',
-    });
-    await (actions.issueInvoice as Action).handler({ id: 'invoice-1' }, adminCtx);
-    state.writes.length = 0;
-    return (await loaders.getInvoice('invoice-1'))!;
+function resetState() {
+  state.rows.clear();
+  state.names.clear();
+  state.writes.length = 0;
+  state.changes.length = 0;
+  storedFiles.clear();
+  for (const [name, table] of [
+    ['clients', schema.clients], ['invoices', schema.invoices], ['invoice_items', schema.invoiceItems],
+    ['invoice_sequences', schema.invoiceSequences], ['invoice_snapshots', schema.invoiceSnapshots],
+    ['invoice_events', schema.invoiceEvents],
+    ['invoice_documents', (schema as any).invoiceDocuments],
+    ['credit_notes', (schema as any).creditNotes], ['quotes', schema.quotes], ['quote_items', schema.quoteItems],
+  ] as Array<[string, Table]>) {
+    state.names.set(table, name);
+    state.rows.set(table, []);
   }
+  state.rows.set(schema.clients, [{ ...client }]);
+}
+
+describe('invoicing actions', () => {
+  beforeEach(resetState);
 
   it('issues a draft with an allocated number and an immutable snapshot', async () => {
     state.rows.get(schema.invoiceItems)!.push({ id: 'line-1', invoiceId: 'invoice-1', ...line });
@@ -603,6 +617,90 @@ describe('invoicing actions', () => {
 
     expect(storedFiles.size).toBe(filesBefore);
     expect(state.rows.get((schema as any).invoiceDocuments)).toHaveLength(0);
+    expect(await loaders.getInvoiceEvents('invoice-1')).toHaveLength(1);
+  });
+});
+
+describe('invoice email delivery through the admin action', () => {
+  beforeEach(() => {
+    resetState();
+    sentPayloads.length = 0;
+    sendError = null;
+  });
+
+  async function emittedInvoice() {
+    await issuedInvoice();
+    await (emailActions.emitInvoiceDocument as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+  }
+
+  it('requires an administrator', async () => {
+    await expectActionError(
+      (emailActions.sendInvoiceByEmail as Action).handler({ invoiceId: 'invoice-1' }, { locals: { user: null } }),
+      'UNAUTHORIZED',
+    );
+  });
+
+  it('emails the customer with the emitted bytes and journals exactly one sent event', async () => {
+    await emittedInvoice();
+
+    const result = await (emailActions.sendInvoiceByEmail as Action).handler(
+      { invoiceId: 'invoice-1', locale: 'fr' }, adminCtx,
+    );
+
+    expect(result).toMatchObject({
+      invoiceId: 'invoice-1',
+      to: 'camille@example.test',
+      sent: true,
+    });
+    expect(sentPayloads).toHaveLength(1);
+    expect(sentPayloads[0].to).toBe('camille@example.test');
+    expect(sentPayloads[0].subject).toBe('Votre facture F-2026-001');
+    expect(sentPayloads[0].attachments?.map((attachment) => attachment.filename)).toEqual([
+      'F-2026-001.pdf', 'factur-x.xml',
+    ]);
+    expect(sentPayloads[0].attachments?.[0].content).toEqual(storedFiles.get(
+      (await emissionLoaders.getInvoiceDocument('invoice-1'))!.pdfStorageKey,
+    ));
+    expect(sentPayloads[0].attachments?.[1].content).toEqual(storedFiles.get(
+      (await emissionLoaders.getInvoiceDocument('invoice-1'))!.xmlStorageKey,
+    ));
+    expect(await loaders.getInvoiceEvents('invoice-1')).toMatchObject([
+      { eventType: 'issued', documentNumber: 'F-2026-001' },
+      { eventType: 'sent', documentNumber: 'F-2026-001', detail: 'camille@example.test' },
+    ]);
+  });
+
+  it('uses the requested locale for the email copy', async () => {
+    await emittedInvoice();
+
+    await (emailActions.sendInvoiceByEmail as Action).handler(
+      { invoiceId: 'invoice-1', locale: 'en' }, adminCtx,
+    );
+
+    expect(sentPayloads[0].subject).toBe('Your invoice F-2026-001');
+  });
+
+  it('does not journal a failed send', async () => {
+    await emittedInvoice();
+    sendError = new Error('SMTP unavailable');
+
+    await expectActionError(
+      (emailActions.sendInvoiceByEmail as Action).handler({ invoiceId: 'invoice-1' }, adminCtx),
+      'INTERNAL_SERVER_ERROR',
+    );
+
+    expect(await loaders.getInvoiceEvents('invoice-1').then((events) => events.map((event) => event.eventType)))
+      .toEqual(['issued']);
+  });
+
+  it('refuses to send an invoice that has no emitted document', async () => {
+    await issuedInvoice();
+
+    await expectActionError(
+      (emailActions.sendInvoiceByEmail as Action).handler({ invoiceId: 'invoice-1' }, adminCtx),
+      'CONFLICT',
+    );
+    expect(sentPayloads).toHaveLength(0);
     expect(await loaders.getInvoiceEvents('invoice-1')).toHaveLength(1);
   });
 });

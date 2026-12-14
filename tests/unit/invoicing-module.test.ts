@@ -44,7 +44,7 @@ describe('Invoicing module boundaries', () => {
   it('owns emission, corrections, numbering, reads and their schema', () => {
     for (const action of [
       'saveInvoice', 'issueInvoice', 'emitInvoiceDocument', 'deleteInvoice',
-      'issueCreditNote', 'cancelInvoice', 'recordInvoiceSent',
+      'issueCreditNote', 'cancelInvoice', 'recordInvoiceSent', 'sendInvoiceByEmail',
       'saveQuote', 'convertQuoteToInvoice',
     ]) {
       expect(invoicingActions).toHaveProperty(action);

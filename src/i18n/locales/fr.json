@@ -595,6 +595,22 @@
         "sent": "Envoi"
       }
     },
+    "document": {
+      "emit": "Émettre le document",
+      "preview": "Aperçu imprimable",
+      "download": "Télécharger le PDF",
+      "send": "Envoyer au client",
+      "print": "Imprimer",
+      "sent": "Facture envoyée au client",
+      "error": "Échec de l'envoi",
+      "missing": "Document non disponible"
+    },
+    "email": {
+      "subject": "Votre facture {number}",
+      "greeting": "Bonjour {name},",
+      "body": "Veuillez trouver ci-joint votre facture {number} au format PDF/A-3 avec les données Factur-X.",
+      "signature": "Cordialement, Les Rochers Blancs."
+    },
     "countSuffix": "facture(s)",
     "toast": {
       "created": "Facture créée",

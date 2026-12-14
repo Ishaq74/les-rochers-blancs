@@ -35,6 +35,8 @@ const i18n = {
   editTitle: t('invoices.editTitle', lang),
   confirmDelete: t('invoices.confirmDelete', lang),
   descPlaceholder: t('invoices.form.descriptionPlaceholder', lang),
+  sent: t('invoices.document.sent', lang),
+  sendError: t('invoices.document.error', lang),
 };
 ---
 
@@ -49,6 +51,7 @@ const i18n = {
     </div>
 
     <AdminTable lang={lang} model={table} />
+    <p id="document-feedback" role="status" aria-live="polite" class="text-sm text-muted-foreground"></p>
     {journalInvoice && (
       <InvoiceJournal
         lang={lang}
@@ -188,6 +191,20 @@ const i18n = {
       const { kind, id } = event.detail;
       if (kind === 'journal') { window.location.href = '/admin/invoices?journal=' + encodeURIComponent(id); return; }
       if (kind === 'edit') { window.edit(id); return; }
+      if (kind === 'emit') { await API('emitInvoiceDocument',{invoiceId:id}); window.location.reload(); return; }
+      if (kind === 'preview') { window.open('/admin/invoices/preview?id=' + encodeURIComponent(id), '_blank'); return; }
+      if (kind === 'download') { window.location.assign('/api/admin/invoices/' + encodeURIComponent(id) + '/download'); return; }
+      if (kind === 'send') {
+        const feedback = document.getElementById('document-feedback');
+        try {
+          const result = await API('sendInvoiceByEmail',{invoiceId:id, locale:'fr'});
+          if (result.error || !result.data) throw new Error('send failed');
+          if (feedback) feedback.textContent = i18n.sent;
+        } catch (error) {
+          if (feedback) feedback.textContent = i18n.sendError;
+        }
+        return;
+      }
       if (!confirm(i18n.confirmDelete)) return;
       await API('deleteInvoice',{id});
       window.location.reload();
