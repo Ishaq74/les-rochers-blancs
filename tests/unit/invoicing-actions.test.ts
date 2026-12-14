@@ -5,9 +5,31 @@ type Table = unknown;
 
 const state = vi.hoisted(() => ({
   rows: new Map<Table, Row[]>(),
+  names: new Map<Table, string>(),
+  writes: [] as string[],
   changes: [] as string[],
   sequence: 0,
 }));
+
+const nameOf = (table: Table) => state.names.get(table) ?? 'unknown';
+
+/** Minimal evaluator for the `eq`/`and` conditions used by the actions under test. */
+function matches(row: Row, condition: any): boolean {
+  if (!condition) return true;
+  const chunks: any[] = condition.queryChunks ?? [];
+  const results: boolean[] = [];
+  chunks.forEach((chunk, index) => {
+    if (chunk?.queryChunks) {
+      results.push(matches(row, chunk));
+    } else if (chunk?.name && chunk?.table) {
+      const columns = chunk.table[Symbol.for('drizzle:Columns')] ?? {};
+      const jsKey = Object.keys(columns).find((key) => (columns as any)[key] === chunk) ?? chunk.name;
+      const param = chunks.slice(index + 1).find((next) => next?.constructor?.name === 'Param');
+      if (param) results.push(String(row[jsKey]) === String(param.value));
+    }
+  });
+  return results.length > 0 ? results.every(Boolean) : true;
+}
 
 vi.mock('astro:actions', () => ({
   ActionError: class ActionError extends Error {
@@ -30,9 +52,11 @@ vi.mock('@/db', () => {
     return state.rows.get(table)!;
   };
 
-  const thenable = (value: Row[]) => ({
+  const thenable = (value: Row[]): any => ({
     returning: () => Promise.resolve(value),
-    where: () => thenable(value),
+    where: (condition?: any) => thenable(value.filter((row) => matches(row, condition))),
+    orderBy: () => thenable(value),
+    limit: () => thenable(value),
     onConflictDoUpdate: () => thenable(value),
     then: (resolve: (rows: Row[]) => unknown, reject?: (error: unknown) => unknown) =>
       Promise.resolve(value).then(resolve, reject),
@@ -40,10 +64,11 @@ vi.mock('@/db', () => {
 
   const insert = (table: Table) => ({
     values(values: Row | Row[]) {
+      state.writes.push(`insert:${nameOf(table)}`);
       const inserted = (Array.isArray(values) ? values : [values]).map((row) => ({
         id: `generated-${++state.sequence}`, ...row,
       }));
-      if (table && (table as { name?: string }).name === 'invoice_sequences') {
+      if (nameOf(table) === 'invoice_sequences') {
         const existing = rowsFor(table).find((row) => row.series === inserted[0].series && row.year === inserted[0].year);
         if (existing) {
           existing.lastNumber = Number(existing.lastNumber) + 1;
@@ -60,9 +85,17 @@ vi.mock('@/db', () => {
 
   const update = (table: Table) => ({
     set(values: Row) {
-      const rows = rowsFor(table);
-      for (const row of rows) Object.assign(row, values);
-      return thenable(rows);
+      state.writes.push(`update:${nameOf(table)}`);
+      const apply = (condition?: any) => {
+        const matched = rowsFor(table).filter((row) => matches(row, condition));
+        for (const row of matched) Object.assign(row, values);
+        return matched;
+      };
+      return {
+        where: (condition: any) => thenable(apply(condition)),
+        then: (resolve: (rows: Row[]) => unknown, reject?: (error: unknown) => unknown) =>
+          Promise.resolve(apply()).then(resolve, reject),
+      };
     },
   });
 
@@ -70,10 +103,17 @@ vi.mock('@/db', () => {
     insert,
     update,
     delete: (table: Table) => ({
-      where: () => { rowsFor(table).length = 0; return thenable([]); },
+      where: (condition?: any) => {
+        state.writes.push(`delete:${nameOf(table)}`);
+        const matched = rowsFor(table).filter((row) => matches(row, condition));
+        const kept = rowsFor(table).filter((row) => !matched.includes(row));
+        rowsFor(table).length = 0;
+        rowsFor(table).push(...kept);
+        return thenable([]);
+      },
     }),
     select: () => ({
-      from: (table: Table) => ({ where: () => thenable(rowsFor(table)) }),
+      from: (table: Table) => ({ where: (condition?: any) => thenable(rowsFor(table).filter((row) => matches(row, condition))) }),
     }),
     transaction: async (fn: (tx: typeof db) => unknown) => fn(db),
   };
@@ -112,15 +152,32 @@ async function expectActionError(promise: Promise<unknown>, code: string) {
 describe('invoicing actions', () => {
   beforeEach(() => {
     state.rows.clear();
+    state.names.clear();
+    state.writes.length = 0;
     state.changes.length = 0;
+    for (const [name, table] of [
+      ['clients', schema.clients], ['invoices', schema.invoices], ['invoice_items', schema.invoiceItems],
+      ['invoice_sequences', schema.invoiceSequences], ['invoice_snapshots', schema.invoiceSnapshots],
+      ['credit_notes', (schema as any).creditNotes], ['quotes', schema.quotes], ['quote_items', schema.quoteItems],
+    ] as Array<[string, Table]>) {
+      state.names.set(table, name);
+      state.rows.set(table, []);
+    }
     state.rows.set(schema.clients, [{ ...client }]);
-    state.rows.set(schema.invoices, []);
-    state.rows.set(schema.invoiceItems, []);
-    state.rows.set(schema.invoiceSequences, []);
-    state.rows.set(schema.invoiceSnapshots, []);
-    state.rows.set(schema.quotes, []);
-    state.rows.set(schema.quoteItems, []);
   });
+
+  /** An issued invoice plus its frozen document, the starting point of a correction. */
+  async function issuedInvoice() {
+    state.rows.get(schema.invoiceItems)!.push({ id: 'line-1', invoiceId: 'invoice-1', ...line });
+    state.rows.get(schema.invoices)!.push({
+      id: 'invoice-1', invoiceNumber: 'DRAFT-1', clientId: CLIENT_ID, status: 'draft',
+      issueDate: '2026-01-05', dueDate: '2026-02-04', subtotal: '200', taxRate: '10',
+      taxAmount: '20', total: '220',
+    });
+    await (actions.issueInvoice as Action).handler({ id: 'invoice-1' }, adminCtx);
+    state.writes.length = 0;
+    return (await loaders.getInvoice('invoice-1'))!;
+  }
 
   it('issues a draft with an allocated number and an immutable snapshot', async () => {
     state.rows.get(schema.invoiceItems)!.push({ id: 'line-1', invoiceId: 'invoice-1', ...line });
@@ -208,5 +265,105 @@ describe('invoicing actions', () => {
     const snapshot = await loaders.getInvoiceSnapshot(result.invoiceId);
     expect(snapshot?.sourceQuoteId).toBe('quote-1');
     expect(snapshot?.lines[0].taxRate).toBe('10');
+  });
+
+  it('issues a credit note linked to the original number and date with its own number, leaving the original intact', async () => {
+    await issuedInvoice();
+
+    const result = await (actions.issueCreditNote as Action).handler(
+      { invoiceId: 'invoice-1', reason: 'Erreur de prix' }, adminCtx,
+    );
+
+    expect(result).toMatchObject({ number: 'F-2026-002', sequence: 2 });
+    expect(state.writes).not.toContain('update:invoices');
+    expect(state.writes).not.toContain('delete:invoices');
+    expect(await loaders.getInvoice('invoice-1')).toMatchObject({
+      id: 'invoice-1', invoiceNumber: 'F-2026-001', status: 'sent', total: '220',
+    });
+
+    const note = await loaders.getCreditNote(result.id);
+    expect(note).toMatchObject({
+      number: 'F-2026-002',
+      kind: 'credit',
+      originalInvoiceNumber: 'F-2026-001',
+      originalInvoiceDate: '2026-01-05',
+    });
+    const snapshot = await loaders.getCreditNoteSnapshot(result.id);
+    expect(snapshot).toMatchObject({
+      number: 'F-2026-002',
+      originalInvoice: { number: 'F-2026-001', issueDate: '2026-01-05' },
+    });
+    expect(snapshot?.originalInvoice.document?.total).toBe('220.00');
+    expect(await loaders.getCreditNotesForInvoice('invoice-1')).toHaveLength(1);
+  });
+
+  it('cancels with its own number, keeps the original and derives the cancelled state', async () => {
+    await issuedInvoice();
+
+    const result = await (actions.cancelInvoice as Action).handler(
+      { invoiceId: 'invoice-1', reason: 'Annulation' }, adminCtx,
+    );
+
+    expect(result).toMatchObject({ number: 'F-2026-002', sequence: 2 });
+    expect(await loaders.getInvoice('invoice-1')).toMatchObject({
+      id: 'invoice-1', invoiceNumber: 'F-2026-001', status: 'sent', total: '220',
+    });
+    expect(state.writes).not.toContain('update:invoices');
+    expect(await loaders.getCreditNote(result.id)).toMatchObject({
+      kind: 'cancellation',
+      originalInvoiceNumber: 'F-2026-001',
+      originalInvoiceDate: '2026-01-05',
+    });
+    expect(await loaders.isInvoiceCancelled('invoice-1')).toBe(true);
+  });
+
+  it('rejects a second cancellation and every in-place edit of the original', async () => {
+    const original = await issuedInvoice();
+    await (actions.cancelInvoice as Action).handler({ invoiceId: 'invoice-1' }, adminCtx);
+
+    await expectActionError(
+      (actions.cancelInvoice as Action).handler({ invoiceId: 'invoice-1' }, adminCtx), 'CONFLICT',
+    );
+    await expectActionError(
+      (actions.saveInvoice as Action).handler({ ...original, items: [] }, adminCtx), 'CONFLICT',
+    );
+    await expectActionError(
+      (actions.deleteInvoice as Action).handler({ id: 'invoice-1' }, adminCtx), 'CONFLICT',
+    );
+    await expectActionError(
+      (actions.issueInvoice as Action).handler({ id: 'invoice-1' }, adminCtx), 'CONFLICT',
+    );
+    expect(await loaders.getInvoice('invoice-1')).toMatchObject({
+      id: 'invoice-1', invoiceNumber: 'F-2026-001', status: 'sent', total: '220',
+    });
+  });
+
+  it('never reuses a number: corrections continue the series after the original', async () => {
+    await issuedInvoice();
+
+    const note = await (actions.issueCreditNote as Action).handler(
+      { invoiceId: 'invoice-1' }, adminCtx,
+    );
+    const cancel = await (actions.cancelInvoice as Action).handler(
+      { invoiceId: 'invoice-1' }, adminCtx,
+    );
+
+    expect(new Set(['F-2026-001', note.number, cancel.number]).size).toBe(3);
+    expect(note.sequence).toBe(2);
+    expect(cancel.sequence).toBe(3);
+  });
+
+  it('rejects a correction of a draft and of a missing invoice', async () => {
+    state.rows.get(schema.invoices)!.push({
+      id: 'invoice-1', invoiceNumber: 'DRAFT-1', clientId: CLIENT_ID, status: 'draft',
+      issueDate: '2026-01-05', dueDate: '2026-02-04', total: '220',
+    });
+
+    await expectActionError(
+      (actions.issueCreditNote as Action).handler({ invoiceId: 'invoice-1' }, adminCtx), 'CONFLICT',
+    );
+    await expectActionError(
+      (actions.issueCreditNote as Action).handler({ invoiceId: 'missing' }, adminCtx), 'NOT_FOUND',
+    );
   });
 });

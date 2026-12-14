@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildCreditNoteSnapshot,
   buildInvoiceSnapshot,
   buildTaxBreakdown,
   formatInvoiceNumber,
   isInvoiceIssued,
   isQuoteLocked,
+  originalInvoiceReference,
+  type InvoiceSnapshotData,
 } from '@/modules/invoicing/domain';
 
 describe('invoicing domain', () => {
@@ -104,5 +107,61 @@ describe('invoicing domain', () => {
     expect(snapshot.customer?.firstName).toBe('Camille');
     expect(snapshot.lines[0].description).toBe('Nuitee');
     expect(snapshot.lines[0].taxRate).toBe('10');
+  });
+
+  it('references the original invoice by its frozen number and date', () => {
+    const row = { id: 'invoice-1', invoiceNumber: 'DRAFT-1', issueDate: '2026-01-05' };
+
+    expect(originalInvoiceReference(row, {
+      number: 'F-2026-001', issueDate: '2026-01-05',
+    } as InvoiceSnapshotData)).toEqual({
+      id: 'invoice-1', number: 'F-2026-001', issueDate: '2026-01-05',
+    });
+    expect(originalInvoiceReference(row, null)).toEqual({
+      id: 'invoice-1', number: 'DRAFT-1', issueDate: '2026-01-05',
+    });
+  });
+
+  it('freezes a credit note snapshot with its own number and the original document', () => {
+    const document = buildInvoiceSnapshot({
+      number: 'F-2026-001',
+      series: 'F',
+      year: 2026,
+      sequence: 1,
+      issueDate: '2026-01-05',
+      dueDate: '2026-02-04',
+      issuedAt: '2026-01-05T10:00:00.000Z',
+      customer: null,
+      lines: [{ description: 'Nuitee', quantity: '2', unitPrice: '100', taxRate: '10', total: '200', sortOrder: 0 }],
+      subtotal: '200',
+      taxAmount: '20',
+      total: '220',
+      sourceQuoteId: null,
+    });
+
+    const snapshot = buildCreditNoteSnapshot({
+      number: 'F-2026-011',
+      series: 'F',
+      year: 2026,
+      sequence: 11,
+      kind: 'credit',
+      issuedAt: '2026-02-01T10:00:00.000Z',
+      reason: 'Erreur de prix',
+      total: '220.00',
+      original: { id: 'invoice-1', number: 'F-2026-001', issueDate: '2026-01-05', document },
+    });
+
+    expect(snapshot).toMatchObject({
+      number: 'F-2026-011',
+      sequence: 11,
+      kind: 'credit',
+      reason: 'Erreur de prix',
+      total: '220.00',
+      originalInvoice: { id: 'invoice-1', number: 'F-2026-001', issueDate: '2026-01-05' },
+    });
+    expect(snapshot.originalInvoice.document?.number).toBe('F-2026-001');
+
+    document.lines[0].description = 'Modifie';
+    expect(snapshot.originalInvoice.document?.lines[0].description).toBe('Nuitee');
   });
 });

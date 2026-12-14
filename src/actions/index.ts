@@ -40,6 +40,8 @@ export const server = {
   saveInvoice: invoicingActions.saveInvoice,
   issueInvoice: invoicingActions.issueInvoice,
   deleteInvoice: invoicingActions.deleteInvoice,
+  issueCreditNote: invoicingActions.issueCreditNote,
+  cancelInvoice: invoicingActions.cancelInvoice,
   listInvoiceItems: invoicingActions.listInvoiceItems,
   saveQuote: invoicingActions.saveQuote,
   deleteQuote: invoicingActions.deleteQuote,

@@ -142,3 +142,89 @@ export function buildInvoiceSnapshot(input: {
     sourceQuoteId: input.sourceQuoteId ?? null,
   };
 }
+
+// =====================================================
+// CORRECTIONS — CREDIT NOTE AND CANCELLATION
+// =====================================================
+
+export type CreditNoteKind = 'credit' | 'cancellation';
+
+export type OriginalInvoiceReference = {
+  id: string;
+  number: string;
+  issueDate: string;
+};
+
+export type CreditNoteSnapshotData = {
+  number: string;
+  series: string;
+  year: number;
+  sequence: number;
+  kind: CreditNoteKind;
+  issuedAt: string;
+  reason: string | null;
+  total: string;
+  originalInvoice: OriginalInvoiceReference & {
+    document: InvoiceSnapshotData | null;
+  };
+};
+
+function copyDocument(document: InvoiceSnapshotData | null): InvoiceSnapshotData | null {
+  if (!document) return null;
+  return {
+    ...document,
+    customer: document.customer ? { ...document.customer } : null,
+    lines: document.lines.map((line) => ({ ...line })),
+    taxBreakdown: document.taxBreakdown.map((entry) => ({ ...entry })),
+  };
+}
+
+/**
+ * The frozen snapshot is the authoritative source for the original number and
+ * date; the mutable invoice row is only a fallback for a legacy document that
+ * predates snapshots. A correction never takes these values from user input.
+ */
+export function originalInvoiceReference(
+  invoice: { id: string; invoiceNumber: string; issueDate: string },
+  snapshot: Pick<InvoiceSnapshotData, 'number' | 'issueDate'> | null,
+): OriginalInvoiceReference {
+  return {
+    id: invoice.id,
+    number: snapshot?.number ?? invoice.invoiceNumber,
+    issueDate: String(snapshot?.issueDate ?? invoice.issueDate).slice(0, 10),
+  };
+}
+
+/**
+ * A credit note or a cancellation is a new document with its own number. It
+ * carries an exact, frozen reference to the invoice it corrects and a copy of
+ * that invoice's document, so the correction remains auditable on its own.
+ */
+export function buildCreditNoteSnapshot(input: {
+  number: string;
+  series: string;
+  year: number;
+  sequence: number;
+  kind: CreditNoteKind;
+  issuedAt: string;
+  reason?: string | null;
+  total: string;
+  original: OriginalInvoiceReference & { document: InvoiceSnapshotData | null };
+}): CreditNoteSnapshotData {
+  return {
+    number: input.number,
+    series: input.series,
+    year: input.year,
+    sequence: input.sequence,
+    kind: input.kind,
+    issuedAt: input.issuedAt,
+    reason: input.reason ?? null,
+    total: money(input.total),
+    originalInvoice: {
+      id: input.original.id,
+      number: input.original.number,
+      issueDate: input.original.issueDate,
+      document: copyDocument(input.original.document),
+    },
+  };
+}

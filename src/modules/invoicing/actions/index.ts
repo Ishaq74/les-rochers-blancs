@@ -7,11 +7,14 @@ import * as schema from '@/db/schema';
 import { adminGuard, dateField, uuidField } from '@/core/action-contract';
 import { freshness } from '@/core/freshness';
 import {
+  buildCreditNoteSnapshot,
   buildInvoiceSnapshot,
   formatInvoiceNumber,
   isInvoiceIssued,
   isQuoteLocked,
+  originalInvoiceReference,
   type CustomerIdentity,
+  type InvoiceSnapshotData,
 } from '../domain';
 
 type Database = typeof defaultDb;
@@ -122,6 +125,85 @@ async function syncLines(
   await tx.insert(table).values(items.map((item) => ({ ...item, [ownerKey]: ownerId })));
 }
 
+/**
+ * Creates a correction document. The original invoice is read but never
+ * written: "cancelled" is derived from the existence of a cancellation note,
+ * so the issued document keeps its number and its whole content.
+ */
+async function createCorrection(
+  database: Database,
+  input: { invoiceId: string; kind?: 'credit' | 'cancellation'; reason?: string; total?: string },
+  ctx: { locals: App.Locals },
+) {
+  adminGuard(ctx);
+  const kind = input.kind ?? 'credit';
+  return database.transaction(async (tx: Tx) => {
+    const [invoice] = await tx.select().from(schema.invoices)
+      .where(eq(schema.invoices.id, input.invoiceId));
+    if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+    if (!isInvoiceIssued(invoice.status)) {
+      throw new ActionError({ code: 'CONFLICT', message: 'Only an issued invoice can be corrected' });
+    }
+
+    // The frozen snapshot is authoritative for the original number and date.
+    const [snapshotRow] = await tx.select().from(schema.invoiceSnapshots)
+      .where(eq(schema.invoiceSnapshots.invoiceId, invoice.id));
+    const originalDocument = (snapshotRow?.data as InvoiceSnapshotData | undefined) ?? null;
+    const reference = originalInvoiceReference(invoice, originalDocument);
+
+    if (kind === 'cancellation') {
+      const [existing] = await tx.select().from(schema.creditNotes)
+        .where(and(
+          eq(schema.creditNotes.originalInvoiceId, invoice.id),
+          eq(schema.creditNotes.kind, 'cancellation'),
+        ));
+      if (existing) {
+        throw new ActionError({ code: 'CONFLICT', message: 'Invoice already cancelled' });
+      }
+    }
+
+    // A correction continues the series of the document it corrects; the
+    // allocator only ever moves forward, so the number is never reused.
+    const year = Number(reference.issueDate.slice(0, 4));
+    const sequence = await allocateSequence(tx, year);
+    const number = formatInvoiceNumber(SERIES, year, sequence);
+    const issuedAt = new Date().toISOString();
+    const total = input.total ?? originalDocument?.total ?? String(invoice.total);
+    const data = buildCreditNoteSnapshot({
+      number, series: SERIES, year, sequence, kind, issuedAt,
+      reason: input.reason ?? null, total,
+      original: { ...reference, document: originalDocument },
+    });
+
+    let note: { id: string };
+    try {
+      [note] = await tx.insert(schema.creditNotes).values({
+        number,
+        series: SERIES,
+        year,
+        sequence,
+        originalInvoiceId: reference.id,
+        originalInvoiceNumber: reference.number,
+        originalInvoiceDate: reference.issueDate,
+        kind,
+        reason: input.reason ?? null,
+        total,
+        issuedAt: new Date(issuedAt),
+        data,
+      }).returning({ id: schema.creditNotes.id });
+    } catch (error) {
+      // The partial unique index settles a concurrent double cancellation.
+      if ((error as { code?: string })?.code === '23505') {
+        throw new ActionError({ code: 'CONFLICT', message: 'Correction already exists' });
+      }
+      throw error;
+    }
+
+    freshness.declareChange('site');
+    return { id: note.id, invoiceNumber: number, number, sequence, kind };
+  });
+}
+
 export function createInvoicingActions(database: Database = defaultDb) {
   return {
     /** Save a draft only. Issued invoices are never written again. */
@@ -215,6 +297,27 @@ export function createInvoicingActions(database: Database = defaultDb) {
           return { success: true };
         });
       },
+    }),
+
+    /** An avoir: a new numbered document that references the issued invoice. */
+    issueCreditNote: defineAction({
+      input: z.object({
+        invoiceId: uuidField,
+        reason: z.string().optional(),
+        total: z.string().optional(),
+      }),
+      handler: (input, ctx) => createCorrection(database, { ...input, kind: 'credit' }, ctx),
+    }),
+
+    /** A full cancellation consumes its own number and keeps the original. */
+    cancelInvoice: defineAction({
+      input: z.object({
+        invoiceId: uuidField,
+        reason: z.string().optional(),
+      }),
+      handler: (input, ctx) => createCorrection(
+        database, { ...input, kind: 'cancellation' }, ctx,
+      ),
     }),
 
     listInvoiceItems: defineAction({

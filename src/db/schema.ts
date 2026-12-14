@@ -33,6 +33,11 @@ export const invoiceStatusEnum = pgEnum('invoice_status', [
   'draft', 'sent', 'paid', 'overdue', 'cancelled',
 ]);
 
+/** A correction document: an avoir (`credit`) or a full `cancellation`. */
+export const creditNoteKindEnum = pgEnum('credit_note_kind', [
+  'credit', 'cancellation',
+]);
+
 export const quoteStatusEnum = pgEnum('quote_status', [
   'draft', 'sent', 'accepted', 'rejected', 'expired', 'converted',
 ]);
@@ -393,6 +398,31 @@ export const invoiceSnapshots = pgTable('invoice_snapshots', {
   data: jsonb('data').notNull(),
 }, (table) => [
   uniqueIndex('uq_invoice_snapshots_invoice').on(table.invoiceId),
+]);
+
+/**
+ * An issued invoice is never rewritten: both an avoir and a cancellation are
+ * new documents. Each consumes its own number from `invoice_sequences` and
+ * carries an exact, frozen reference (number + date) to the original invoice.
+ */
+export const creditNotes = pgTable('credit_notes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  number: text('number').notNull().unique(),
+  series: text('series').notNull(),
+  year: integer('year').notNull(),
+  sequence: integer('sequence').notNull(),
+  originalInvoiceId: uuid('original_invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  originalInvoiceNumber: text('original_invoice_number').notNull(),
+  originalInvoiceDate: date('original_invoice_date').notNull(),
+  kind: creditNoteKindEnum('kind').notNull(),
+  reason: text('reason'),
+  total: numeric('total').notNull().default('0'),
+  issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  data: jsonb('data').notNull(),
+}, (table) => [
+  index('idx_credit_notes_original_invoice').on(table.originalInvoiceId),
+  uniqueIndex('uq_credit_notes_one_cancellation').on(table.originalInvoiceId).where(sql`${table.kind} = 'cancellation'`),
 ]);
 
 // =====================================================

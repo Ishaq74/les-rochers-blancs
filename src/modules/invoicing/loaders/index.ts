@@ -1,8 +1,8 @@
 import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { invoices, invoiceSnapshots, quotes } from '@/db/schema';
+import { invoices, invoiceSnapshots, creditNotes, quotes } from '@/db/schema';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
-import type { InvoiceSnapshotData } from '../domain';
+import type { CreditNoteSnapshotData, InvoiceSnapshotData } from '../domain';
 
 type Database = typeof defaultDb;
 type ListOptions = { search?: string; page?: number; limit?: number };
@@ -92,6 +92,45 @@ export function createInvoicingLoaders(database: Database = defaultDb) {
         .from(invoiceSnapshots)
         .where(eq(invoiceSnapshots.invoiceId, invoiceId));
       return (row?.data as InvoiceSnapshotData | undefined) ?? null;
+    },
+
+    async getCreditNote(creditNoteId: string) {
+      const [row] = await database
+        .select()
+        .from(creditNotes)
+        .where(eq(creditNotes.id, creditNoteId));
+      return row ?? null;
+    },
+
+    /** Every correction of an invoice, in numbering order. */
+    async getCreditNotesForInvoice(invoiceId: string) {
+      return database
+        .select()
+        .from(creditNotes)
+        .where(eq(creditNotes.originalInvoiceId, invoiceId))
+        .orderBy(creditNotes.sequence);
+    },
+
+    /** The correction's frozen reference and copy of the original document. */
+    async getCreditNoteSnapshot(creditNoteId: string): Promise<CreditNoteSnapshotData | null> {
+      const [row] = await database
+        .select()
+        .from(creditNotes)
+        .where(eq(creditNotes.id, creditNoteId));
+      return (row?.data as CreditNoteSnapshotData | undefined) ?? null;
+    },
+
+    /** Cancellation is derived: the original row is never marked as such. */
+    async isInvoiceCancelled(invoiceId: string): Promise<boolean> {
+      const rows = await database
+        .select({ id: creditNotes.id })
+        .from(creditNotes)
+        .where(and(
+          eq(creditNotes.originalInvoiceId, invoiceId),
+          eq(creditNotes.kind, 'cancellation'),
+        ))
+        .limit(1);
+      return rows.length > 0;
     },
   };
 }
