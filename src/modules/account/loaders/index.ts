@@ -1,6 +1,7 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import {
+  accountDocumentAccesses,
   blogPosts,
   clients,
   comments,
@@ -10,38 +11,79 @@ import {
   quotes,
   reservations,
 } from '@/db/schema';
+import { invoicingLoaders } from '@/modules/invoicing/loaders';
+import type { AccountDocumentAccessEntry } from '../documents';
 
 type Database = typeof defaultDb;
+
+export type AccountLoaderOptions = {
+  /** Cancellation is derived by the invoicing domain, never a status filter. */
+  isInvoiceCancelled?: (invoiceId: string) => Promise<boolean>;
+};
 
 type AccountUser = {
   id: string;
   email: string;
-  name: string | null;
+  name?: string | null;
 };
 
 /**
- * Lectures de la zone compte. Les filtres par e-mail sont insensibles à la
- * casse côté base : le CRM peut contenir plusieurs fiches pour une même
- * adresse, on prend donc la plus récente.
+ * Lectures de la zone compte. The explicit Account → Customer link is always
+ * authoritative. Email is a legacy fallback only, and deliberately matches
+ * only Customer records that are not linked to any Account: a stale email
+ * match must never expose another Account's Customer.
  */
-export function createAccountLoaders(database: Database = defaultDb) {
+export function createAccountLoaders(
+  database: Database = defaultDb,
+  options: AccountLoaderOptions = {},
+) {
+  const isCancelled = options.isInvoiceCancelled ?? invoicingLoaders.isInvoiceCancelled;
+
+  async function resolveCustomer(user: AccountUser) {
+    const [byId] = await database
+      .select()
+      .from(clients)
+      .where(eq(clients.userId, user.id))
+      .orderBy(desc(clients.createdAt))
+      .limit(1);
+    if (byId) return byId;
+
+    const [byEmail] = await database
+      .select()
+      .from(clients)
+      .where(and(
+        isNull(clients.userId),
+        eq(sql`lower(${clients.email})`, sql`lower(${user.email})`),
+      ))
+      .orderBy(desc(clients.createdAt))
+      .limit(1);
+    return byEmail ?? null;
+  }
+
   return {
-    async overview(user: AccountUser) {
-      const [byId] = await database
+    resolveCustomer,
+
+    async recordDocumentAccess(entry: AccountDocumentAccessEntry) {
+      await database.insert(accountDocumentAccesses).values({
+        accountId: entry.accountId,
+        customerId: entry.customerId,
+        invoiceId: entry.invoiceId,
+        outcome: entry.outcome,
+        occurredAt: new Date(),
+      });
+      return entry;
+    },
+
+    async getDocumentAccesses(invoiceId: string) {
+      return database
         .select()
-        .from(clients)
-        .where(eq(clients.userId, user.id))
-        .orderBy(desc(clients.createdAt))
-        .limit(1);
-      const [byEmail] = byId
-        ? []
-        : await database
-            .select()
-            .from(clients)
-            .where(eq(sql`lower(${clients.email})`, sql`lower(${user.email})`))
-            .orderBy(desc(clients.createdAt))
-            .limit(1);
-      const client = byId ?? byEmail ?? null;
+        .from(accountDocumentAccesses)
+        .where(eq(accountDocumentAccesses.invoiceId, invoiceId))
+        .orderBy(asc(accountDocumentAccesses.occurredAt), asc(accountDocumentAccesses.id));
+    },
+
+    async overview(user: AccountUser) {
+      const client = await resolveCustomer(user);
 
       const [
         invoiceRows,
@@ -129,12 +171,17 @@ export function createAccountLoaders(database: Database = defaultDb) {
           .orderBy(desc(contactMessages.createdAt)),
       ]);
 
+      // Every invoice is shown, whatever its status: cancellation is a derived
+      // fact from the correction journal, not a filter on the immutable row.
+      const cancelled = await Promise.all(invoiceRows.map((row) => isCancelled(row.id)));
+
       return {
         client,
-        invoices: invoiceRows.map((row) => ({
+        invoices: invoiceRows.map((row, index) => ({
           id: row.id,
           invoiceNumber: row.invoiceNumber,
           status: row.status,
+          cancelled: cancelled[index],
           issueDate: row.issueDate,
           dueDate: row.dueDate,
           total: row.total,

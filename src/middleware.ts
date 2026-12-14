@@ -56,6 +56,7 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
 
   const isAdminPage = url.pathname.startsWith('/admin') && !url.pathname.startsWith('/admin/login');
   const isAdminApi = url.pathname.startsWith('/api/admin');
+  const isAccountApi = url.pathname.startsWith('/api/account');
   const isAuthApi = url.pathname.startsWith('/api/auth');
   const isAction = url.pathname.startsWith('/_actions');
   const isPublicPage = url.pathname === '/' || /^\/(fr|en|ar|zh)(\/|$)/.test(url.pathname);
@@ -75,9 +76,9 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
     }
   }
 
-  // Session is resolved on every SSR route: public auth pages and the account
-  // area need it too, not just the admin back office.
-  if (isAdminPage || isAdminApi || isAuthApi || isAction || isPublicPage) {
+  // Session is resolved on every SSR route: public auth pages, the account
+  // area and its document API need it too, not just the admin back office.
+  if (isAdminPage || isAdminApi || isAccountApi || isAuthApi || isAction || isPublicPage) {
     const sessionResult = await auth.api.getSession({
       headers: request.headers,
     });

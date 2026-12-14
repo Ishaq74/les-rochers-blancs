@@ -1524,6 +1524,8 @@
     "amount": "Amount",
     "status": "Status",
     "date": "Date",
+    "cancelled": "Cancelled",
+    "downloadInvoice": "Download invoice",
     "hotel": "Hotel",
     "profile": "Profile",
     "identity": "Identity",

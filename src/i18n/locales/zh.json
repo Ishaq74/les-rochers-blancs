@@ -1524,6 +1524,8 @@
     "amount": "金额",
     "status": "状态",
     "date": "日期",
+    "cancelled": "已取消",
+    "downloadInvoice": "下载发票",
     "hotel": "酒店",
     "profile": "个人资料",
     "identity": "身份信息",

@@ -75,6 +75,16 @@ const checks = [
     url: '/api/admin/invoices/11111111-1111-4111-8111-111111111111/download',
     expectStatus: 401,
   },
+  {
+    name: 'account area is protected',
+    url: '/fr/auth/mon-compte',
+    expectRedirect: '/fr/auth/connexion',
+  },
+  {
+    name: 'account invoice download requires a session',
+    url: '/api/account/invoices/11111111-1111-4111-8111-111111111111/download',
+    expectStatus: 401,
+  },
 ];
 
 let failed = 0;
@@ -200,6 +210,48 @@ if (adminEmail && adminPassword) {
   }
 } else {
   console.log('SKIP  authenticated admin checks (ADMIN_EMAIL / ADMIN_PASSWORD not set)');
+}
+
+// Espace compte : une identité individuelle ne voit que ses propres cartes et
+// la route de téléchargement refuse un document qui ne lui appartient pas.
+try {
+  const signUp = await fetch(`${base}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({
+      name: 'Compte Smoke',
+      email: `account-smoke-${Date.now()}@example.test`,
+      password: 'smoke-password-123',
+    }),
+    redirect: 'manual',
+  });
+  const accountCookies = (signUp.headers.getSetCookie?.() ?? [])
+    .map((entry) => entry.split(';')[0])
+    .join('; ');
+  if (!signUp.ok || !accountCookies) throw new Error(`sign-up failed (${signUp.status})`);
+
+  const accountPage = await fetch(`${base}/fr/auth/mon-compte`, {
+    headers: { Cookie: accountCookies },
+    redirect: 'manual',
+  });
+  const accountBody = await accountPage.text();
+  const accountOk = accountPage.ok
+    && accountBody.includes('Mon compte')
+    && accountBody.includes('Factures')
+    && accountBody.includes('Aucune facture pour le moment.');
+  console.log(`${accountOk ? 'PASS' : 'FAIL'}  account card is browser-visible to its Account`);
+  if (!accountOk) failed++;
+
+  const denied = await fetch(
+    `${base}/api/account/invoices/11111111-1111-4111-8111-111111111111/download`,
+    { headers: { Cookie: accountCookies }, redirect: 'manual' },
+  );
+  const deniedOk = denied.status === 404;
+  console.log(`${deniedOk ? 'PASS' : 'FAIL'}  account download denies another Customer's invoice`);
+  if (!deniedOk) failed++;
+} catch (error) {
+  console.log(`FAIL  authenticated account checks: ${error.message}`);
+  failed++;
 }
 
 if (failed > 0) process.exitCode = 1;

@@ -5,6 +5,7 @@ export {
   invoiceSnapshots,
   invoiceEvents,
   invoiceDocuments,
+  invoiceArchive,
   creditNotes,
   quotes,
   quoteItems,

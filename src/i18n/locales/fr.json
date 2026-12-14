@@ -1524,6 +1524,8 @@
     "amount": "Montant",
     "status": "Statut",
     "date": "Date",
+    "cancelled": "Annulée",
+    "downloadInvoice": "Télécharger la facture",
     "hotel": "Hôtel",
     "profile": "Profil",
     "identity": "Identité",

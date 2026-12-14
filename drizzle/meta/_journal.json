@@ -36,6 +36,13 @@
       "when": 1797275079254,
       "tag": "0004_invoice_emission_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797278282994,
+      "tag": "0005_invoice_archive_and_account_access",
+      "breakpoints": true
     }
   ]
 }
