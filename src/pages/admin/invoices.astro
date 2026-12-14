@@ -2,8 +2,8 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
+import { invoicingLoaders } from '@/modules/invoicing/loaders';
 import { invoiceTable } from '@/modules/guest-records/admin';
-import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
 import { t } from '@/core/i18n';
 export const prerender = false;
 const lang = 'fr';
@@ -13,7 +13,7 @@ const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const rawStatus = Astro.url.searchParams.get('status') ?? '';
 const statuses = ['draft', 'sent', 'paid', 'overdue', 'cancelled'] as const;
 const status = statuses.find((value) => value === rawStatus) ?? '';
-const result = await guestRecordsLoaders.listAdminInvoices({ page, search, status, limit: 20 });
+const result = await invoicingLoaders.listAdminInvoices({ page, search, status, limit: 20 });
 
 const table = buildAdminTableModel({
   descriptor: invoiceTable,

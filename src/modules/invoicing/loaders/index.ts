@@ -1,0 +1,99 @@
+import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { db as defaultDb } from '@/db';
+import { invoices, invoiceSnapshots, quotes } from '@/db/schema';
+import { escapeLikePattern, paginate } from '@/core/localized-read';
+import type { InvoiceSnapshotData } from '../domain';
+
+type Database = typeof defaultDb;
+type ListOptions = { search?: string; page?: number; limit?: number };
+
+type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'converted';
+
+const INVOICE_STATUSES: readonly InvoiceStatus[] = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
+const QUOTE_STATUSES: readonly QuoteStatus[] = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'];
+
+function allowedStatus<T extends string>(value: string | undefined, values: readonly T[]): T | undefined {
+  return value && values.includes(value as T) ? (value as T) : undefined;
+}
+
+function pagedTotal(value: number | undefined, limit: number, page: number) {
+  const total = value ?? 0;
+  return { total, page, totalPages: Math.ceil(total / limit) };
+}
+
+export function createInvoicingLoaders(database: Database = defaultDb) {
+  return {
+    async listAdminInvoices(options: ListOptions & { status?: string } = {}) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const { offset } = paginate(page, limit);
+      const query = escapeLikePattern(options.search?.trim() ?? '');
+      const status = allowedStatus(options.status, INVOICE_STATUSES);
+      const conditions = [
+        status ? eq(invoices.status, status) : undefined,
+        query ? or(
+          ilike(invoices.invoiceNumber, `%${query}%`),
+          ilike(invoices.notes, `%${query}%`),
+          ilike(sql`${invoices.clientId}::text`, `%${query}%`),
+        ) : undefined,
+      ];
+      const condition = conditions.some(Boolean) ? and(...conditions) : undefined;
+
+      const items = await database
+        .select()
+        .from(invoices)
+        .where(condition)
+        .orderBy(desc(invoices.createdAt))
+        .limit(limit)
+        .offset(offset);
+      const [total] = await database.select({ value: count() }).from(invoices).where(condition);
+
+      return { items, ...pagedTotal(total?.value, limit, page) };
+    },
+
+    async listAdminQuotes(options: ListOptions & { status?: string } = {}) {
+      const page = options.page ?? 1;
+      const limit = options.limit ?? 20;
+      const { offset } = paginate(page, limit);
+      const query = escapeLikePattern(options.search?.trim() ?? '');
+      const status = allowedStatus(options.status, QUOTE_STATUSES);
+      const conditions = [
+        status ? eq(quotes.status, status) : undefined,
+        query ? or(
+          ilike(quotes.quoteNumber, `%${query}%`),
+          ilike(quotes.notes, `%${query}%`),
+          ilike(sql`${quotes.clientId}::text`, `%${query}%`),
+        ) : undefined,
+      ];
+      const condition = conditions.some(Boolean) ? and(...conditions) : undefined;
+
+      const items = await database
+        .select()
+        .from(quotes)
+        .where(condition)
+        .orderBy(desc(quotes.createdAt))
+        .limit(limit)
+        .offset(offset);
+      const [total] = await database.select({ value: count() }).from(quotes).where(condition);
+
+      return { items, ...pagedTotal(total?.value, limit, page) };
+    },
+
+    async getInvoice(invoiceId: string) {
+      const [invoice] = await database.select().from(invoices).where(eq(invoices.id, invoiceId));
+      return invoice ?? null;
+    },
+
+    /** The frozen document, never recomputed from the mutable Customer row. */
+    async getInvoiceSnapshot(invoiceId: string): Promise<InvoiceSnapshotData | null> {
+      const [row] = await database
+        .select()
+        .from(invoiceSnapshots)
+        .where(eq(invoiceSnapshots.invoiceId, invoiceId));
+      return (row?.data as InvoiceSnapshotData | undefined) ?? null;
+    },
+  };
+}
+
+export const invoicingLoaders = createInvoicingLoaders();

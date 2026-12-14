@@ -6,6 +6,7 @@ import { dashboardActions } from '@/modules/dashboard/actions';
 import { galleryActions } from '@/modules/gallery/actions';
 import { guestRecordsActions } from '@/modules/guest-records/actions';
 import { hotelActions } from '@/modules/hotel/actions';
+import { invoicingActions } from '@/modules/invoicing/actions';
 import { mediaActions } from '@/modules/media/actions';
 import { restaurantActions } from '@/modules/restaurant/actions';
 import { reviewsActions } from '@/modules/reviews/actions';
@@ -36,13 +37,14 @@ export const server = {
   deleteClient: guestRecordsActions.deleteClient,
   saveReservation: guestRecordsActions.saveReservation,
   deleteReservation: guestRecordsActions.deleteReservation,
-  saveInvoice: guestRecordsActions.saveInvoice,
-  deleteInvoice: guestRecordsActions.deleteInvoice,
-  listInvoiceItems: guestRecordsActions.listInvoiceItems,
-  saveQuote: guestRecordsActions.saveQuote,
-  deleteQuote: guestRecordsActions.deleteQuote,
-  listQuoteItems: guestRecordsActions.listQuoteItems,
-  convertQuoteToInvoice: guestRecordsActions.convertQuoteToInvoice,
+  saveInvoice: invoicingActions.saveInvoice,
+  issueInvoice: invoicingActions.issueInvoice,
+  deleteInvoice: invoicingActions.deleteInvoice,
+  listInvoiceItems: invoicingActions.listInvoiceItems,
+  saveQuote: invoicingActions.saveQuote,
+  deleteQuote: invoicingActions.deleteQuote,
+  listQuoteItems: invoicingActions.listQuoteItems,
+  convertQuoteToInvoice: invoicingActions.convertQuoteToInvoice,
   markMessageRead: guestRecordsActions.markMessageRead,
   deleteContactMessage: guestRecordsActions.deleteContactMessage,
   listGallery: galleryActions.listGallery,

@@ -1,0 +1,369 @@
+import { defineAction, ActionError } from 'astro:actions';
+import { z } from 'astro/zod';
+import { and, eq, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { db as defaultDb } from '@/db';
+import * as schema from '@/db/schema';
+import { adminGuard, dateField, uuidField } from '@/core/action-contract';
+import { freshness } from '@/core/freshness';
+import {
+  buildInvoiceSnapshot,
+  formatInvoiceNumber,
+  isInvoiceIssued,
+  isQuoteLocked,
+  type CustomerIdentity,
+} from '../domain';
+
+type Database = typeof defaultDb;
+type Tx = any;
+const SERIES = 'F';
+const DAY = 24 * 60 * 60 * 1000;
+
+const lineInput = z.object({
+  description: z.string().min(1),
+  quantity: z.string().default('1'),
+  unitPrice: z.string(),
+  taxRate: z.string().default('20'),
+  total: z.string(),
+  sortOrder: z.number().int().default(0),
+});
+
+/** Atomic per-(series, year) allocation. The RETURNING row is the claimed number. */
+async function allocateSequence(tx: Tx, year: number): Promise<number> {
+  const [row] = await tx.insert(schema.invoiceSequences)
+    .values({ series: SERIES, year, lastNumber: 1 })
+    .onConflictDoUpdate({
+      target: [schema.invoiceSequences.series, schema.invoiceSequences.year],
+      set: { lastNumber: sql`${schema.invoiceSequences.lastNumber} + 1`, updatedAt: new Date() },
+    })
+    .returning({ lastNumber: schema.invoiceSequences.lastNumber });
+  return row.lastNumber;
+}
+
+function defaultDueDate(issueDate: string): string {
+  const parsed = Date.parse(`${issueDate}T00:00:00Z`);
+  return new Date(Number.isNaN(parsed) ? Date.now() : parsed + 30 * DAY).toISOString().slice(0, 10);
+}
+
+async function customerIdentity(tx: Tx, clientId: string | null): Promise<CustomerIdentity | null> {
+  if (!clientId) return null;
+  const [customer] = await tx.select().from(schema.clients).where(eq(schema.clients.id, clientId));
+  if (!customer) return null;
+  return {
+    id: customer.id,
+    firstName: customer.firstName,
+    lastName: customer.lastName,
+    company: customer.company ?? null,
+    email: customer.email ?? null,
+    phone: customer.phone ?? null,
+    address: customer.address ?? null,
+    city: customer.city ?? null,
+    postalCode: customer.postalCode ?? null,
+    country: customer.country ?? null,
+  };
+}
+
+async function freezeSnapshot(tx: Tx, args: {
+  invoice: Record<string, any>;
+  lines: Array<Record<string, any>>;
+  number: string;
+  sequence: number;
+  year: number;
+  issuedAt: string;
+  sourceQuoteId: string | null;
+}) {
+  const issuedAt = new Date(args.issuedAt);
+  const data = buildInvoiceSnapshot({
+    number: args.number,
+    series: SERIES,
+    year: args.year,
+    sequence: args.sequence,
+    issueDate: String(args.invoice.issueDate).slice(0, 10),
+    dueDate: String(args.invoice.dueDate).slice(0, 10),
+    issuedAt: args.issuedAt,
+    customer: await customerIdentity(tx, args.invoice.clientId ?? null),
+    lines: args.lines.map((line) => ({
+      description: line.description,
+      quantity: String(line.quantity),
+      unitPrice: String(line.unitPrice),
+      taxRate: String(line.taxRate ?? '0'),
+      total: String(line.total),
+      sortOrder: line.sortOrder ?? 0,
+    })),
+    subtotal: String(args.invoice.subtotal ?? '0'),
+    taxAmount: String(args.invoice.taxAmount ?? '0'),
+    total: String(args.invoice.total ?? '0'),
+    notes: args.invoice.notes ?? null,
+    sourceQuoteId: args.sourceQuoteId,
+  });
+  await tx.insert(schema.invoiceSnapshots).values({
+    invoiceId: args.invoice.id,
+    schemaVersion: 1,
+    series: SERIES,
+    year: args.year,
+    sequence: args.sequence,
+    number: args.number,
+    issuedAt,
+    data,
+  });
+  return data;
+}
+
+async function syncLines(
+  tx: Tx,
+  table: typeof schema.invoiceItems | typeof schema.quoteItems,
+  ownerColumn: any,
+  ownerKey: string,
+  ownerId: string,
+  items: Array<Record<string, unknown>>,
+) {
+  await tx.delete(table).where(eq(ownerColumn, ownerId));
+  if (!items.length) return;
+  await tx.insert(table).values(items.map((item) => ({ ...item, [ownerKey]: ownerId })));
+}
+
+export function createInvoicingActions(database: Database = defaultDb) {
+  return {
+    /** Save a draft only. Issued invoices are never written again. */
+    saveInvoice: defineAction({
+      input: z.object({
+        id: uuidField.optional(),
+        invoiceNumber: z.string().optional(),
+        clientId: uuidField.nullable().optional(),
+        reservationId: uuidField.nullable().optional(),
+        issueDate: dateField,
+        dueDate: dateField,
+        subtotal: z.string().default('0'),
+        taxRate: z.string().default('20'),
+        taxAmount: z.string().default('0'),
+        total: z.string().default('0'),
+        notes: z.string().optional(),
+        items: z.array(lineInput),
+      }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        const { id, invoiceNumber: _manualNumber, items, ...data } = input;
+        return database.transaction(async (tx: Tx) => {
+          let invoiceId: string;
+          if (id) {
+            const [existing] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, id));
+            if (!existing) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+            if (isInvoiceIssued(existing.status)) {
+              throw new ActionError({ code: 'CONFLICT', message: 'An issued invoice cannot be updated' });
+            }
+            await tx.update(schema.invoices).set({ ...data, status: 'draft', updatedAt: new Date() })
+              .where(eq(schema.invoices.id, id));
+            invoiceId = id;
+          } else {
+            const [row] = await tx.insert(schema.invoices).values({
+              ...data,
+              status: 'draft',
+              invoiceNumber: `DRAFT-${randomUUID()}`,
+            }).returning({ id: schema.invoices.id });
+            invoiceId = row.id;
+          }
+          await syncLines(tx, schema.invoiceItems, schema.invoiceItems.invoiceId, 'invoiceId', invoiceId, items);
+          freshness.declareChange('site');
+          return { id: invoiceId };
+        });
+      },
+    }),
+
+    /** Allocate the number and freeze the document in one transaction. */
+    issueInvoice: defineAction({
+      input: z.object({ id: uuidField }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.transaction(async (tx: Tx) => {
+          const [invoice] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, input.id));
+          if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+          if (isInvoiceIssued(invoice.status)) {
+            throw new ActionError({ code: 'CONFLICT', message: 'An issued invoice cannot be issued again' });
+          }
+          const issueDate = String(invoice.issueDate).slice(0, 10);
+          const year = Number(issueDate.slice(0, 4));
+          const sequence = await allocateSequence(tx, year);
+          const number = formatInvoiceNumber(SERIES, year, sequence);
+          const issuedAt = new Date().toISOString();
+          const lines = await tx.select().from(schema.invoiceItems)
+            .where(eq(schema.invoiceItems.invoiceId, invoice.id));
+
+          await freezeSnapshot(tx, {
+            invoice, lines, number, sequence, year, issuedAt, sourceQuoteId: null,
+          });
+          await tx.update(schema.invoices)
+            .set({ invoiceNumber: number, status: 'sent', issueDate, updatedAt: new Date() })
+            .where(eq(schema.invoices.id, invoice.id));
+          freshness.declareChange('site');
+          return { id: invoice.id, invoiceNumber: number, sequence };
+        });
+      },
+    }),
+
+    deleteInvoice: defineAction({
+      input: z.object({ id: uuidField }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.transaction(async (tx: Tx) => {
+          const [invoice] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, input.id));
+          if (!invoice) throw new ActionError({ code: 'NOT_FOUND', message: 'Invoice not found' });
+          if (isInvoiceIssued(invoice.status)) {
+            throw new ActionError({ code: 'CONFLICT', message: 'An issued invoice cannot be deleted' });
+          }
+          await tx.delete(schema.invoices).where(eq(schema.invoices.id, input.id));
+          freshness.declareChange('site');
+          return { success: true };
+        });
+      },
+    }),
+
+    listInvoiceItems: defineAction({
+      input: z.object({ invoiceId: uuidField }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.select().from(schema.invoiceItems)
+          .where(eq(schema.invoiceItems.invoiceId, input.invoiceId))
+          .orderBy(schema.invoiceItems.sortOrder);
+      },
+    }),
+
+    /** A quote is editable until conversion; afterwards every write is rejected. */
+    saveQuote: defineAction({
+      input: z.object({
+        id: uuidField.optional(),
+        quoteNumber: z.string().min(1),
+        clientId: uuidField.nullable().optional(),
+        issueDate: dateField,
+        validUntil: dateField,
+        subtotal: z.string().default('0'),
+        taxRate: z.string().default('20'),
+        taxAmount: z.string().default('0'),
+        total: z.string().default('0'),
+        notes: z.string().optional(),
+        items: z.array(lineInput),
+      }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        const { id, items, ...data } = input;
+        return database.transaction(async (tx: Tx) => {
+          let quoteId: string;
+          if (id) {
+            const [existing] = await tx.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+            if (!existing) throw new ActionError({ code: 'NOT_FOUND', message: 'Quote not found' });
+            if (isQuoteLocked(existing)) {
+              throw new ActionError({ code: 'CONFLICT', message: 'A converted quote cannot be updated' });
+            }
+            await tx.update(schema.quotes).set({ ...data, updatedAt: new Date() })
+              .where(eq(schema.quotes.id, id));
+            quoteId = id;
+          } else {
+            const [row] = await tx.insert(schema.quotes).values(data)
+              .returning({ id: schema.quotes.id });
+            quoteId = row.id;
+          }
+          await syncLines(tx, schema.quoteItems, schema.quoteItems.quoteId, 'quoteId', quoteId, items);
+          freshness.declareChange('site');
+          return { id: quoteId };
+        });
+      },
+    }),
+
+    deleteQuote: defineAction({
+      input: z.object({ id: uuidField }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.transaction(async (tx: Tx) => {
+          const [quote] = await tx.select().from(schema.quotes).where(eq(schema.quotes.id, input.id));
+          if (!quote) throw new ActionError({ code: 'NOT_FOUND', message: 'Quote not found' });
+          if (isQuoteLocked(quote)) {
+            throw new ActionError({ code: 'CONFLICT', message: 'A converted quote cannot be deleted' });
+          }
+          await tx.delete(schema.quotes).where(eq(schema.quotes.id, input.id));
+          freshness.declareChange('site');
+          return { success: true };
+        });
+      },
+    }),
+
+    listQuoteItems: defineAction({
+      input: z.object({ quoteId: uuidField }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.select().from(schema.quoteItems)
+          .where(eq(schema.quoteItems.quoteId, input.quoteId))
+          .orderBy(schema.quoteItems.sortOrder);
+      },
+    }),
+
+    /** Conversion emits a NEW issued invoice and locks the source quote. */
+    convertQuoteToInvoice: defineAction({
+      input: z.object({ quoteId: uuidField, dueDate: dateField.optional() }),
+      handler: async (input, ctx) => {
+        adminGuard(ctx);
+        return database.transaction(async (tx: Tx) => {
+          const [quote] = await tx.select().from(schema.quotes).where(eq(schema.quotes.id, input.quoteId));
+          if (!quote) throw new ActionError({ code: 'NOT_FOUND', message: 'Quote not found' });
+          if (isQuoteLocked(quote)) {
+            throw new ActionError({ code: 'CONFLICT', message: 'Quote already converted' });
+          }
+          const issueDate = String(quote.issueDate).slice(0, 10);
+          const year = Number(issueDate.slice(0, 4));
+          const dueDate = input.dueDate ?? defaultDueDate(issueDate);
+          const sequence = await allocateSequence(tx, year);
+          const number = formatInvoiceNumber(SERIES, year, sequence);
+          const issuedAt = new Date().toISOString();
+          const items = await tx.select().from(schema.quoteItems)
+            .where(eq(schema.quoteItems.quoteId, quote.id));
+
+          const [invoice] = await tx.insert(schema.invoices).values({
+            invoiceNumber: number,
+            clientId: quote.clientId,
+            status: 'sent',
+            issueDate,
+            dueDate,
+            subtotal: quote.subtotal,
+            taxRate: quote.taxRate,
+            taxAmount: quote.taxAmount,
+            total: quote.total,
+            notes: quote.notes,
+          }).returning({ id: schema.invoices.id });
+
+          if (items.length) {
+            await tx.insert(schema.invoiceItems).values((items as any[]).map((item) => ({
+              invoiceId: invoice.id,
+              description: item.description,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              taxRate: item.taxRate,
+              total: item.total,
+              sortOrder: item.sortOrder,
+            })));
+          }
+
+          await freezeSnapshot(tx, {
+            invoice: { ...quote, id: invoice.id, dueDate },
+            lines: items,
+            number, sequence, year, issuedAt,
+            sourceQuoteId: quote.id,
+          });
+
+          const updated = await tx.update(schema.quotes).set({
+            status: 'converted',
+            convertedInvoiceId: invoice.id,
+            updatedAt: new Date(),
+          }).where(
+            and(eq(schema.quotes.id, quote.id), sql`${schema.quotes.convertedInvoiceId} is null`),
+          ).returning({ id: schema.quotes.id });
+          if (!updated.length) {
+            throw new ActionError({ code: 'CONFLICT', message: 'Quote already converted' });
+          }
+
+          freshness.declareChange('site');
+          return { invoiceId: invoice.id, invoiceNumber: number, sequence };
+        });
+      },
+    }),
+  };
+}
+
+export const invoicingActions = createInvoicingActions();
