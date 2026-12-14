@@ -163,6 +163,17 @@ walkFiles(path.join(root, 'src', 'pages'), (full, name) => {
   }
 });
 
+// Sous src/pages/, un fichier .ts est un gestionnaire de route. Les contrats
+// partagés et les helpers de domaine appartiennent à src/core/ ou au module.
+walkFiles(path.join(root, 'src', 'pages'), (full, name) => {
+  if (!name.endsWith('.ts')) return;
+  const source = fs.readFileSync(full, 'utf8');
+  const isRouteHandler = /\bexport\s+(?:const|async\s+function|function)\s+(?:GET|POST|PUT|PATCH|DELETE|ALL|OPTIONS|HEAD)\b/.test(source);
+  if (!isRouteHandler) {
+    errors.push(`${path.relative(root, full)} is not a route handler; move shared contracts and helpers to src/core/ or the owning module`);
+  }
+});
+
 // Un module possède une contract, des drapeaux cohérents avec ses
 // fournisseurs, des variantes rendues et au moins un test de sa seam publique.
 const moduleNames = fs.readdirSync(modulesDir, { withFileTypes: true })

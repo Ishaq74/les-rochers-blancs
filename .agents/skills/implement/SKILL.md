@@ -10,7 +10,7 @@ If the user passes a ticket reference, fetch it (and its spec, if any) from the 
 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking regularly, single test files regularly, and the full test suite once at the end. Between tickets, use the touched test files; rerunning the full suite after every ticket spends minutes without new signal.
 
 Once done, commit your work to the current branch.
 

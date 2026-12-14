@@ -5,6 +5,7 @@ import {
   DEFAULT_LOCALE,
   type Catalogues,
   extractUsedKeys,
+  findDynamicKeyFamilies,
   findLocaleDrift,
   findMissingDefaultKeys,
   findMissingKeys,
@@ -38,6 +39,12 @@ function main() {
   }
 
   const usedKeys = extractUsedKeys(path.resolve(here, "../src"));
+  const families = findDynamicKeyFamilies(path.resolve(here, "../src"));
+  for (const family of families) {
+    for (const value of family.values) {
+      usedKeys.add(`${family.prefix}${value}${family.suffix}`);
+    }
+  }
   const namespaces = findMissingNamespaces(catalogues);
   const drift = findLocaleDrift(catalogues);
   const missingDefaultKeys = findMissingDefaultKeys(catalogues, usedKeys);
@@ -60,7 +67,7 @@ function main() {
   }
 
   console.log(
-    `i18n: ${Object.keys(catalogues).length} catalogues, ${usedKeys.size} used keys present in ${DEFAULT_LOCALE}.`,
+    `i18n: ${Object.keys(catalogues).length} catalogues, ${usedKeys.size} used keys (${families.reduce((total, family) => total + family.values.length, 0)} from interpolated families) present in ${DEFAULT_LOCALE}.`,
   );
 }
 

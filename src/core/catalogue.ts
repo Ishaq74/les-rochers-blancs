@@ -112,3 +112,49 @@ export function extractUsedKeys(rootDir: string): Set<string> {
   walk(rootDir);
   return used;
 }
+
+export interface DynamicKeyFamily {
+  prefix: string;
+  suffix: string;
+  values: string[];
+}
+
+/**
+ * Clés construites par interpolation, par exemple t(`settings.categories.${value}`).
+ * Les valeurs possibles sont lues dans les tableaux littéraux du même fichier :
+ * une valeur oubliée dans un catalogue est ainsi détectable comme une clé manquante.
+ */
+export function findDynamicKeyFamilies(rootDir: string): DynamicKeyFamily[] {
+  const families: DynamicKeyFamily[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|astro|mjs)$/.test(entry.name)) {
+        const source = fs.readFileSync(full, "utf8");
+        const arrays = new Map<string, string[]>();
+        for (const match of source.matchAll(/\b(?:const|let)\s+(\w+)\s*(?::[^=]+)?=\s*\[([^\]]*)\]/g)) {
+          const values = [...match[2].matchAll(/['"`]([^'"`]+)['"`]/g)]
+            .map((item) => item[1])
+            .filter((value) => /^[\w-]+$/.test(value));
+          if (values.length > 0) arrays.set(match[1], values);
+        }
+        for (const match of source.matchAll(/\bt\(\s*`([^`]*)\$\{([^}]+)\}([^`]*)`/g)) {
+          const expression = match[2].trim();
+          const escaped = expression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const membership = source.match(new RegExp(`\\b(\\w+)\\.includes\\(\\s*${escaped}\\s*\\)`));
+          const allArrays = [...arrays.values()];
+          const values =
+            arrays.get(expression) ??
+            (membership ? arrays.get(membership[1]) : undefined) ??
+            (allArrays.length === 1 ? allArrays[0] : undefined);
+          if (values && match[1].includes(".")) {
+            families.push({ prefix: match[1], suffix: match[3], values });
+          }
+        }
+      }
+    }
+  };
+  walk(rootDir);
+  return families;
+}
