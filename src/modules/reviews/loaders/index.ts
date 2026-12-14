@@ -1,6 +1,6 @@
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { averageFrom100 } from '@/modules/reviews/domain';
+import { recomputeAggregateFor } from '@/modules/reviews/domain';
 import {
   postReviewHelpfulVotes,
   postReviews,
@@ -22,7 +22,7 @@ function paginateRows<T>(rows: readonly T[], page: number, limit: number) {
 
 export function createReviewsLoaders(database: Database = defaultDb) {
   return {
-    async listApprovedReviews(targetType: ReviewTargetType, targetSlug: string) {
+    async listApprovedReviews(targetType: ReviewTargetType, targetSlug: string, viewerId?: string) {
       const { target, reviews, votes, slug, ref } = tablesFor(targetType);
       const rows = await database
         .select({
@@ -42,10 +42,20 @@ export function createReviewsLoaders(database: Database = defaultDb) {
         .select({ reviewId: votes.reviewId, value: count() })
         .from(votes)
         .groupBy(votes.reviewId);
+      const viewerVotes = viewerId && rows.length > 0
+        ? await database
+          .select({ reviewId: votes.reviewId })
+          .from(votes)
+          .where(and(
+            eq(votes.userId, viewerId),
+            inArray(votes.reviewId, rows.map((row) => row.id)),
+          ))
+        : [];
 
       return rows.map((row) => ({
         ...row,
         helpfulCount: voteCounts.find((vote) => vote.reviewId === row.id)?.value ?? 0,
+        viewerHasVoted: viewerVotes.some((vote) => vote.reviewId === row.id),
       }));
     },
 
@@ -133,20 +143,7 @@ export function createReviewsLoaders(database: Database = defaultDb) {
     },
 
     async recomputeAggregate(targetType: ReviewTargetType, targetId: string) {
-      const { target, reviews, ref } = tablesFor(targetType);
-      const rows = await database
-        .select({ rating: reviews.rating })
-        .from(reviews)
-        .where(and(
-          eq(ref, targetId),
-          eq(reviews.moderationState, 'approved'),
-        ));
-      const aggregate = averageFrom100(rows.map((row) => row.rating * 100));
-      await database
-        .update(target)
-        .set({ ratingAverage100: aggregate.average100, ratingCount: aggregate.count })
-        .where(eq(target.id, targetId));
-      return aggregate;
+      return recomputeAggregateFor(database, targetType, targetId);
     },
   };
 }

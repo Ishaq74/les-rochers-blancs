@@ -13,8 +13,9 @@ export const reviewTable: AdminTableDescriptor<Review> = {
     { key: 'date', label: t('reviews.table.date', lang) },
   ],
   rowActions: ({ lang }) => [
-    { kind: 'edit', label: t('comments.approve', lang) },
-    { kind: 'delete', label: t('comments.reject', lang) },
+    { kind: 'approve', label: t('reviews.table.approve', lang) },
+    { kind: 'reject', label: t('reviews.table.reject', lang) },
+    { kind: 'delete', label: t('reviews.table.delete', lang) },
   ],
   formatRow: (item) => ({
     id: JSON.stringify({ kind: 'review', id: item.id, targetType: item.kind, targetId: item.targetId }),

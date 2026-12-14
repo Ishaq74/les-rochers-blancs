@@ -42,7 +42,7 @@ const voteTableModel = buildAdminTableModel({
     <AdminTable lang={lang} model={voteTableModel} />
   </div>
 
-  <script is:inline>
+  <script is:inline define:vars={{ confirmDelete: t('reviews.table.confirmDelete', lang) }}>
     const API = (action, body) => fetch(`/_actions/${action}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -61,7 +61,17 @@ const voteTableModel = buildAdminTableModel({
         window.location.reload();
         return;
       }
-      const action = event.detail.kind === 'edit' ? 'approveReview' : 'rejectReview';
+      if (event.detail.kind === 'delete') {
+        if (!confirm(confirmDelete)) return;
+        await API('deleteReview', {
+          id: payload.id,
+          targetType: payload.targetType,
+          targetId: payload.targetId,
+        });
+        window.location.reload();
+        return;
+      }
+      const action = event.detail.kind === 'approve' ? 'approveReview' : 'rejectReview';
       await API(action, {
         id: payload.id,
         targetType: payload.targetType,

@@ -60,6 +60,15 @@ const checks = [
     expectStatus: 401,
   },
   {
+    name: 'anonymous helpful vote toggle is rejected',
+    url: '/_actions/toggleHelpfulVote',
+    method: 'POST',
+    body: JSON.stringify({
+      targetType: 'post', reviewId: 'd1000000-0000-4000-8000-000000000001',
+    }),
+    expectStatus: 401,
+  },
+  {
     name: 'action registry reachable',
     url: '/_actions/listRooms',
     method: 'POST',
@@ -223,6 +232,67 @@ if (adminEmail && adminPassword) {
       && journalBody.includes('Envoi') && journalBody.includes(customerEmail);
     console.log(`${flowOk ? 'PASS' : 'FAIL'}  browser flow: preview, download and send from one snapshot`);
     if (!flowOk) failed++;
+
+    // Modération des avis : libellés honnêtes et suppression protégée par une
+    // confirmation côté navigateur avant l'appel à l'action.
+    const reviewAuthorEmail = `review-smoke-${Date.now()}@example.test`;
+    const reviewAuthor = await fetch(`${base}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: new URL(base).origin },
+      body: JSON.stringify({
+        name: 'Avis Smoke', email: reviewAuthorEmail, password: 'smoke-password-123',
+      }),
+      redirect: 'manual',
+    });
+    const reviewCookies = (reviewAuthor.headers.getSetCookie?.() ?? [])
+      .map((entry) => entry.split(';')[0])
+      .join('; ');
+    if (!reviewAuthor.ok || !reviewCookies) throw new Error('review author sign-up failed');
+
+    const reviewPost = await fetch(`${base}${post}`, { headers: { Cookie: reviewCookies }, redirect: 'manual' });
+    const reviewPostBody = await reviewPost.text();
+    const reviewPostId = reviewPostBody.match(/name="postId" value="([0-9a-f-]+)"/)?.[1];
+    if (!reviewPostId) throw new Error('post id is missing from the review page');
+
+    const submittedReview = await fetch(`${base}/_actions/submitReview`, {
+      method: 'POST',
+      headers: { Cookie: reviewCookies, Origin: new URL(base).origin },
+      body: new URLSearchParams({
+        targetType: 'post', targetId: reviewPostId, rating: '4', body: 'Avis navigateur à supprimer', _honey: '',
+      }),
+      redirect: 'manual',
+    });
+    const submittedReviewBody = await submittedReview.text();
+    const reviewId = submittedReviewBody.match(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/)?.[0];
+    if (!submittedReview.ok || !reviewId) throw new Error('review submission failed');
+
+    const moderationPage = await authenticated('/admin/reviews');
+    const moderationBody = await moderationPage.text();
+    const moderationOk = moderationPage.ok
+      && moderationBody.includes('Approuver')
+      && moderationBody.includes('Rejeter')
+      && moderationBody.includes('Supprimer')
+      && moderationBody.includes('data-admin-action="approve"')
+      && moderationBody.includes('data-admin-action="reject"')
+      && moderationBody.includes('data-admin-action="delete"')
+      && moderationBody.includes('Supprimer cet avis ?')
+      && moderationBody.includes('confirm(confirmDelete)');
+    console.log(`${moderationOk ? 'PASS' : 'FAIL'}  admin review row actions are honest and deletion asks for confirmation`);
+    if (!moderationOk) failed++;
+
+    const deletedReview = await action('deleteReview', {
+      id: reviewId, targetType: 'post', targetId: reviewPostId,
+    });
+    const deletedOk = deletedReview.ok && Boolean(deletedReview.value?.[0]?.success);
+    console.log(`${deletedOk ? 'PASS' : 'FAIL'}  an administrator deletes a review`);
+    if (!deletedOk) failed++;
+
+    const deletedAgain = await action('deleteReview', {
+      id: reviewId, targetType: 'post', targetId: reviewPostId,
+    });
+    const guardOk = !deletedAgain.ok || !Boolean(deletedAgain.value?.[0]?.success);
+    console.log(`${guardOk ? 'PASS' : 'FAIL'}  a deleted review cannot be deleted twice`);
+    if (!guardOk) failed++;
   } catch (error) {
     console.log(`FAIL  authenticated admin checks: ${error.message}`);
     failed++;
@@ -351,6 +421,92 @@ try {
   if (!hiddenOk) failed++;
 } catch (error) {
   console.log(`FAIL  authenticated comment flow: ${error.message}`);
+  failed++;
+}
+
+// Votes utiles : un Account pose puis retire son vote, et le retrait reste
+// limité à son propre vote même lorsqu'un autre Account vote aussi.
+try {
+  const reviewedId = 'd1000000-0000-4000-8000-000000000001';
+  const voterEmail = `vote-smoke-${Date.now()}@example.test`;
+  const signUp = await fetch(`${base}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({
+      name: 'Vote Smoke', email: voterEmail, password: 'smoke-password-123',
+    }),
+    redirect: 'manual',
+  });
+  const cookies = (signUp.headers.getSetCookie?.() ?? [])
+    .map((entry) => entry.split(';')[0])
+    .join('; ');
+  if (!signUp.ok || !cookies) throw new Error('voter sign-up failed');
+
+  async function toggleVote(cookie) {
+    const response = await fetch(`${base}/_actions/toggleHelpfulVote`, {
+      method: 'POST',
+      headers: { Cookie: cookie, 'Content-Type': 'application/json', Origin: new URL(base).origin },
+      body: JSON.stringify({ targetType: 'post', reviewId: reviewedId }),
+      redirect: 'manual',
+    });
+    await response.text();
+    return response.ok;
+  }
+  async function voterPage(cookie) {
+    const response = await fetch(`${base}${post}`, { headers: { Cookie: cookie }, redirect: 'manual' });
+    const body = await response.text();
+    return {
+      voted: body.includes(`data-helpful="${reviewedId}" data-voted="true"`),
+      count: Number(body.match(/data-helpful-count>(\d+)</)?.[1] ?? -1),
+    };
+  }
+
+  const before = await voterPage(cookies);
+  const initialOk = !before.voted && before.count >= 0;
+  console.log(`${initialOk ? 'PASS' : 'FAIL'}  helpful vote button is browser-visible and unvoted`);
+  if (!initialOk) failed++;
+
+  const cast = await toggleVote(cookies);
+  const afterCast = await voterPage(cookies);
+  const castOk = cast && afterCast.voted && afterCast.count === before.count + 1;
+  console.log(`${castOk ? 'PASS' : 'FAIL'}  an Account casts a helpful vote`);
+  if (!castOk) failed++;
+
+  const afterCastBody = await (await fetch(`${base}${post}`, { headers: { Cookie: cookies } })).text();
+  const pressedOk = afterCastBody.includes(`data-helpful="${reviewedId}" data-voted="true"`)
+    && afterCastBody.includes('aria-pressed="true"')
+    && afterCastBody.includes('Retirer mon vote');
+  console.log(`${pressedOk ? 'PASS' : 'FAIL'}  the review reflects the vote and offers withdrawal`);
+  if (!pressedOk) failed++;
+
+  const otherSignUp = await fetch(`${base}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: new URL(base).origin },
+    body: JSON.stringify({
+      name: 'Autre Vote', email: `other-vote-${Date.now()}@example.test`, password: 'smoke-password-123',
+    }),
+    redirect: 'manual',
+  });
+  const otherCookies = (otherSignUp.headers.getSetCookie?.() ?? [])
+    .map((entry) => entry.split(';')[0])
+    .join('; ');
+  const otherCast = await toggleVote(otherCookies);
+  const otherWithdraw = await toggleVote(otherCookies);
+  const afterOther = await voterPage(cookies);
+  const afterOtherSelf = await voterPage(otherCookies);
+  const scopedOk = otherCast && otherWithdraw
+    && afterOther.voted && afterOther.count === before.count + 1
+    && !afterOtherSelf.voted;
+  console.log(`${scopedOk ? 'PASS' : 'FAIL'}  another Account cannot withdraw the first Account's vote`);
+  if (!scopedOk) failed++;
+
+  const withdrawn = await toggleVote(cookies);
+  const afterWithdraw = await voterPage(cookies);
+  const withdrawnOk = withdrawn && !afterWithdraw.voted && afterWithdraw.count === before.count;
+  console.log(`${withdrawnOk ? 'PASS' : 'FAIL'}  an Account withdraws its own helpful vote`);
+  if (!withdrawnOk) failed++;
+} catch (error) {
+  console.log(`FAIL  authenticated vote flow: ${error.message}`);
   failed++;
 }
 

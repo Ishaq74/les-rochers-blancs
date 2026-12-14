@@ -57,7 +57,7 @@ if (category) {
 
   const signedInUser = Astro.locals.user as { id?: string } | undefined;
   comments = await blogLoaders.listApprovedComments(slug, signedInUser?.id);
-  reviews = await reviewsLoaders.listApprovedReviews('post', slug);
+  reviews = await reviewsLoaders.listApprovedReviews('post', slug, signedInUser?.id);
   reviewStats = await reviewsLoaders.getReviewStats('post', slug);
   [activeReaction, reactionCounts] = await Promise.all([
     blogLoaders.getViewerReaction(post.id, signedInUser?.id),

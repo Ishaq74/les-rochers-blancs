@@ -1429,7 +1429,12 @@
       "target": "目标",
       "date": "日期",
       "user": "用户",
-      "reviewId": "评价 ID"
+      "reviewId": "评价 ID",
+      "approve": "批准",
+      "reject": "拒绝",
+      "delete": "删除",
+      "confirmDelete": "删除这条评价？此操作无法撤销。",
+      "withdrawVote": "撤回我的投票"
     },
     "form": {
       "title": "发表评价",
