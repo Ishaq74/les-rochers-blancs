@@ -157,4 +157,97 @@ describe('invoicing lifecycle on a real database', () => {
     await expect((actions.deleteQuote as Action).handler({ id: quoteId }, adminCtx))
       .rejects.toMatchObject({ code: 'CONFLICT' });
   });
+
+  it('links a credit note to the original number and date with its own number, leaving the original intact', async () => {
+    const { id } = await draft({ clientId, issueDate: '2031-01-05', dueDate: '2031-02-04' });
+    const issued = await (actions.issueInvoice as Action).handler({ id }, adminCtx);
+    const original = await loaders.getInvoice(id);
+    expect(issued.invoiceNumber).toBe('F-2031-001');
+
+    const note = await (actions.issueCreditNote as Action).handler(
+      { invoiceId: id, reason: 'Erreur de prix' }, adminCtx,
+    );
+
+    expect(note).toMatchObject({ number: 'F-2031-002', sequence: 2, kind: 'credit' });
+    expect(await loaders.getInvoice(id)).toEqual(original);
+    expect(await loaders.getCreditNote(note.id)).toMatchObject({
+      number: 'F-2031-002',
+      kind: 'credit',
+      originalInvoiceId: id,
+      originalInvoiceNumber: 'F-2031-001',
+      originalInvoiceDate: '2031-01-05',
+    });
+    expect(await loaders.getCreditNoteSnapshot(note.id)).toMatchObject({
+      number: 'F-2031-002',
+      originalInvoice: {
+        id,
+        number: 'F-2031-001',
+        issueDate: '2031-01-05',
+        document: { number: 'F-2031-001', total: '220.00' },
+      },
+    });
+    expect(await loaders.getCreditNotesForInvoice(id)).toHaveLength(1);
+  });
+
+  it('cancels with its own number, derives the state and blocks every in-place edit', async () => {
+    const { id } = await draft({ clientId, issueDate: '2032-01-05', dueDate: '2032-02-04' });
+    await (actions.issueInvoice as Action).handler({ id }, adminCtx);
+    const original = await loaders.getInvoice(id);
+
+    const cancelled = await (actions.cancelInvoice as Action).handler(
+      { invoiceId: id, reason: 'Annulation' }, adminCtx,
+    );
+
+    expect(cancelled).toMatchObject({ number: 'F-2032-002', sequence: 2, kind: 'cancellation' });
+    expect(await loaders.getInvoice(id)).toEqual(original);
+    expect(await loaders.isInvoiceCancelled(id)).toBe(true);
+    expect(await loaders.getCreditNote(cancelled.id)).toMatchObject({
+      kind: 'cancellation',
+      originalInvoiceNumber: 'F-2032-001',
+      originalInvoiceDate: '2032-01-05',
+    });
+
+    await expect((actions.cancelInvoice as Action).handler({ invoiceId: id }, adminCtx))
+      .rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(client`INSERT INTO credit_notes
+      (number, series, year, sequence, original_invoice_id, original_invoice_number, original_invoice_date, kind, total, data)
+      VALUES ('F-2032-003', 'F', 2032, 3, ${id}, 'F-2032-001', '2032-01-05', 'cancellation', '220', '{}'::jsonb)`)
+      .rejects.toThrow();
+
+    for (const edit of [
+      (actions.saveInvoice as Action).handler({ id, items: [] }, adminCtx),
+      (actions.deleteInvoice as Action).handler({ id }, adminCtx),
+      (actions.issueInvoice as Action).handler({ id }, adminCtx),
+      client`UPDATE invoices SET total = '999' WHERE id = ${id}`,
+      client`DELETE FROM invoices WHERE id = ${id}`,
+    ]) {
+      await expect(edit).rejects.toThrow();
+    }
+    expect(await loaders.getInvoice(id)).toEqual(original);
+  });
+
+  it('never reuses a cancelled number and continues the series for invoices and notes', async () => {
+    const first = await draft({ clientId, issueDate: '2033-01-05', dueDate: '2033-02-04' });
+    await (actions.issueInvoice as Action).handler({ id: first.id }, adminCtx);
+    const cancelled = await (actions.cancelInvoice as Action).handler({ invoiceId: first.id }, adminCtx);
+    expect(cancelled.number).toBe('F-2033-002');
+
+    const second = await draft({ clientId, issueDate: '2033-01-06', dueDate: '2033-02-05' });
+    const reissued = await (actions.issueInvoice as Action).handler({ id: second.id }, adminCtx);
+    expect(reissued.invoiceNumber).toBe('F-2033-003');
+    const note = await (actions.issueCreditNote as Action).handler({ invoiceId: second.id }, adminCtx);
+    expect(note.number).toBe('F-2033-004');
+
+    const numbers = await client`SELECT number FROM credit_notes UNION ALL SELECT invoice_number AS number FROM invoices`;
+    const values = numbers.map((row: { number: string }) => row.number);
+    expect(new Set(values).size).toBe(values.length);
+  });
+
+  it('rejects a credit note for a draft or a missing invoice', async () => {
+    const { id } = await draft({ clientId, issueDate: '2034-01-05', dueDate: '2034-02-04' });
+    await expect((actions.issueCreditNote as Action).handler({ invoiceId: id }, adminCtx))
+      .rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect((actions.issueCreditNote as Action).handler({ invoiceId: '00000000-0000-4000-8000-000000000000' }, adminCtx))
+      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
 });

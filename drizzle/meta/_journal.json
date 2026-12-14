@@ -15,6 +15,13 @@
       "when": 1797270687567,
       "tag": "0001_invoicing_immutable_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797272091726,
+      "tag": "0002_credit_notes_credit_and_cancellation",
+      "breakpoints": true
     }
   ]
 }
