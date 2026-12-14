@@ -13,6 +13,7 @@ import {
   themeSettings,
 } from '@/modules/content/schema';
 import { pages } from '@/db/schema';
+import { createLegalLoaders } from '../legal';
 
 type Database = typeof db;
 
@@ -72,6 +73,9 @@ export async function getCmsContent(): Promise<Map<string, string>> {
   });
 }
 
+// Le domaine légal lit le CMS par le même seam que `cms()` / `text()`.
+const legalLoaders = createLegalLoaders(getCmsContent);
+
 export async function cms(
   section: string,
   field: string,
@@ -114,6 +118,10 @@ export function createContentLoaders(database: Database = db) {
 
     section(name: string, locale: Locale) {
       return getSection(name, locale);
+    },
+
+    legalSections(locale: Locale) {
+      return legalLoaders.legalSections(locale);
     },
 
     setting(key: string, fallback: string, locale: Locale) {

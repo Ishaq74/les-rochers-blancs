@@ -1146,6 +1146,32 @@
       "contentPlaceholder": "Contenu markdown...",
       "addField": "Ajouter un champ",
       "mediaLibrary": "Mediatheque"
+    },
+    "legalEditor": {
+      "title": "Informations légales",
+      "subtitle": "Modifiez les trois onglets juridiques dans chaque langue.",
+      "sectionMentions": "Mentions légales",
+      "sectionPrivacy": "Politique de confidentialité",
+      "sectionCgv": "Conditions générales de vente",
+      "tabTitle": "Titre de l'onglet",
+      "tabIntro": "Introduction",
+      "question": "Question",
+      "answer": "Réponse",
+      "questionPlaceholder": "Question…",
+      "answerPlaceholder": "Réponse…",
+      "addItem": "Ajouter une question",
+      "removeItem": "Supprimer",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "noItems": "Aucune question. Ajoutez-en une.",
+      "itemIndex": "Question",
+      "reset": "Réinitialiser",
+      "confirmReset": "Supprimer les contenus enregistrés de cette langue et revenir aux valeurs par défaut ?",
+      "resetDone": "Contenus supprimés",
+      "dirty": "Modifications non sauvegardées",
+      "invalidJson": "Le format des questions/réponses est invalide. Corrigez les champs avant d'enregistrer.",
+      "invalidStoredJson": "Le contenu enregistré des questions est invalide ; la liste a été vidée. Corrigez puis enregistrez.",
+      "sectionCookies": "Politique des cookies"
     }
   },
   "menuManager": {

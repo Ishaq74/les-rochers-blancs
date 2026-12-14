@@ -24,6 +24,9 @@ import menuItems from "@/database/data/0c-menu-items.data";
 import menuItemTranslations from "@/database/data/0d-menu-item-translations.data";
 import themeSettings from "@/database/data/0e-theme-settings.data";
 import cmsContent from "@/database/data/0f-cms-content.data";
+import legalPages from "@/database/data/0g-legal-pages.data";
+import legalPageSections from "@/database/data/0h-legal-page-sections.data";
+import legalCmsContent from "@/database/data/0i-legal-cms.data";
 import categories from "@/database/data/11-blog-categories.data";
 import categoryTranslations from "@/database/data/11b-blog-category-translations.data";
 import posts from "@/database/data/13-blog-posts.data";
@@ -56,6 +59,9 @@ const datasets: Record<string, Record<string, unknown>[]> = {
   "0d-menu-item-translations.data.ts": menuItemTranslations as Record<string, unknown>[],
   "0e-theme-settings.data.ts": themeSettings as Record<string, unknown>[],
   "0f-cms-content.data.ts": cmsContent as Record<string, unknown>[],
+  "0g-legal-pages.data.ts": legalPages as Record<string, unknown>[],
+  "0h-legal-page-sections.data.ts": legalPageSections as Record<string, unknown>[],
+  "0i-legal-cms.data.ts": legalCmsContent as Record<string, unknown>[],
   "11-blog-categories.data.ts": categories as Record<string, unknown>[],
   "11b-blog-category-translations.data.ts": categoryTranslations as Record<string, unknown>[],
   "13-blog-posts.data.ts": posts as Record<string, unknown>[],
@@ -103,6 +109,9 @@ const expected = [
   ["0d-menu-item-translations.data.ts", "menuItemTranslations"],
   ["0e-theme-settings.data.ts", "themeSettings"],
   ["0f-cms-content.data.ts", "cmsContent"],
+  ["0g-legal-pages.data.ts", "pages"],
+  ["0h-legal-page-sections.data.ts", "pageSections"],
+  ["0i-legal-cms.data.ts", "cmsContent"],
   ["11-blog-categories.data.ts", "blogCategories"],
   ["11b-blog-category-translations.data.ts", "blogCategoryTranslations"],
   ["13-blog-posts.data.ts", "blogPosts"],

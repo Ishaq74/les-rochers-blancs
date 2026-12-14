@@ -12,16 +12,7 @@ export const prerender = false;
 
 const { lang } = Astro.params as { lang: Locale };
 
-const legal = contentLoaders.section('legal', lang) as {
-  eyebrow: string;
-  heading: string;
-  sections: Array<{
-    id: string;
-    title: string;
-    intro?: string;
-    items: Array<{ question: string; answer: string }>;
-  }>;
-};
+const legal = await contentLoaders.legalSections(lang);
 
 const sections = legal.sections ?? [];
 const firstTab = sections.length > 0 ? `section-0` : '';

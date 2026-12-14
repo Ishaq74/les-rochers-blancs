@@ -1146,6 +1146,32 @@
       "contentPlaceholder": "محتوى ماركداون...",
       "addField": "إضافة حقل",
       "mediaLibrary": "مكتبة الوسائط"
+    },
+    "legalEditor": {
+      "title": "المعلومات القانونية",
+      "subtitle": "عدّل التبويبات القانونية الثلاثة بكل لغة.",
+      "sectionMentions": "الإشعار القانوني",
+      "sectionPrivacy": "سياسة الخصوصية",
+      "sectionCgv": "الشروط والأحكام العامة",
+      "tabTitle": "عنوان التبويب",
+      "tabIntro": "المقدمة",
+      "question": "السؤال",
+      "answer": "الجواب",
+      "questionPlaceholder": "السؤال…",
+      "answerPlaceholder": "الجواب…",
+      "addItem": "إضافة سؤال",
+      "removeItem": "حذف",
+      "moveUp": "تحريك للأعلى",
+      "moveDown": "تحريك للأسفل",
+      "noItems": "لا توجد أسئلة. أضف سؤالاً.",
+      "itemIndex": "السؤال",
+      "reset": "إعادة ضبط",
+      "confirmReset": "حذف المحتوى المحفوظ لهذه اللغة والعودة إلى القيم الافتراضية؟",
+      "resetDone": "تم حذف المحتوى",
+      "dirty": "تغييرات غير محفوظة",
+      "invalidJson": "تنسيق الأسئلة والأجوبة غير صالح. صحّح الحقول قبل الحفظ.",
+      "invalidStoredJson": "المحتوى المحفوظ للأسئلة غير صالح؛ تم إفراغ القائمة. صحّح ثم احفظ.",
+      "sectionCookies": "سياسة ملفات تعريف الارتباط"
     }
   },
   "menuManager": {

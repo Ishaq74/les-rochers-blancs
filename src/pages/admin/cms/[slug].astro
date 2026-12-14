@@ -2,11 +2,14 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { LOCALES, t } from '@/core/i18n';
 import { MediaPicker } from '@/components/admin';
-import { CmsPageSections } from '@/modules/content/components/admin';
+import { CmsPageSections, LegalPageEditor } from '@/modules/content/components/admin';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
 const { slug } = Astro.params;
+const isLegal = slug === 'legal';
+const legalTitle = t('contentManager.legalEditor.title', lang);
+const legalSubtitle = t('contentManager.legalEditor.subtitle', lang);
 const i18n = {
   loadingSections: t('contentManager.editor.loadingSections', lang),
   emptySectionsTitle: t('contentManager.editor.emptySectionsTitle', lang),
@@ -43,28 +46,34 @@ const i18n = {
           <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </a>
         <div class="min-w-0">
-          <h1 id="page-title" class="text-2xl font-bold tracking-tight truncate">Chargement…</h1>
-          <p class="text-muted-foreground text-sm">Organisez les sections, éditez vos contenus markdown et prévisualisez en direct.</p>
+          <h1 id="page-title" class="text-2xl font-bold tracking-tight truncate">{isLegal ? legalTitle : 'Chargement…'}</h1>
+          <p class="text-muted-foreground text-sm">{isLegal ? legalSubtitle : 'Organisez les sections, éditez vos contenus markdown et prévisualisez en direct.'}</p>
         </div>
       </div>
-      <div class="flex items-center gap-3 self-start sm:self-auto">
-        <div id="dirty-indicator" class="hidden items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-800">
-          <span class="inline-flex size-1.5 rounded-full bg-amber-600"></span>
-          Modifications non sauvegardees
+      {!isLegal && (
+        <div class="flex items-center gap-3 self-start sm:self-auto">
+          <div id="dirty-indicator" class="hidden items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-800">
+            <span class="inline-flex size-1.5 rounded-full bg-amber-600"></span>
+            Modifications non sauvegardees
+          </div>
+          <button id="btn-save" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shrink-0">
+            <svg id="save-icon" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+            <svg id="save-spinner" class="size-4 animate-spin hidden" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="save-label">Sauvegarder tout</span>
+          </button>
         </div>
-        <button id="btn-save" type="button" class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shrink-0">
-          <svg id="save-icon" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
-          <svg id="save-spinner" class="size-4 animate-spin hidden" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <span id="save-label">Sauvegarder tout</span>
-        </button>
-      </div>
+      )}
     </div>
 
-    <!-- Sections list (DnD + collapsible content editors) -->
-    <CmsPageSections lang={lang} locales={locales} i18n={i18n} />
+    {isLegal ? (
+      <LegalPageEditor lang={lang} locales={locales} />
+    ) : (
+      <>
+        <!-- Sections list (DnD + collapsible content editors) -->
+        <CmsPageSections lang={lang} locales={locales} i18n={i18n} />
 
-    <!-- Add section -->
-    <div>
+        <!-- Add section -->
+        <div>
       <div class="grid gap-2 md:grid-cols-[200px_1fr_1fr_auto]">
         <select id="preset-section" class="flex h-9 rounded-md border border-input bg-background px-3 text-sm">
           <option value="">Preset section</option>
@@ -84,15 +93,19 @@ const i18n = {
           Section
         </button>
       </div>
-      <p class="mt-2 text-xs text-muted-foreground">Astuce: utilisez un preset pour eviter les erreurs de cle, puis personnalisez le libelle.</p>
-    </div>
+        <p class="mt-2 text-xs text-muted-foreground">Astuce: utilisez un preset pour eviter les erreurs de cle, puis personnalisez le libelle.</p>
+        </div>
+      </>
+    )}
   </div>
 
-  <!-- Le sélecteur d'images Markdown réutilise le composant partagé. -->
-  <MediaPicker locale={lang} insertMarkdown pickerId="cms-markdown" />
+  {!isLegal && (
+    <>
+      <!-- Le sélecteur d'images Markdown réutilise le composant partagé. -->
+      <MediaPicker locale={lang} insertMarkdown pickerId="cms-markdown" />
 
-  <!-- New field dialog -->
-  <div id="field-dialog" class="fixed inset-0 z-50 hidden">
+      <!-- New field dialog -->
+      <div id="field-dialog" class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-field></div>
     <div class="fixed inset-0 flex items-center justify-center p-4">
       <div class="bg-card rounded-xl border border-border shadow-2xl p-6 space-y-4 w-full max-w-sm animate-in fade-in zoom-in-95">
@@ -109,12 +122,17 @@ const i18n = {
         <div class="flex gap-2">
           <button id="btn-create-field" type="button" class="inline-flex flex-1 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Créer le champ</button>
           <button type="button" data-close-field class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">Annuler</button>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+      </div>
+    </>
+  )}
 
   <script is:inline define:vars={{ slug, locales }}>
+    // Legal pages use LegalPageEditor with its own save/dirty handling.
+    (function initGenericCmsEditor() {
+    if (slug === 'legal') return;
     async function API(action, body) {
       var res = await fetch('/_actions/' + action, {
         method: 'POST',
@@ -579,5 +597,6 @@ const i18n = {
     });
 
     loadPage();
+    })();
   </script>
 </AdminLayout>

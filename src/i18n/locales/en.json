@@ -1146,6 +1146,32 @@
       "contentPlaceholder": "Markdown content...",
       "addField": "Add a field",
       "mediaLibrary": "Media library"
+    },
+    "legalEditor": {
+      "title": "Legal information",
+      "subtitle": "Edit the three legal tabs in every language.",
+      "sectionMentions": "Legal notice",
+      "sectionPrivacy": "Privacy policy",
+      "sectionCgv": "Terms and conditions",
+      "tabTitle": "Tab title",
+      "tabIntro": "Introduction",
+      "question": "Question",
+      "answer": "Answer",
+      "questionPlaceholder": "Question…",
+      "answerPlaceholder": "Answer…",
+      "addItem": "Add a question",
+      "removeItem": "Remove",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "noItems": "No questions yet. Add one.",
+      "itemIndex": "Question",
+      "reset": "Reset",
+      "confirmReset": "Delete the saved content for this language and restore the defaults?",
+      "resetDone": "Content deleted",
+      "dirty": "Unsaved changes",
+      "invalidJson": "The question/answer format is invalid. Fix the fields before saving.",
+      "invalidStoredJson": "The saved question content is invalid; the list was cleared. Fix it and save.",
+      "sectionCookies": "Cookie policy"
     }
   },
   "menuManager": {
