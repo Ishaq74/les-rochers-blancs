@@ -248,6 +248,39 @@ if (adminEmail && adminPassword) {
     console.log(`${flowOk ? 'PASS' : 'FAIL'}  browser flow: preview, download and send from one snapshot`);
     if (!flowOk) failed++;
 
+    // Corrections : l'avoir et l'annulation consomment chacun leur numéro,
+    // restent lisibles dans le journal admin, et ne réécrivent pas la facture.
+    // Le numéro émis est lu depuis l'en-tête de téléchargement (source
+    // indépendante de l'action d'émission) puis retrouvé dans l'aperçu.
+    const emittedNumber = emittedPdf.headers.get('content-disposition')
+      ?.match(/filename="([^"]+)\.pdf"/)?.[1];
+    const credit = await action('issueCreditNote', {
+      invoiceId, reason: 'Avoir navigateur pour erreur de prix',
+    });
+    const cancellation = await action('cancelInvoice', {
+      invoiceId, reason: 'Annulation navigateur',
+    });
+    const correctionsPage = await authenticated(`/admin/invoices?journal=${invoiceId}`);
+    const correctionsBody = await correctionsPage.text();
+    const listAgain = await authenticated('/admin/invoices');
+    const listAgainBody = await listAgain.text();
+    const printedAgain = await authenticated(`/admin/invoices/preview?id=${invoiceId}`);
+    const printedAgainBody = await printedAgain.text();
+    const correctionsOk = Boolean(emittedNumber)
+      && printedBody.includes(emittedNumber)
+      && credit.ok && cancellation.ok
+      && correctionsPage.ok
+      && correctionsBody.includes('Avoir')
+      && correctionsBody.includes('Annulation')
+      && correctionsBody.includes('Envoi')
+      && correctionsBody.includes('Avoir navigateur pour erreur de prix')
+      && correctionsBody.includes('Annulation navigateur')
+      && correctionsBody.includes(emittedNumber)
+      && listAgainBody.includes(emittedNumber)
+      && printedAgainBody.includes('Total TTC : 220.00');
+    console.log(`${correctionsOk ? 'PASS' : 'FAIL'}  browser flow: credit note and cancellation are journaled without rewriting the invoice`);
+    if (!correctionsOk) failed++;
+
     // Modération des avis : libellés honnêtes et suppression protégée par une
     // confirmation côté navigateur avant l'appel à l'action.
     const reviewAuthorEmail = `review-smoke-${Date.now()}@example.test`;
