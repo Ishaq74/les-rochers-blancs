@@ -447,6 +447,29 @@ export const invoiceEvents = pgTable('invoice_events', {
   index('idx_invoice_events_invoice').on(table.invoiceId, table.occurredAt),
 ]);
 
+/**
+ * One emitted Factur-X document per issued invoice: a PDF/A-3 envelope and
+ * its attached EN 16931 XML, both generated from the immutable snapshot.
+ * Written once; a correction is a separate document, never an update here.
+ */
+export const invoiceDocuments = pgTable('invoice_documents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  schemaVersion: integer('schema_version').notNull().default(1),
+  profile: text('profile').notNull(),
+  formatVersion: text('format_version').notNull(),
+  pdfStorageKey: text('pdf_storage_key').notNull(),
+  pdfSha256: text('pdf_sha256').notNull(),
+  pdfSize: integer('pdf_size').notNull(),
+  xmlStorageKey: text('xml_storage_key').notNull(),
+  xmlSha256: text('xml_sha256').notNull(),
+  xmlSize: integer('xml_size').notNull(),
+  validationReport: jsonb('validation_report').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_invoice_documents_invoice').on(table.invoiceId),
+]);
+
 // =====================================================
 // MEDIA
 // =====================================================

@@ -12,5 +12,5 @@ Le profil EN 16931 est retenu parce que MINIMUM et BASIC WL ne sont tolérés en
 
 **Consequences**
 - Le snapshot doit exposer les *business terms* EN 16931 : parties, dates, lignes, quantités, prix HT/TVA, totaux, conditions de paiement.
-- Validation XSD CII, Schematron EN 16931 et VeraPDF à prévoir avant la première émission réelle.
+- Validation XSD CII, Schematron EN 16931 et VeraPDF à prévoir avant la première émission réelle. En l'absence des bundles officiels et de VeraPDF en ligne dans ce dépôt, l'émission implémente une validation structurelle déterministe des *business terms* EN 16931 et des marqueurs PDF/A-3 (`VALIDATION_LIMITATIONS` dans `src/modules/invoicing/emission/contract.ts`) : ce n'est pas une certification tiers.
 - Les événements du cycle de vie sont journalisés dès maintenant pour anticiper une éventuelle refonte ISCA si un encaissement en ligne arrive.

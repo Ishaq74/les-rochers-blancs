@@ -1,7 +1,8 @@
 import { and, asc, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { invoices, invoiceEvents, invoiceSnapshots, creditNotes, quotes } from '@/db/schema';
+import { invoices, invoiceEvents, invoiceSnapshots, invoiceDocuments, creditNotes, quotes } from '@/db/schema';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
+import { createFileDocumentStore, type InvoiceDocumentStore } from '../emission';
 import type { CreditNoteSnapshotData, InvoiceSnapshotData } from '../domain';
 
 type Database = typeof defaultDb;
@@ -22,7 +23,12 @@ function pagedTotal(value: number | undefined, limit: number, page: number) {
   return { total, page, totalPages: Math.ceil(total / limit) };
 }
 
-export function createInvoicingLoaders(database: Database = defaultDb) {
+export function createInvoicingLoaders(
+  database: Database = defaultDb,
+  options: { documentStore?: InvoiceDocumentStore } = {},
+) {
+  const store = options.documentStore ?? createFileDocumentStore();
+
   return {
     async listAdminInvoices(options: ListOptions & { status?: string } = {}) {
       const page = options.page ?? 1;
@@ -92,6 +98,31 @@ export function createInvoicingLoaders(database: Database = defaultDb) {
         .from(invoiceSnapshots)
         .where(eq(invoiceSnapshots.invoiceId, invoiceId));
       return (row?.data as InvoiceSnapshotData | undefined) ?? null;
+    },
+
+    /** Metadata of the emitted document, never regenerated from mutable data. */
+    async getInvoiceDocument(invoiceId: string) {
+      const [row] = await database
+        .select()
+        .from(invoiceDocuments)
+        .where(eq(invoiceDocuments.invoiceId, invoiceId));
+      return row ?? null;
+    },
+
+    /**
+     * The hook for the print/preview/email work (ticket 05): it exposes the
+     * stored bytes of one already-emitted document. No rendering or delivery
+     * happens here.
+     */
+    async getInvoiceDocumentFiles(invoiceId: string) {
+      const record = await this.getInvoiceDocument(invoiceId);
+      if (!record) return null;
+      const [pdf, xml] = await Promise.all([
+        store.read(record.pdfStorageKey),
+        store.read(record.xmlStorageKey),
+      ]);
+      if (!pdf || !xml) return null;
+      return { pdf, xml, record };
     },
 
     async getCreditNote(creditNoteId: string) {
