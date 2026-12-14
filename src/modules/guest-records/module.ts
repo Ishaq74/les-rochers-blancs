@@ -5,10 +5,13 @@ import {
 } from '@/core/modules';
 import { guestRecordCapabilityProviders, guestRecordImplementation } from './capabilities';
 
+// Les vues de ce domaine sont des tableaux d'administration construits par
+// src/core/admin-table : aucun composant de carte, liste ou fiche publique.
+// Les déclarer sans rendu serait une déclaration orpheline.
 export const guestRecordPresentations = defineModulePresentations({
-  card: ['default'],
-  list: ['default'],
-  single: ['default'],
+  card: [],
+  list: [],
+  single: [],
   ui: [],
 });
 

@@ -1,5 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  findMissingActionRegistrations,
+  findNonRouteTypeScriptFiles,
+  findStaleCapabilityFlags,
+  findUnrenderedPresentations,
+  findUntestedModules,
+  PRESENTATION_KINDS,
+  type PresentationGrammar,
+  type SourceFile,
+} from '../src/core/contract-guardrails';
 import { buildsRowsInClient, clientRowRenderers } from '../src/core/module-contract-rules';
 import { MODULE_CAPABILITIES } from '../src/core/modules';
 
@@ -31,7 +41,6 @@ const jsonBody = (source: string, marker: string): string => {
 };
 
 const words = (value: string): string[] => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const kebab = (value: string): string => value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 const REMOVAL_PHRASE = /(?:n['’]a\s+(?:pas|aucun)\s+appelant|aucun appelant|pas d['’]appelant|no caller|without a caller|no\s+[^.]{0,100}?\s+renderer|removed|retired|retir\w*|supprim\w*|not declared|pas de\s+[^.]{0,40}?\s+distincte)/gi;
 const COMMENT_TOKEN = /[`'“"]([^`'“"]+)[`'”"]|«([^»]+)»|\b[A-Z][A-Za-z]+\b/g;
@@ -85,20 +94,13 @@ for (const name of [
   }
 }
 
-const actionFiles: string[] = [];
+const actionFiles: SourceFile[] = [];
 walkFiles(modulesDir, (full, name) => {
-  if (name === 'index.ts' && full.includes(`${path.sep}actions${path.sep}`)) actionFiles.push(full);
-});
-const expectedActions = new Set<string>();
-for (const file of actionFiles) {
-  const source = fs.readFileSync(file, 'utf8');
-  for (const match of source.matchAll(/^\s{2}(\w+):\s*defineAction/gm)) expectedActions.add(match[1]);
-}
-for (const name of expectedActions) {
-  if (!new RegExp(`^\\s{2}${name}\\s*:`, 'm').test(monolith)) {
-    errors.push(`server is missing module action ${name}`);
+  if (name === 'index.ts' && full.includes(`${path.sep}actions${path.sep}`)) {
+    actionFiles.push({ path: path.relative(root, full), source: fs.readFileSync(full, 'utf8') });
   }
-}
+});
+errors.push(...findMissingActionRegistrations(monolith, actionFiles));
 
 const componentModules = fs.readdirSync(modulesDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(modulesDir, entry.name, 'components')))
@@ -164,14 +166,11 @@ walkFiles(path.join(root, 'src', 'pages'), (full, name) => {
 
 // Sous src/pages/, un fichier .ts est un gestionnaire de route. Les contrats
 // partagés et les helpers de domaine appartiennent à src/core/ ou au module.
+const pageTypeScriptFiles: SourceFile[] = [];
 walkFiles(path.join(root, 'src', 'pages'), (full, name) => {
-  if (!name.endsWith('.ts')) return;
-  const source = fs.readFileSync(full, 'utf8');
-  const isRouteHandler = /\bexport\s+(?:const|async\s+function|function)\s+(?:GET|POST|PUT|PATCH|DELETE|ALL|OPTIONS|HEAD)\b/.test(source);
-  if (!isRouteHandler) {
-    errors.push(`${path.relative(root, full)} is not a route handler; move shared contracts and helpers to src/core/ or the owning module`);
-  }
+  if (name.endsWith('.ts')) pageTypeScriptFiles.push({ path: path.relative(root, full), source: fs.readFileSync(full, 'utf8') });
 });
+errors.push(...findNonRouteTypeScriptFiles(pageTypeScriptFiles));
 
 // Un module possède une contract, des drapeaux cohérents avec ses
 // fournisseurs, des variantes rendues et au moins un test de sa seam publique.
@@ -184,20 +183,10 @@ walkFiles(path.join(root, 'tests'), (full, name) => {
   if (/\.test\.[cm]?[jt]sx?$/.test(name)) testFiles.set(name.toLowerCase(), full);
 });
 
-for (const name of moduleNames) {
-  const hasTest = [...testFiles.keys()].some((file) => file.startsWith(`${name.toLowerCase()}-`));
-  if (!hasTest) errors.push(`src/modules/${name} n'a aucun test`);
-}
+errors.push(...findUntestedModules(moduleNames, [...testFiles.keys()]));
 
-const capabilityPattern = new RegExp(`\\b(${MODULE_CAPABILITIES.join('|')})\\s*:\\s*(true|false)\\b`, 'g');
 const flagMismatch = (source: string, expected: (capability: string) => boolean | undefined, location: string) => {
-  for (const flag of source.matchAll(capabilityPattern)) {
-    const actual = flag[2] === 'true';
-    const wanted = expected(flag[1]);
-    if (wanted !== undefined && actual !== wanted) {
-      errors.push(`${location} : le drapeau ${flag[1]} contredit le fournisseur déclaré`);
-    }
-  }
+  errors.push(...findStaleCapabilityFlags(location, source, MODULE_CAPABILITIES, expected));
 };
 
 for (const name of moduleNames) {
@@ -234,7 +223,7 @@ for (const name of moduleNames) {
   }
 }
 
-const presentationKinds = ['card', 'list', 'single', 'ui'] as const;
+const presentationKinds = PRESENTATION_KINDS;
 
 // Les bascules et la recherche sont rendues par les composants domaine-neutre
 // partagés (src/components/engagement), pas par un composant du module : ce
@@ -261,14 +250,13 @@ for (const name of moduleNames) {
   const moduleDir = path.join(modulesDir, name);
   const source = fs.readFileSync(path.join(moduleDir, 'module.ts'), 'utf8');
   const declaration = jsonBody(source, 'defineModulePresentations(');
-  const declared: Record<string, string[]> = {};
+  const declared: PresentationGrammar = { card: [], list: [], single: [], ui: [] };
   for (const kind of presentationKinds) {
     const match = new RegExp(`\\b${kind}\\s*:\\s*\\[([^\\]]*)\\]`).exec(declaration);
     declared[kind] = match
       ? [...match[1].matchAll(/['"`]([^'"`]+)['"`]/g)].map((value) => value[1])
       : [];
   }
-  const declaredVariants = presentationKinds.flatMap((kind) => declared[kind]);
   const removals = documentedRemovals(source);
 
   const renderers = new Set<string>();
@@ -299,32 +287,17 @@ for (const name of moduleNames) {
     }
   }
 
-  const isRendered = (variant: string): boolean =>
-    variant === 'default'
-    || variantValues.has(variant)
-    || [...renderers, ...sharedRenderers].some((renderer) => words(variant).every((word) => kebab(renderer).includes(word)));
-
-  // `default` est le rendu implicite du composant principal : seules les
-  // variantes nommées exigent un composant exposé par un barrel.
-  if (declaredVariants.some((variant) => variant !== 'default') && renderers.size === 0) {
-    errors.push(`src/modules/${name} déclare des variantes de présentation sans composant de rendu`);
-  }
   // Chaque variante déclarée, quel que soit son kind, a un rendu ou une
   // suppression documentée (commentaire du module ou exception ci-dessus).
-  for (const kind of presentationKinds) {
-    for (const variant of declared[kind]) {
-      const documented = isDocumented(variant, removals)
-        || (documentedRenderings[name] ?? []).includes(variant);
-      if (!isRendered(variant) && !documented) {
-        errors.push(`src/modules/${name} : la variante "${variant}" déclarée n'a aucun rendu`);
-      }
-    }
-  }
-  for (const variant of variantValues) {
-    if (!declaredVariants.includes(variant) && !isDocumented(variant, removals)) {
-      errors.push(`src/modules/${name} : la variante "${variant}" n'est ni déclarée ni documentée comme retirée`);
-    }
-  }
+  errors.push(...findUnrenderedPresentations({
+    module: name,
+    declared,
+    renderers,
+    renderedVariants: variantValues,
+    sharedRenderers,
+    isDocumented: (variant) => isDocumented(variant, removals)
+      || (documentedRenderings[name] ?? []).includes(variant),
+  }));
 }
 
 if (errors.length > 0) {
