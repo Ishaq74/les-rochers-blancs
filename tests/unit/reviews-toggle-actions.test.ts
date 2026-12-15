@@ -72,7 +72,6 @@ const POST_ID = "22222222-2222-4222-8222-222222222222";
 const account = { id: "alice", name: "Alice", role: "user" };
 const admin = { id: "admin", name: "Admin", role: "admin" };
 
-const voteHelpful = reviewsActions.voteHelpful as unknown as Action;
 const toggleHelpfulVote = reviewsActions.toggleHelpfulVote as unknown as Action;
 const deleteReview = reviewsActions.deleteReview as unknown as Action;
 
@@ -111,15 +110,6 @@ describe("reviews public and admin actions", () => {
     )).resolves.toEqual({ voted: false, helpfulCount: 0 });
     expect(state.deletes).toHaveLength(1);
     expect(state.inserts).toHaveLength(0);
-  });
-
-  it("casts a vote once even when the insert action is repeated", async () => {
-    state.selected.push([{ value: 1 }], [{ value: 1 }]);
-    await expect(voteHelpful.handler(
-      { reviewId: REVIEW_ID },
-      { locals: { user: account } },
-    )).resolves.toEqual({ voted: true, helpfulCount: 1 });
-    expect(state.inserts).toHaveLength(1);
   });
 
   it("guards review deletion behind an administrator", async () => {

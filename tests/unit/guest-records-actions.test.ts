@@ -186,10 +186,10 @@ describe('Guest records actions', () => {
 
   it('does not register the dead list actions any more', () => {
     expect(Object.keys(guestRecordsActions)).toEqual(expect.not.arrayContaining([
-      'listInvoices', 'listQuotes', 'listReservations', 'listContactMessages',
+      'listInvoices', 'listQuotes', 'listReservations', 'listContactMessages', 'listClients',
     ]));
     expect(Object.keys(guestRecordsActions)).toEqual(expect.arrayContaining([
-      'listClients', 'saveClient', 'deleteClient', 'saveReservation', 'deleteReservation',
+      'saveClient', 'deleteClient', 'saveReservation', 'deleteReservation',
     ]));
   });
 });

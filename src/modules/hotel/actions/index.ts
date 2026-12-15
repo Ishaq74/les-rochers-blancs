@@ -1,6 +1,6 @@
 import { defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { adminGuard, dateField, localeField, uuidField } from '@/core/action-contract';
@@ -65,18 +65,6 @@ export const hotelActions = {
   // -------------------------------------------------
   // ROOM EXTRAS
   // -------------------------------------------------
-  listRoomExtras: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      const rows = await db.select().from(schema.roomExtras).orderBy(asc(schema.roomExtras.sortOrder));
-      const translations = await db.select().from(schema.roomExtraTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.extraId === r.id),
-      }));
-    },
-  }),
-
   saveRoomExtra: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -115,18 +103,6 @@ export const hotelActions = {
   // -------------------------------------------------
   // OPENINGS
   // -------------------------------------------------
-  listOpenings: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      const rows = await db.select().from(schema.openings).orderBy(desc(schema.openings.year), asc(schema.openings.sortOrder));
-      const translations = await db.select().from(schema.openingTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.openingId === r.id),
-      }));
-    },
-  }),
-
   saveOpening: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -177,13 +153,6 @@ export const hotelActions = {
   // -------------------------------------------------
   // PARTNERS
   // -------------------------------------------------
-  listPartners: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      return db.select().from(schema.partners).orderBy(asc(schema.partners.sortOrder));
-    },
-  }),
-
   savePartner: defineAction({
     input: z.object({
       id: uuidField.optional(),

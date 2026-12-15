@@ -5,7 +5,6 @@ import { adminGuard } from '@/core/action-contract';
 import { intake } from '@/core/intake-policy';
 import { assertModerationTransition } from '@/core/moderation';
 import {
-  castHelpfulVoteFor,
   deleteReviewFor,
   toggleHelpfulVoteFor,
   withdrawHelpfulVoteFor,
@@ -53,17 +52,6 @@ export const reviewsActions = {
       } catch {
         throw new ActionError({ code: 'CONFLICT', message: 'You already reviewed this item' });
       }
-    },
-  }),
-
-  voteHelpful: defineAction({
-    accept: 'json',
-    input: voteHelpfulInput,
-    handler: async (input, ctx) => {
-      if (!canSubmitReview(ctx.locals.user)) {
-        throw new ActionError({ code: 'UNAUTHORIZED', message: 'An account is required' });
-      }
-      return castHelpfulVoteFor(db, input.reviewId, ctx.locals.user!.id);
     },
   }),
 

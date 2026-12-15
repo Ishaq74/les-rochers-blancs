@@ -3,9 +3,8 @@ import { z } from 'astro/zod';
 import { db } from '@/db';
 import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import * as schema from '@/db/schema';
-import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
+import { adminGuard, escapeLikePattern, paginate, paginationInput, uuidField } from '@/core/action-contract';
 import { assertModerationTransition } from '@/core/moderation';
-import { createBlogLoaders } from '@/modules/blog/loaders';
 import { editCommentInput, saveCategoryInput, savePostInput, submitCommentInput, toggleBlogReactionInput } from '@/modules/blog/validation';
 import { intake } from '@/core/intake-policy';
 
@@ -51,7 +50,6 @@ async function moderateComment(database: Database, id: string, next: 'approved' 
   return { success: true };
 }
 export function createBlogActions(database: Database = db) {
-  const loaders = createBlogLoaders(database);
   const actions = {
 
   // BLOG POSTS
@@ -168,35 +166,6 @@ export function createBlogActions(database: Database = db) {
       await database.delete(schema.blogPosts).where(eq(schema.blogPosts.id, input.id));
       return { success: true };
     },
-  }),
-
-  // -------------------------------------------------
-  // PUBLIC BLOG
-  // -------------------------------------------------
-  getPublicBlogPosts: defineAction({
-    input: z.object({ locale: localeField, ...paginationInput, categorySlug: z.string().optional() }),
-    handler: async (input) => {
-      return loaders.listPublishedPosts({
-        locale: input.locale,
-        page: input.page,
-        limit: input.limit,
-        categorySlug: input.categorySlug,
-      });
-    },
-  }),
-
-  getPublicBlogPost: defineAction({
-    input: z.object({ slug: z.string(), locale: localeField }),
-    handler: async (input) => {
-      const post = await loaders.getPublishedPostBySlug(input.slug, input.locale);
-      if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
-      return post;
-    },
-  }),
-
-  listPublicBlogCategories: defineAction({
-    input: z.object({ locale: localeField }),
-    handler: async (input) => loaders.listCategories(input.locale),
   }),
 
   // -------------------------------------------------

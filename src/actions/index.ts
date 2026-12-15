@@ -20,7 +20,6 @@ import { settingsActions } from '@/modules/settings/actions';
 export const server = {
   saveBookingConfig: bookingActions.saveBookingConfig,
   submitReview: reviewsActions.submitReview,
-  voteHelpful: reviewsActions.voteHelpful,
   toggleHelpfulVote: reviewsActions.toggleHelpfulVote,
   deleteHelpfulVote: reviewsActions.deleteHelpfulVote,
   approveReview: reviewsActions.approveReview,
@@ -34,7 +33,6 @@ export const server = {
   saveThemeSetting: contentActions.saveThemeSetting,
   listPageSections: contentActions.listPageSections,
   savePageSections: contentActions.savePageSections,
-  listClients: guestRecordsActions.listClients,
   saveClient: guestRecordsActions.saveClient,
   deleteClient: guestRecordsActions.deleteClient,
   saveReservation: guestRecordsActions.saveReservation,
@@ -70,9 +68,6 @@ export const server = {
   listBlogCategories: blogActions.listBlogCategories,
   saveBlogCategory: blogActions.saveBlogCategory,
   deleteBlogCategory: blogActions.deleteBlogCategory,
-  getPublicBlogPosts: blogActions.getPublicBlogPosts,
-  getPublicBlogPost: blogActions.getPublicBlogPost,
-  listPublicBlogCategories: blogActions.listPublicBlogCategories,
   toggleBlogReaction: blogActions.toggleBlogReaction,
   // -------------------------------------------------
   // CONTACT (public)
@@ -85,7 +80,6 @@ export const server = {
   // -------------------------------------------------
   // RESTAURANT PRICING ITEMS
   // -------------------------------------------------
-  listRestaurantPricingItems: restaurantActions.listRestaurantPricingItems,
   saveRestaurantPricingItem: restaurantActions.saveRestaurantPricingItem,
   deleteRestaurantPricingItem: restaurantActions.deleteRestaurantPricingItem,
   // -------------------------------------------------
@@ -94,25 +88,19 @@ export const server = {
   listRooms: hotelActions.listRooms,
   saveRoom: hotelActions.saveRoom,
   deleteRoom: hotelActions.deleteRoom,
-  listRoomExtras: hotelActions.listRoomExtras,
   saveRoomExtra: hotelActions.saveRoomExtra,
   deleteRoomExtra: hotelActions.deleteRoomExtra,
-  listOpenings: hotelActions.listOpenings,
   saveOpening: hotelActions.saveOpening,
   deleteOpening: hotelActions.deleteOpening,
-  listPartners: hotelActions.listPartners,
   savePartner: hotelActions.savePartner,
   deletePartner: hotelActions.deletePartner,
   // -------------------------------------------------
   // RESTAURANT MENUS / CATEGORIES / ITEMS
   // -------------------------------------------------
-  listMenus: restaurantActions.listMenus,
   saveMenu: restaurantActions.saveMenu,
   deleteMenu: restaurantActions.deleteMenu,
-  listMenuCategories: restaurantActions.listMenuCategories,
   saveMenuCategory: restaurantActions.saveMenuCategory,
   deleteMenuCategory: restaurantActions.deleteMenuCategory,
-  listMenuItems: restaurantActions.listMenuItems,
   saveMenuItem: restaurantActions.saveMenuItem,
   deleteMenuItem: restaurantActions.deleteMenuItem,
   // -------------------------------------------------
@@ -123,10 +111,8 @@ export const server = {
   deleteMedia: mediaActions.deleteMedia,
   updateMedia: mediaActions.updateMedia,
   // -------------------------------------------------
-  // SITE / THEME SETTINGS (list)
+  // SITE / THEME SETTINGS
   // -------------------------------------------------
-  listSiteSettings: settingsActions.listSiteSettings,
-  listThemeSettings: settingsActions.listThemeSettings,
   deleteSiteSetting: settingsActions.deleteSiteSetting,
   deleteThemeSetting: settingsActions.deleteThemeSetting,
   // -------------------------------------------------

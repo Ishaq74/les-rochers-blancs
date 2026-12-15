@@ -1,6 +1,6 @@
 import { defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { adminGuard, localeField, uuidField } from '@/core/action-contract';
@@ -10,18 +10,6 @@ export const restaurantActions = {
   // -------------------------------------------------
   // RESTAURANT PRICING ITEMS
   // -------------------------------------------------
-  listRestaurantPricingItems: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      const rows = await db.select().from(schema.restaurantPricingItems).orderBy(asc(schema.restaurantPricingItems.sortOrder));
-      const translations = await db.select().from(schema.restaurantPricingTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.itemId === r.id),
-      }));
-    },
-  }),
-
   saveRestaurantPricingItem: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -61,18 +49,6 @@ export const restaurantActions = {
   // -------------------------------------------------
   // RESTAURANT MENUS
   // -------------------------------------------------
-  listMenus: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      const rows = await db.select().from(schema.restaurantMenus).orderBy(asc(schema.restaurantMenus.sortOrder));
-      const translations = await db.select().from(schema.restaurantMenuTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.menuId === r.id),
-      }));
-    },
-  }),
-
   saveMenu: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -116,20 +92,6 @@ export const restaurantActions = {
   // -------------------------------------------------
   // MENU CATEGORIES
   // -------------------------------------------------
-  listMenuCategories: defineAction({
-    input: z.object({ menuId: uuidField.optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const conditions = input.menuId ? eq(schema.menuCategories.menuId, input.menuId) : undefined;
-      const rows = await db.select().from(schema.menuCategories).where(conditions).orderBy(asc(schema.menuCategories.sortOrder));
-      const translations = await db.select().from(schema.menuCategoryTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.categoryId === r.id),
-      }));
-    },
-  }),
-
   saveMenuCategory: defineAction({
     input: z.object({
       id: uuidField.optional(),
@@ -169,20 +131,6 @@ export const restaurantActions = {
   // -------------------------------------------------
   // MENU ITEMS
   // -------------------------------------------------
-  listMenuItems: defineAction({
-    input: z.object({ categoryId: uuidField.optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const conditions = input.categoryId ? eq(schema.menuItems.categoryId, input.categoryId) : undefined;
-      const rows = await db.select().from(schema.menuItems).where(conditions).orderBy(asc(schema.menuItems.sortOrder));
-      const translations = await db.select().from(schema.menuItemTranslations);
-      return rows.map(r => ({
-        ...r,
-        translations: translations.filter(t => t.itemId === r.id),
-      }));
-    },
-  }),
-
   saveMenuItem: defineAction({
     input: z.object({
       id: uuidField.optional(),

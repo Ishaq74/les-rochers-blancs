@@ -1,42 +1,15 @@
 import { defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
-import { count, desc, eq, ilike, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
-import {
-  adminGuard, datetimeField, emailField, escapeLikePattern,
-  paginate, paginationInput, uuidField,
-} from '@/core/action-contract';
+import { adminGuard, datetimeField, emailField, uuidField } from '@/core/action-contract';
 import { freshness } from '@/core/freshness';
-
-async function pagedList(table: any, conditions: any, orderColumn: any, page: number, limit: number) {
-  const { offset } = paginate(page, limit);
-  const rows = await db.select().from(table).where(conditions)
-    .orderBy(desc(orderColumn)).limit(limit).offset(offset);
-  const [totalRow] = await db.select({ value: count() }).from(table).where(conditions);
-  const total = totalRow?.value ?? 0;
-  return { items: rows, total, page, totalPages: Math.ceil(total / limit) };
-}
 
 export const guestRecordsActions = {
 
   // CLIENTS CRM
   // -------------------------------------------------
-  listClients: defineAction({
-    input: z.object({ ...paginationInput, search: z.string().optional() }),
-    handler: async (input, ctx) => {
-      adminGuard(ctx);
-      const searchCondition = input.search
-        ? or(
-            ilike(schema.clients.firstName, `%${escapeLikePattern(input.search)}%`),
-            ilike(schema.clients.lastName, `%${escapeLikePattern(input.search)}%`),
-            ilike(schema.clients.email, `%${escapeLikePattern(input.search)}%`),
-          )
-        : undefined;
-      return pagedList(schema.clients, searchCondition, schema.clients.createdAt, input.page, input.limit);
-    },
-  }),
-
   saveClient: defineAction({
     input: z.object({
       id: uuidField.optional(),

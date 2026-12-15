@@ -1,5 +1,5 @@
 import { ActionError, defineAction } from 'astro:actions';
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'astro/zod';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
@@ -16,20 +16,6 @@ export function coreThemeFieldProtectionMessage(settingKey: string): string {
 }
 
 export const settingsActions = {
-  listSiteSettings: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      return db.select().from(schema.siteSettings).orderBy(asc(schema.siteSettings.category));
-    },
-  }),
-
-  listThemeSettings: defineAction({
-    handler: async (_input, ctx) => {
-      adminGuard(ctx);
-      return db.select().from(schema.themeSettings).orderBy(asc(schema.themeSettings.category));
-    },
-  }),
-
   deleteSiteSetting: defineAction({
     input: settingKeyInput,
     handler: async (input, ctx) => {
