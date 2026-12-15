@@ -343,6 +343,35 @@ async function run() {
   const stillThere = await evaluate(`[...document.querySelectorAll('button[data-admin-action="delete"]')]
     .some((el) => (el.dataset.id ?? '').includes(${JSON.stringify(reviewToDelete)}))`);
   check('review delete button removes the review after confirmation', deleteClicked && !stillThere);
+
+  // ---- Restaurant menu: default tab has dishes and prints on one A4 page ----
+  await goto('/fr/');
+  const menuState = await evaluate(`(() => {
+    const active = document.querySelector('[data-menu-content]:not([hidden])');
+    return {
+      id: active?.dataset.menuContent ?? null,
+      dishes: active?.querySelectorAll('h5').length ?? 0,
+      priced: active?.querySelectorAll('.text-accent').length ?? 0,
+    };
+  })()`);
+  check('menu opens on a menu that has dishes', menuState.dishes > 0, `${menuState.id} — ${menuState.dishes} plats`);
+
+  await evaluate(`(() => {
+    const target = document.querySelector('[data-menu-content]:not([hidden])')?.dataset.menuContent;
+    document.querySelectorAll('[data-menu-content]').forEach((node) => {
+      node.dataset.printActive = String(node.dataset.menuContent === target);
+      if (node.dataset.menuContent === target) node.removeAttribute('hidden');
+    });
+    return target;
+  })()`);
+  await cdp.send('Emulation.setEmulatedMedia', { media: 'print' });
+  await sleep(400);
+  const pdf = await cdp.send('Page.printToPDF', {
+    printBackground: true, preferCSSPageSize: true, format: 'A4',
+  });
+  await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' });
+  const pages = (Buffer.from(pdf.data, 'base64').toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+  check('restaurant menu prints on one A4 page', pages === 1, `${pages} page(s)`);
 }
 
 try {

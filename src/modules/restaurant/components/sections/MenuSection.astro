@@ -80,11 +80,24 @@ function isChefMenu(name: string) {
   return n.includes('chef') || n.includes('signature');
 }
 
+const itemCountFor = (menuId: string) =>
+  getCategoriesByMenu(menuId).reduce(
+    (total: number, category: any) => total + getItemsByCategory(category.id).length,
+    0,
+  );
+
 const activeMenus = menus.filter((m: any) => isMenuActive(m.start_date, m.end_date) === true);
+// Open on a menu that actually has dishes — an empty "signature" menu is a
+// poor default and makes the print button disappear.
+const menusWithContent = menus.filter((m: any) => itemCountFor(m.id) > 0);
+const activeWithContent = menusWithContent.filter((m: any) => isMenuActive(m.start_date, m.end_date) === true);
 const defaultMenuId =
+  activeWithContent.find((m: any) => isChefMenu(m.name))?.id ||
+  activeWithContent[0]?.id ||
+  menusWithContent.find((m: any) => isChefMenu(m.name))?.id ||
+  menusWithContent[0]?.id ||
   activeMenus.find((m: any) => isChefMenu(m.name))?.id ||
   activeMenus[0]?.id ||
-  menus.find((m: any) => isChefMenu(m.name))?.id ||
   menus[0]?.id;
 
 // Don't render if no menus
@@ -401,7 +414,7 @@ const [
                                   </p>
                                 )}
                               </div>
-                              {!menu.price && item.price > 0 && (
+                              {item.price > 0 && (
                                 <div class="text-accent font-serif text-lg font-bold whitespace-nowrap print:text-xs print:text-gray-800">
                                   {item.price.toFixed(0)}€
                                 </div>
