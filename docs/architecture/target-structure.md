@@ -2,9 +2,9 @@
 
 ## État actuel
 
-`src/` contient (hors `node_modules`) : `core` 23 fichiers, `modules` 184, `components` 251 (dont les primitives Starwind), `pages` 36, `lib` 7, `actions` 1, `database/data` 31, plus `auth`, `db`, `i18n`, `layouts`, `styles`, `assets`.
+`src/` contient (hors `node_modules`) : `core` 33 fichiers, `modules` 209 (14 modules), `components` 261 (dont les primitives Starwind), `pages` 38, `actions` 1, `database/data` 32, plus `auth`, `db`, `i18n`, `layouts`, `smtp`, `styles`, `assets`. Il n'existe **plus** de dossier `src/lib` : ses anciens fichiers (`settings.ts`, `uploads.ts`, `i18n.ts`) ont été déplacés dans `src/core/` et sont référencés sous ce chemin partout dans le dépôt.
 
-Les onze modules de domaine sont `blog`, `booking`, `contact`, `content`, `dashboard`, `gallery`, `guest-records`, `hotel`, `media`, `restaurant`, `reviews`. Les contrats partagés vivent dans `src/core`. Le registre d'actions est un adapter unique dans `src/actions/index.ts`.
+Les quatorze modules de domaine sont `account`, `blog`, `booking`, `contact`, `content`, `dashboard`, `gallery`, `guest-records`, `hotel`, `invoicing`, `media`, `restaurant`, `reviews`, `settings`. Les contrats partagés vivent dans `src/core`. Le registre d'actions est un adapter unique dans `src/actions/index.ts`. L'ADR 0006 décrit le pattern cible et précède l'ajout des modules `account`, `invoicing` et `settings`.
 
 Le désordre ressenti vient de six doublures de propriété, pas du nombre de modules :
 

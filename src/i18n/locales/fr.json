@@ -1,4 +1,7 @@
 {
+  "a11y": {
+    "skipToMainContent": "Aller au contenu principal"
+  },
   "nav": {
     "home": "Accueil",
     "hotel": "Hôtel",
@@ -22,7 +25,9 @@
     "subtitle": "Hôtel & Restaurant au Semnoz",
     "tagline": "Un havre de paix à 1700 mètres d'altitude au cœur des montagnes de Haute-Savoie",
     "cta": "Découvrir",
-    "book": "Réserver maintenant"
+    "book": "Réserver maintenant",
+    "play": "Lire la vidéo",
+    "pause": "Mettre la vidéo en pause"
   },
   "openings": {
     "sectionLabel": "Ouverture",
@@ -273,6 +278,7 @@
     "comingSoon": "Ce menu sera bientôt disponible",
     "availableFrom": "Disponible à partir du",
     "menuPrice": "Menu à",
+    "aLaCarte": "À la carte",
     "vegetarian": "Végétarien",
     "glutenFree": "Sans gluten",
     "chefSignature": "Signature du chef"
@@ -579,6 +585,39 @@
       "overdue": "En retard",
       "cancelled": "Annulée"
     },
+    "journal": {
+      "action": "Journal",
+      "title": "Journal de la facture",
+      "subtitle": "Événements du cycle de vie, enregistrés une fois et non modifiables.",
+      "date": "Date et heure",
+      "event": "Événement",
+      "document": "Document",
+      "detail": "Détail",
+      "empty": "Aucun événement enregistré.",
+      "type": {
+        "issued": "Émission",
+        "credit_note": "Avoir",
+        "cancelled": "Annulation",
+        "sent": "Envoi",
+        "send_failed": "Échec d'envoi"
+      }
+    },
+    "document": {
+      "emit": "Émettre le document",
+      "preview": "Aperçu imprimable",
+      "download": "Télécharger le PDF",
+      "send": "Envoyer au client",
+      "print": "Imprimer",
+      "sent": "Facture envoyée au client",
+      "error": "Échec de l'envoi",
+      "missing": "Document non disponible"
+    },
+    "email": {
+      "subject": "Votre facture {number}",
+      "greeting": "Bonjour {name},",
+      "body": "Veuillez trouver ci-joint votre facture {number} au format PDF/A-3 avec les données Factur-X.",
+      "signature": "Cordialement, Les Rochers Blancs."
+    },
     "countSuffix": "facture(s)",
     "toast": {
       "created": "Facture créée",
@@ -790,6 +829,8 @@
       "content": "Votre commentaire",
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
+      "editedPending": "Votre commentaire a été modifié et est de nouveau en attente de modération.",
+      "signIn": "Connectez-vous pour laisser un commentaire.",
       "noComments": "Aucun commentaire pour le moment."
     },
     "pendingTitle": "En attente de modération",
@@ -801,6 +842,7 @@
     "filterAll": "Tous",
     "table": {
       "author": "Auteur",
+      "account": "Compte",
       "comment": "Commentaire",
       "article": "Article",
       "date": "Date",
@@ -1127,7 +1169,19 @@
       "dirty": "Modifications non sauvegardées",
       "invalidJson": "Le format des questions/réponses est invalide. Corrigez les champs avant d'enregistrer.",
       "invalidStoredJson": "Le contenu enregistré des questions est invalide ; la liste a été vidée. Corrigez puis enregistrez.",
-      "sectionCookies": "Politique des cookies"
+      "sectionCookies": "Politique des cookies",
+      "autocompleteTitle": "Variables disponibles",
+      "autocompleteHint": "Tapez {{ pour insérer une variable dans le texte.",
+      "insertVariable": "Insérer la variable",
+      "previewLabel": "Aperçu",
+      "previewNoTokens": "Aucune variable dans ce champ",
+      "previewValid": "Variable résolue",
+      "previewUnknown": "Variable inconnue",
+      "previewEmpty": "Variable vide",
+      "previewMalformed": "Jeton invalide",
+      "groupLegal": "Informations légales",
+      "groupBrand": "Marque",
+      "groupContact": "Contact"
     }
   },
   "menuManager": {
@@ -1251,11 +1305,11 @@
         "items": [
           {
             "question": "Éditeur du site",
-            "answer": "Les Rochers Blancs — Hôtel & Restaurant\nAdresse : Semnoz, 74000 Annecy, Haute-Savoie, France\nTéléphone : voir section Contact\nEmail : voir section Contact\nForme juridique : [À compléter]\nSIRET : [À compléter]\nRCS : [À compléter]\nNuméro de TVA intracommunautaire : [À compléter]\nDirecteur de la publication : [À compléter]"
+            "answer": "Les Rochers Blancs — Hôtel & Restaurant\nAdresse : Semnoz, 74000 Annecy, Haute-Savoie, France\nTéléphone : voir section Contact\nEmail : voir section Contact\nForme juridique : {{legal_company_form}}\nSIRET : {{legal_siret}}\nRCS : {{legal_rcs}}\nNuméro de TVA intracommunautaire : {{legal_vat}}\nDirecteur de la publication : {{legal_publishing_director}}"
           },
           {
             "question": "Hébergeur du site",
-            "answer": "[Nom de l'hébergeur]\nAdresse : [À compléter]\nTéléphone : [À compléter]\nSite web : [À compléter]"
+            "answer": "{{legal_host_name}}\nAdresse : {{legal_host_address}}\nTéléphone : {{legal_host_phone}}\nSite web : {{legal_host_website}}"
           },
           {
             "question": "Propriété intellectuelle",
@@ -1263,7 +1317,7 @@
           },
           {
             "question": "Crédits photographiques",
-            "answer": "Les photographies et visuels présents sur ce site sont la propriété de Les Rochers Blancs ou sont utilisés avec l'autorisation de leurs auteurs. Toute utilisation non autorisée est interdite.\n\nCrédits : [À compléter]"
+            "answer": "Les photographies et visuels présents sur ce site sont la propriété de Les Rochers Blancs ou sont utilisés avec l'autorisation de leurs auteurs. Toute utilisation non autorisée est interdite.\n\nCrédits : {{legal_photo_credits}}"
           },
           {
             "question": "Liens hypertextes",
@@ -1349,7 +1403,7 @@
           },
           {
             "question": "Droit applicable et litiges",
-            "answer": "Les présentes conditions générales sont soumises au droit français. En cas de litige, une solution amiable sera recherchée en priorité.\n\nConformément aux dispositions du Code de la consommation, le client peut recourir gratuitement au service de médiation de la consommation. Le médiateur compétent est : [À compléter].\n\nÀ défaut de résolution amiable, les tribunaux français seront seuls compétents."
+            "answer": "Les présentes conditions générales sont soumises au droit français. En cas de litige, une solution amiable sera recherchée en priorité.\n\nConformément aux dispositions du Code de la consommation, le client peut recourir gratuitement au service de médiation de la consommation. Le médiateur compétent est : {{legal_mediator}}.\n\nÀ défaut de résolution amiable, les tribunaux français seront seuls compétents."
           }
         ]
       },
@@ -1394,7 +1448,12 @@
       "target": "Cible",
       "date": "Date",
       "user": "Utilisateur",
-      "reviewId": "Identifiant de l'avis"
+      "reviewId": "Identifiant de l'avis",
+      "approve": "Approuver",
+      "reject": "Rejeter",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer cet avis ? Cette action est définitive.",
+      "withdrawVote": "Retirer mon vote"
     },
     "form": {
       "title": "Laisser un avis",
@@ -1415,7 +1474,8 @@
     "empty": "Aucune photo disponible.",
     "hotel": "L’hôtel",
     "restaurant": "Le restaurant",
-    "rooms": "Les chambres"
+    "rooms": "Les chambres",
+    "video": "Vidéo"
   },
   "adminGallery": {
     "empty": "Aucune photo dans la galerie. Cliquez sur « Ajouter une photo » pour commencer.",
@@ -1492,6 +1552,8 @@
     "amount": "Montant",
     "status": "Statut",
     "date": "Date",
+    "cancelled": "Annulée",
+    "downloadInvoice": "Télécharger la facture",
     "hotel": "Hôtel",
     "profile": "Profil",
     "identity": "Identité",

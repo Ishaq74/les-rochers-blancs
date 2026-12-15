@@ -98,7 +98,7 @@ const i18n = {
   </div>
 
   <!-- Menu Dialog -->
-  <div id="menu-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="menu-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close-menu></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="menu-dialog-title" class="text-lg font-semibold">{t('menuManager.newMenuTitle', lang)}</h2>
@@ -139,7 +139,7 @@ const i18n = {
   </div>
 
   <!-- Category Dialog -->
-  <div id="cat-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="cat-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close-cat></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="cat-dialog-title" class="text-lg font-semibold">{t('menuManager.newCategoryTitle', lang)}</h2>
@@ -176,7 +176,7 @@ const i18n = {
   </div>
 
   <!-- Item Dialog -->
-  <div id="item-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="item-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close-item></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="item-dialog-title" class="text-lg font-semibold">{t('menuManager.newItemTitle', lang)}</h2>
@@ -330,5 +330,9 @@ const i18n = {
       if (!entity) return;
       (kind === 'edit' ? entity.edit : entity.del)(id);
     });
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

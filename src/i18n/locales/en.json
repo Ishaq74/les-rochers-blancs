@@ -1,4 +1,7 @@
 {
+  "a11y": {
+    "skipToMainContent": "Skip to main content"
+  },
   "nav": {
     "home": "Home",
     "hotel": "Hotel",
@@ -22,7 +25,9 @@
     "subtitle": "Hotel & Restaurant at Semnoz",
     "tagline": "A haven of peace at 1,700 meters altitude in the heart of Haute-Savoie mountains",
     "cta": "Discover",
-    "book": "Book now"
+    "book": "Book now",
+    "play": "Play video",
+    "pause": "Pause video"
   },
   "openings": {
     "sectionLabel": "Opening Hours",
@@ -273,6 +278,7 @@
     "comingSoon": "This menu will be available soon",
     "availableFrom": "Available from",
     "menuPrice": "Menu at",
+    "aLaCarte": "À la carte",
     "vegetarian": "Vegetarian",
     "glutenFree": "Gluten free",
     "chefSignature": "Chef's signature"
@@ -579,6 +585,39 @@
       "overdue": "Overdue",
       "cancelled": "Cancelled"
     },
+    "journal": {
+      "action": "Journal",
+      "title": "Invoice journal",
+      "subtitle": "Lifecycle events, recorded once and never modified.",
+      "date": "Date and time",
+      "event": "Event",
+      "document": "Document",
+      "detail": "Detail",
+      "empty": "No events recorded.",
+      "type": {
+        "issued": "Issue",
+        "credit_note": "Credit note",
+        "cancelled": "Cancellation",
+        "sent": "Sending",
+        "send_failed": "Send failed"
+      }
+    },
+    "document": {
+      "emit": "Emit document",
+      "preview": "Printable preview",
+      "download": "Download PDF",
+      "send": "Email to customer",
+      "print": "Print",
+      "sent": "Invoice sent to customer",
+      "error": "Sending failed",
+      "missing": "Document unavailable"
+    },
+    "email": {
+      "subject": "Your invoice {number}",
+      "greeting": "Hello {name},",
+      "body": "Please find attached your invoice {number} as a PDF/A-3 file with Factur-X data.",
+      "signature": "Kind regards, Les Rochers Blancs."
+    },
     "countSuffix": "invoice(s)",
     "toast": {
       "created": "Invoice created",
@@ -790,6 +829,8 @@
       "content": "Your comment",
       "submit": "Submit comment",
       "pending": "Your comment is awaiting moderation.",
+      "editedPending": "Your comment was edited and is awaiting moderation again.",
+      "signIn": "Sign in to leave a comment.",
       "noComments": "No comments yet."
     },
     "pendingTitle": "Pending moderation",
@@ -801,6 +842,7 @@
     "filterAll": "All",
     "table": {
       "author": "Author",
+      "account": "Account",
       "comment": "Comment",
       "article": "Post",
       "date": "Date",
@@ -1127,7 +1169,19 @@
       "dirty": "Unsaved changes",
       "invalidJson": "The question/answer format is invalid. Fix the fields before saving.",
       "invalidStoredJson": "The saved question content is invalid; the list was cleared. Fix it and save.",
-      "sectionCookies": "Cookie policy"
+      "sectionCookies": "Cookie policy",
+      "autocompleteTitle": "Available variables",
+      "autocompleteHint": "Type {{ to insert a variable into the text.",
+      "insertVariable": "Insert variable",
+      "previewLabel": "Preview",
+      "previewNoTokens": "No variables in this field",
+      "previewValid": "Resolved variable",
+      "previewUnknown": "Unknown variable",
+      "previewEmpty": "Empty variable",
+      "previewMalformed": "Invalid token",
+      "groupLegal": "Legal details",
+      "groupBrand": "Brand",
+      "groupContact": "Contact"
     }
   },
   "menuManager": {
@@ -1251,11 +1305,11 @@
         "items": [
           {
             "question": "Site publisher",
-            "answer": "Les Rochers Blancs — Hotel & Restaurant\nAddress: Semnoz, 74000 Annecy, Haute-Savoie, France\nPhone: see Contact section\nEmail: see Contact section\nLegal form: [To be completed]\nSIRET: [To be completed]\nRCS: [To be completed]\nVAT number: [To be completed]\nPublication director: [To be completed]"
+            "answer": "Les Rochers Blancs — Hotel & Restaurant\nAddress: Semnoz, 74000 Annecy, Haute-Savoie, France\nPhone: see Contact section\nEmail: see Contact section\nLegal form: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nVAT number: {{legal_vat}}\nPublication director: {{legal_publishing_director}}"
           },
           {
             "question": "Website host",
-            "answer": "[Host name]\nAddress: [To be completed]\nPhone: [To be completed]\nWebsite: [To be completed]"
+            "answer": "{{legal_host_name}}\nAddress: {{legal_host_address}}\nPhone: {{legal_host_phone}}\nWebsite: {{legal_host_website}}"
           },
           {
             "question": "Intellectual property",
@@ -1263,7 +1317,7 @@
           },
           {
             "question": "Photo credits",
-            "answer": "Photographs and visuals on this site are the property of Les Rochers Blancs or are used with the permission of their authors. Any unauthorised use is prohibited.\n\nCredits: [To be completed]"
+            "answer": "Photographs and visuals on this site are the property of Les Rochers Blancs or are used with the permission of their authors. Any unauthorised use is prohibited.\n\nCredits: {{legal_photo_credits}}"
           },
           {
             "question": "Hyperlinks",
@@ -1349,7 +1403,7 @@
           },
           {
             "question": "Applicable law and disputes",
-            "answer": "These general terms and conditions are governed by French law. In the event of a dispute, an amicable solution will be sought first.\n\nIn accordance with the provisions of the French Consumer Code, the customer may use the consumer mediation service free of charge. The competent mediator is: [To be completed].\n\nFailing amicable resolution, the French courts shall have sole jurisdiction."
+            "answer": "These general terms and conditions are governed by French law. In the event of a dispute, an amicable solution will be sought first.\n\nIn accordance with the provisions of the French Consumer Code, the customer may use the consumer mediation service free of charge. The competent mediator is: {{legal_mediator}}.\n\nFailing amicable resolution, the French courts shall have sole jurisdiction."
           }
         ]
       },
@@ -1394,7 +1448,12 @@
       "target": "Target",
       "date": "Date",
       "user": "User",
-      "reviewId": "Review ID"
+      "reviewId": "Review ID",
+      "approve": "Approve",
+      "reject": "Reject",
+      "delete": "Delete",
+      "confirmDelete": "Delete this review? This cannot be undone.",
+      "withdrawVote": "Withdraw my vote"
     },
     "form": {
       "title": "Leave a review",
@@ -1415,7 +1474,8 @@
     "empty": "No photos available.",
     "hotel": "The hotel",
     "restaurant": "The restaurant",
-    "rooms": "The rooms"
+    "rooms": "The rooms",
+    "video": "Video"
   },
   "adminGallery": {
     "empty": "No photos in the gallery. Click \"Add a photo\" to get started.",
@@ -1492,6 +1552,8 @@
     "amount": "Amount",
     "status": "Status",
     "date": "Date",
+    "cancelled": "Cancelled",
+    "downloadInvoice": "Download invoice",
     "hotel": "Hotel",
     "profile": "Profile",
     "identity": "Identity",

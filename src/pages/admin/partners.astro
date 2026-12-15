@@ -43,7 +43,7 @@ const i18n = {
     <AdminTable lang={lang} model={table} />
   </div>
 
-  <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="edit-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="dialog-title" class="text-lg font-semibold">{t('partners.newTitle', lang)}</h2>
@@ -98,5 +98,9 @@ const i18n = {
       closeD(); window.location.reload();
     });
     window.del = async id => { if(!confirm(i18n.confirmDelete)) return; await API('deletePartner',{id}); window.location.reload(); };
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

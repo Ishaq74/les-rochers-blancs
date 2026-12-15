@@ -4,8 +4,13 @@ import { db } from '@/db';
 import { adminGuard } from '@/core/action-contract';
 import { intake } from '@/core/intake-policy';
 import { assertModerationTransition } from '@/core/moderation';
+import {
+  deleteReviewFor,
+  toggleHelpfulVoteFor,
+  withdrawHelpfulVoteFor,
+} from './writes';
 import { canSubmitReview, validateRating } from '@/modules/reviews/domain';
-import { reviewsLoaders } from '@/modules/reviews/loaders';
+import { createReviewsLoaders } from '@/modules/reviews/loaders';
 import { blogPosts } from '@/modules/reviews/schema';
 import { tablesFor, type ReviewTarget } from '@/modules/reviews/targets';
 import {
@@ -14,6 +19,8 @@ import {
   submitReviewInput,
   voteHelpfulInput,
 } from '@/modules/reviews/validation';
+
+const loaders = createReviewsLoaders(db);
 
 export const reviewsActions = {
   submitReview: defineAction({
@@ -48,18 +55,14 @@ export const reviewsActions = {
     },
   }),
 
-  voteHelpful: defineAction({
+  toggleHelpfulVote: defineAction({
     accept: 'json',
     input: voteHelpfulInput,
     handler: async (input, ctx) => {
       if (!canSubmitReview(ctx.locals.user)) {
         throw new ActionError({ code: 'UNAUTHORIZED', message: 'An account is required' });
       }
-      const { votes } = tablesFor(input.targetType);
-      await db.insert(votes)
-        .values({ reviewId: input.reviewId, userId: ctx.locals.user!.id })
-        .onConflictDoNothing();
-      return { success: true };
+      return toggleHelpfulVoteFor(db, input.reviewId, ctx.locals.user!.id);
     },
   }),
 
@@ -67,12 +70,7 @@ export const reviewsActions = {
     input: deleteHelpfulVoteInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      const { votes } = tablesFor(input.targetType);
-      await db.delete(votes).where(and(
-        eq(votes.reviewId, input.reviewId),
-        eq(votes.userId, input.userId),
-      ));
-      return { success: true };
+      return withdrawHelpfulVoteFor(db, input.reviewId, input.userId);
     },
   }),
 
@@ -80,7 +78,7 @@ export const reviewsActions = {
     input: moderateReviewInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderate({ id: input.id, target: { type: input.targetType, id: input.targetId } }, 'approved', ctx.locals.user?.role);
+      return moderate({ id: input.id, target: { type: 'post', id: input.targetId } }, 'approved', ctx.locals.user?.role);
     },
   }),
 
@@ -88,7 +86,22 @@ export const reviewsActions = {
     input: moderateReviewInput,
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderate({ id: input.id, target: { type: input.targetType, id: input.targetId } }, 'rejected', ctx.locals.user?.role);
+      return moderate({ id: input.id, target: { type: 'post', id: input.targetId } }, 'rejected', ctx.locals.user?.role);
+    },
+  }),
+
+  deleteReview: defineAction({
+    input: moderateReviewInput,
+    handler: async (input, ctx) => {
+      adminGuard(ctx);
+      try {
+        return await deleteReviewFor(db, input.id, input.targetId);
+      } catch (error) {
+        if (error instanceof Error && /not found/i.test(error.message)) {
+          throw new ActionError({ code: 'NOT_FOUND', message: 'Review not found' });
+        }
+        throw error;
+      }
     },
   }),
 };
@@ -106,6 +119,6 @@ async function moderate(
 
   await db.update(reviews).set({ moderationState: next, updatedAt: new Date() })
     .where(eq(reviews.id, input.id));
-  await reviewsLoaders.recomputeAggregate(input.target.type, input.target.id);
+  await loaders.recomputeAggregate(input.target.type, input.target.id);
   return { success: true };
 }

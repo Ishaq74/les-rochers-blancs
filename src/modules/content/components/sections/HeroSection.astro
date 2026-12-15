@@ -1,6 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-import type { Locale } from '@/core/i18n';
+import { t, type Locale } from '@/core/i18n';
 import heroImage from '@/assets/hero-mountain.jpg';
 import { contentLoaders } from '@/modules/content/loaders';
 import { bookingLoaders } from '@/modules/booking/loaders';
@@ -11,6 +11,8 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+const playLabel = t('hero.play', lang);
+const pauseLabel = t('hero.pause', lang);
 
 // CMS-driven with i18n fallback
 const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all([
@@ -23,7 +25,7 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
 ]);
 ---
 
-<section id="hero" class="relative h-screen min-h-175 flex items-center justify-center overflow-hidden">
+<section id="hero" class="relative h-screen min-h-175 flex items-center justify-center overflow-hidden" data-video-root>
   <!-- Background Video -->
   <div class="absolute inset-0">
     <video
@@ -35,10 +37,12 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
       preload="metadata"
       poster={heroImage.src}
       aria-hidden="true"
+      data-hero-video
     >
       <source src="/videos/video.mp4" type="video/mp4" />
     </video>
-    <div class="absolute inset-0 bg-gradient-hero"></div>
+    <!-- Decorative only: must never intercept taps on the video or the control. -->
+    <div class="pointer-events-none absolute inset-0 bg-gradient-hero" aria-hidden="true"></div>
   </div>
 
   <!-- Content -->
@@ -81,6 +85,22 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
     </div>
   </div>
 
+  <!-- Video control: outside the decorative layers, focusable and labelled. -->
+  <button
+    type="button"
+    class="absolute bottom-6 right-6 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-black/50 text-snow shadow-lg transition-colors hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+    data-video-toggle
+    data-hero-video-toggle
+    data-label-play={playLabel}
+    data-label-pause={pauseLabel}
+    aria-label={playLabel}
+    aria-pressed="false"
+    data-video-state="paused"
+  >
+    <span data-video-icon="play" class="inline-flex"><Icon name="mdi:play" size={22} /></span>
+    <span data-video-icon="pause" class="inline-flex" hidden><Icon name="mdi:pause" size={22} /></span>
+  </button>
+
   <!-- Scroll Indicator -->
   <a
     href="#rooms"
@@ -92,6 +112,78 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
     </div>
   </a>
 </section>
+
+<script>
+  // Shared autoplay fallback and play/pause control for decorative videos.
+  // Astro bundles this once per page; the data-video-ready guard keeps
+  // repeated inits harmless.
+  function syncVideoControl(video: HTMLVideoElement, button: HTMLButtonElement) {
+    const playing = !video.paused && !video.ended;
+    const playIcon = button.querySelector<HTMLElement>('[data-video-icon="play"]');
+    const pauseIcon = button.querySelector<HTMLElement>('[data-video-icon="pause"]');
+    const label = playing ? button.dataset.labelPause : button.dataset.labelPlay;
+
+    if (label) button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(playing));
+    button.dataset.videoState = playing ? 'playing' : 'paused';
+    if (playIcon) playIcon.hidden = playing;
+    if (pauseIcon) pauseIcon.hidden = !playing;
+  }
+
+  function initVideoControl(button: HTMLButtonElement) {
+    if (button.dataset.videoReady === 'true') return;
+    const root = button.closest<HTMLElement>('[data-video-root]');
+    const video = root && root.querySelector('video');
+    if (!(video instanceof HTMLVideoElement)) return;
+    button.dataset.videoReady = 'true';
+
+    // Muted is required before an autoplay attempt, even when the markup attribute
+    // was stripped by a browser or a previous interaction.
+    video.muted = true;
+    const sync = () => syncVideoControl(video, button);
+    const tryPlay = () => {
+      try {
+        const result = video.play();
+        if (result && typeof result.catch === 'function') {
+          result.then(() => { root.dataset.autoplay = 'playing'; }).catch(() => {
+            root.dataset.autoplay = 'blocked';
+            sync();
+          });
+        }
+      } catch {
+        root.dataset.autoplay = 'blocked';
+      }
+      sync();
+    };
+
+    tryPlay();
+    // Retry once the media has enough data: a first play() on an empty video can
+    // be refused before `canplay`, which is common on mobile connections.
+    if (video.readyState < 3) {
+      video.addEventListener('canplay', tryPlay, { once: true });
+    }
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    video.addEventListener('ended', sync);
+    button.addEventListener('click', () => {
+      if (video.paused || video.ended) {
+        video.muted = true;
+        tryPlay();
+      } else {
+        video.pause();
+        sync();
+      }
+    });
+    sync();
+  }
+
+  function setupVideoControls() {
+    document.querySelectorAll<HTMLButtonElement>('[data-video-toggle]').forEach(initVideoControl);
+  }
+
+  setupVideoControls();
+  document.addEventListener('astro:page-load', setupVideoControls);
+</script>
 
 <style>
   .animate-fade-up {

@@ -1,8 +1,26 @@
 import { defineMiddleware } from 'astro:middleware';
 import { middleware } from 'astro:i18n';
 import { auth } from '@/auth';
+import { cacheControlFor, cacheDecisionFor } from '@/core/freshness';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import { intake, scopeForPath } from '@/core/intake-policy';
+
+/**
+ * better-auth defaults: `better-auth.session_token` (prefix `better-auth`,
+ * `advanced.cookiePrefix` is not overridden in src/auth/index.ts). HTTPS
+ * deployments use the `__Secure-` prefix; getSessionCookie also accepts the
+ * legacy `-` separator, so both spellings are checked.
+ */
+const SESSION_COOKIE_NAMES = new Set([
+  'better-auth.session_token',
+  '__Secure-better-auth.session_token',
+  'better-auth-session_token',
+  '__Secure-better-auth-session_token',
+  'better-auth.session_data',
+  '__Secure-better-auth.session_data',
+  'better-auth-session_data',
+  '__Secure-better-auth-session_data',
+]);
 
 function isUnsafeMethod(method: string): boolean {
   return !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
@@ -28,6 +46,34 @@ function isSameOriginRequest(request: Request, currentUrl: URL): boolean {
 
 function hasSessionCookie(request: Request): boolean {
   return Boolean(request.headers.get('cookie'));
+}
+
+export function hasBetterAuthSessionCookie(request: Request): boolean {
+  const header = request.headers.get('cookie');
+  if (!header) return false;
+  return header.split(';').some((part) => {
+    const name = part.split('=')[0]?.trim() ?? '';
+    return SESSION_COOKIE_NAMES.has(name);
+  });
+}
+
+function applyCacheHeaders(
+  response: Response,
+  pathname: string,
+  options: { isPrivate: boolean } = { isPrivate: false },
+): Response {
+  const decision = cacheDecisionFor(pathname, {
+    isDev: import.meta.env.DEV,
+    isPrivate: options.isPrivate,
+    status: response.status,
+  });
+  response.headers.set('Cache-Control', cacheControlFor(decision));
+  if (decision !== 'immutable') response.headers.set('Vary', 'Cookie');
+  return response;
+}
+
+function privateResponse(response: Response): Response {
+  return applyCacheHeaders(response, '', { isPrivate: true });
 }
 
 const deployment = getDeploymentConfig();
@@ -56,6 +102,7 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
 
   const isAdminPage = url.pathname.startsWith('/admin') && !url.pathname.startsWith('/admin/login');
   const isAdminApi = url.pathname.startsWith('/api/admin');
+  const isAccountApi = url.pathname.startsWith('/api/account');
   const isAuthApi = url.pathname.startsWith('/api/auth');
   const isAction = url.pathname.startsWith('/_actions');
   const isPublicPage = url.pathname === '/' || /^\/(fr|en|ar|zh)(\/|$)/.test(url.pathname);
@@ -63,21 +110,37 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
   // One policy for every public write target
   const scope = scopeForPath(url.pathname);
   if (scope && request.method === 'POST') {
-    const result = await intake.throttle(scope, intake.clientIp(request.headers));
+    // socket-derived identity from Astro; forwarding headers are only read by
+    // the policy when the socket peer is an explicitly trusted proxy.
+    let clientAddress: string | undefined;
+    try {
+      clientAddress = context.clientAddress;
+    } catch {
+      clientAddress = undefined;
+    }
+    const result = await intake.throttle(scope, intake.clientIp(clientAddress, request.headers));
     if (!result.allowed) {
-      return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {
-        status: 429,
-        headers: {
-          'Content-Type': 'application/json',
-          'Retry-After': String(Math.ceil(result.retryAfterMs / 1000)),
+      return privateResponse(new Response(
+        JSON.stringify({ error: 'Too many requests. Please try again later.' }),
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': String(Math.ceil(result.retryAfterMs / 1000)),
+          },
         },
-      });
+      ));
     }
   }
 
-  // Session is resolved on every SSR route: public auth pages and the account
-  // area need it too, not just the admin back office.
-  if (isAdminPage || isAdminApi || isAuthApi || isAction || isPublicPage) {
+  // Session is resolved on every SSR route that can be authenticated: public
+  // auth pages, the account area and its document API need it too, not just
+  // the admin back office. Anonymous visitors carry no better-auth session
+  // cookie, so skip the database lookup for them entirely.
+  if (
+    (isAdminPage || isAdminApi || isAccountApi || isAuthApi || isAction || isPublicPage)
+    && hasBetterAuthSessionCookie(request)
+  ) {
     const sessionResult = await auth.api.getSession({
       headers: request.headers,
     });
@@ -92,47 +155,61 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
   // Protect admin pages — redirect to login
   if (isAdminPage) {
     if (!locals.user) {
-      return redirect('/admin/login');
+      return privateResponse(redirect('/admin/login'));
     }
     if (locals.user.role !== 'admin') {
-      return new Response('Forbidden', { status: 403 });
+      return privateResponse(new Response('Forbidden', { status: 403 }));
     }
   }
 
   // Protect admin API routes — return 401/403
   if (isAdminApi) {
     if (!locals.user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      return privateResponse(new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
         headers: { 'Content-Type': 'application/json' },
-      });
+      }));
     }
     if (locals.user.role !== 'admin') {
-      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+      return privateResponse(new Response(JSON.stringify({ error: 'Forbidden' }), {
         status: 403,
         headers: { 'Content-Type': 'application/json' },
-      });
+      }));
     }
   }
 
   if (isUnsafeMethod(request.method) && (isAdminApi || isAuthApi || isAction)) {
     const requiresCsrfSignal = hasSessionCookie(request);
     if (requiresCsrfSignal && !isSameOriginRequest(request, url)) {
-      return new Response(JSON.stringify({ error: 'Invalid request origin' }), {
+      return privateResponse(new Response(JSON.stringify({ error: 'Invalid request origin' }), {
         status: 403,
         headers: { 'Content-Type': 'application/json' },
-      });
+      }));
     }
   }
 
+  const isPrivateRoute = isAdminPage
+    || isAdminApi
+    || isAccountApi
+    || isAuthApi
+    || isAction
+    || url.pathname.startsWith('/admin')
+    || url.pathname.startsWith('/api')
+    || url.pathname.startsWith('/_actions')
+    || Boolean(locals.user);
+
   // Skip i18n middleware for admin, API, and action routes
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api') || url.pathname.startsWith('/_actions')) {
-    return setSecurityHeaders((await next()) as Response);
+    return applyCacheHeaders(setSecurityHeaders((await next()) as Response), url.pathname, {
+      isPrivate: isPrivateRoute,
+    });
   }
 
   // Apply i18n middleware for public routes
   const response = await i18nMiddleware(context, next);
-  return setSecurityHeaders(response as Response);
+  return applyCacheHeaders(setSecurityHeaders(response as Response), url.pathname, {
+    isPrivate: isPrivateRoute,
+  });
 });
 
 export const onRequest = authMiddleware;

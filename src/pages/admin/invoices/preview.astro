@@ -1,0 +1,16 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { t } from '@/core/i18n';
+import InvoicePreview from '@/modules/invoicing/components/admin/InvoicePreview.astro';
+export const prerender = false;
+const lang = 'fr';
+
+const invoiceId = Astro.url.searchParams.get('id') ?? '';
+---
+
+<AdminLayout title={t('invoices.document.preview', lang)} activeNav="invoices" lang={lang}>
+  <div class="space-y-4">
+    <h1 class="text-2xl font-bold tracking-tight">{t('invoices.document.preview', lang)}</h1>
+    <InvoicePreview invoiceId={invoiceId} lang={lang} />
+  </div>
+</AdminLayout>

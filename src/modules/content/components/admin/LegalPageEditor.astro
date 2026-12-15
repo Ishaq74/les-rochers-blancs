@@ -3,6 +3,9 @@
  * Structured editor for the CMS-backed legal page (slug `legal`).
  * Port of Atlaselle's AdminLegalEditor idea, backed by our existing
  * `cmsContent` table: sectionKey × locale × {title,intro,items}.
+ *
+ * `{{key}}` tokens stay raw in the textarea and in the saved JSON: the live
+ * preview is the only place where they are resolved against site settings.
  */
 import { Button } from '@/components/starwind/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/starwind/card';
@@ -19,14 +22,22 @@ interface LegalCmsRow {
   content: string;
 }
 
+interface LegalVariable {
+  key: string;
+  value: string;
+  group?: string;
+}
+
 interface Props {
   lang: Locale;
   locales?: readonly string[];
   /** CMS rows already fetched by the page; when omitted the editor calls `listCmsContent`. */
   initialContent?: ReadonlyArray<LegalCmsRow> | null;
+  /** `{{key}}` descriptors resolved from site settings by the page loader. */
+  variables?: ReadonlyArray<LegalVariable>;
 }
 
-const { lang, locales = LOCALES, initialContent = null } = Astro.props;
+const { lang, locales = LOCALES, initialContent = null, variables = [] } = Astro.props;
 
 // Reuse existing labels where they fit, add only legal-specific ones.
 const i18n = {
@@ -58,14 +69,25 @@ const i18n = {
   dirty: t('contentManager.legalEditor.dirty', lang),
   invalidJson: t('contentManager.legalEditor.invalidJson', lang),
   invalidStoredJson: t('contentManager.legalEditor.invalidStoredJson', lang),
+  autocompleteTitle: t('contentManager.legalEditor.autocompleteTitle', lang),
+  autocompleteHint: t('contentManager.legalEditor.autocompleteHint', lang),
+  insertVariable: t('contentManager.legalEditor.insertVariable', lang),
+  previewLabel: t('contentManager.legalEditor.previewLabel', lang),
+  previewNoTokens: t('contentManager.legalEditor.previewNoTokens', lang),
+  previewValid: t('contentManager.legalEditor.previewValid', lang),
+  previewUnknown: t('contentManager.legalEditor.previewUnknown', lang),
+  previewEmpty: t('contentManager.legalEditor.previewEmpty', lang),
+  previewMalformed: t('contentManager.legalEditor.previewMalformed', lang),
+  groupLegal: t('contentManager.legalEditor.groupLegal', lang),
+  groupBrand: t('contentManager.legalEditor.groupBrand', lang),
+  groupContact: t('contentManager.legalEditor.groupContact', lang),
 };
-
 ---
 
 <div
   id="legal-editor"
   class="space-y-4"
-  data-config={JSON.stringify({ i18n, locales, initialContent })}
+  data-config={JSON.stringify({ i18n, locales, initialContent, variables })}
 >
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div
@@ -77,6 +99,8 @@ const i18n = {
     </div>
     <Button type="button" id="legal-save" size="sm">{i18n.saveAll}</Button>
   </div>
+
+  <p id="legal-var-hint" class="text-xs text-muted-foreground">{i18n.autocompleteHint}</p>
 
   <div
     id="legal-error"
@@ -98,6 +122,19 @@ const i18n = {
     ))}
   </Tabs>
 
+  <!-- Liste d'autocomplétion partagée par tous les champs. -->
+  <div
+    id="legal-var-autocomplete"
+    class="fixed z-50 hidden max-h-64 w-72 overflow-y-auto rounded-md border border-border bg-card p-1 shadow-lg"
+    role="listbox"
+    aria-label={i18n.autocompleteTitle}
+  >
+    <p class="legal-var-autocomplete-title px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      {i18n.autocompleteTitle}
+    </p>
+    <div class="legal-var-autocomplete-list space-y-0.5"></div>
+  </div>
+
   <!-- Starwind-rendered row templates cloned by the client-side editor. -->
   <template id="legal-section-template">
     <Card class="legal-section-card">
@@ -111,10 +148,18 @@ const i18n = {
         <div class="space-y-1">
           <label class="legal-title-label block text-sm font-medium"></label>
           <Input class="legal-title-input" />
+          <div class="legal-var-preview flex flex-wrap items-baseline gap-2 text-[11px]" data-preview-for="title">
+            <span class="legal-var-preview-label font-medium text-muted-foreground">{i18n.previewLabel}</span>
+            <span class="legal-var-preview-content"></span>
+          </div>
         </div>
         <div class="space-y-1">
           <label class="legal-intro-label block text-sm font-medium"></label>
           <Textarea class="legal-intro-input min-h-20" />
+          <div class="legal-var-preview flex flex-wrap items-baseline gap-2 text-[11px]" data-preview-for="intro">
+            <span class="legal-var-preview-label font-medium text-muted-foreground">{i18n.previewLabel}</span>
+            <span class="legal-var-preview-content"></span>
+          </div>
         </div>
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -138,7 +183,15 @@ const i18n = {
         </div>
       </div>
       <Input class="legal-item-question" placeholder={i18n.questionPlaceholder} aria-label={i18n.question} />
+      <div class="legal-var-preview flex flex-wrap items-baseline gap-2 text-[11px]" data-preview-for="question">
+        <span class="legal-var-preview-label font-medium text-muted-foreground">{i18n.previewLabel}</span>
+        <span class="legal-var-preview-content"></span>
+      </div>
       <Textarea class="legal-item-answer min-h-16" placeholder={i18n.answerPlaceholder} aria-label={i18n.answer} />
+      <div class="legal-var-preview flex flex-wrap items-baseline gap-2 text-[11px]" data-preview-for="answer">
+        <span class="legal-var-preview-label font-medium text-muted-foreground">{i18n.previewLabel}</span>
+        <span class="legal-var-preview-content"></span>
+      </div>
     </div>
   </template>
 </div>
@@ -150,12 +203,13 @@ const i18n = {
     parseItems,
     serializeItems,
   } from './legal-editor-utils';
+  import { previewLegalText } from '../../legal/template-vars';
 
   // Bundled scripts run on every admin page; this one only acts on `legal`.
   (function initLegalEditor() {
   const editor = document.getElementById('legal-editor');
   if (!editor) return;
-  const { i18n, locales, initialContent } = JSON.parse(editor.dataset.config ?? '{}');
+  const { i18n, locales, initialContent, variables = [] } = JSON.parse(editor.dataset.config ?? '{}');
 
   // Astro's generated action types default these RPC calls to FormData in this
   // project; the runtime contract is JSON, so keep it explicit here.
@@ -174,6 +228,18 @@ const i18n = {
     deleteCmsContent: CmsAction<{ id: string }>;
   };
 
+  type LegalVariable = { key: string; value: string; group?: string };
+  type PreviewField = 'title' | 'intro' | 'question' | 'answer';
+  const legalVariables: LegalVariable[] = Array.isArray(variables) ? variables : [];
+  const settingsMap = new Map<string, string>(
+    legalVariables.map((variable) => [variable.key, variable.value ?? '']),
+  );
+  const groupLabels: Record<string, string> = {
+    legal: i18n.groupLegal,
+    brand: i18n.groupBrand,
+    contact: i18n.groupContact,
+  };
+
   const FIELD_KEYS = ['title', 'intro', 'items'];
   const SECTIONS = [
     { key: 'legal_mentions', label: i18n.sectionMentions },
@@ -188,6 +254,8 @@ const i18n = {
   const loading = document.getElementById('legal-loading');
   const sectionTemplate = document.querySelector<HTMLTemplateElement>('#legal-section-template');
   const itemTemplate = document.querySelector<HTMLTemplateElement>('#legal-item-template');
+  const autocomplete = document.getElementById('legal-var-autocomplete');
+  const autocompleteList = autocomplete?.querySelector<HTMLElement>('.legal-var-autocomplete-list');
 
   type LegalState = {
     title: string;
@@ -260,15 +328,183 @@ const i18n = {
     });
   }
 
+  /* ---------- Aperçu des variables : ne modifie jamais la valeur éditée ---------- */
+
+  function stateLabel(state: string): string {
+    if (state === 'valid') return i18n.previewValid;
+    if (state === 'unknown') return i18n.previewUnknown;
+    if (state === 'empty') return i18n.previewEmpty;
+    return i18n.previewMalformed;
+  }
+
+  function refreshPreview(input: HTMLInputElement | HTMLTextAreaElement, field: PreviewField) {
+    const bar = input.parentElement?.querySelector<HTMLElement>(
+      `.legal-var-preview[data-preview-for="${field}"]`,
+    );
+    const content = bar?.querySelector<HTMLElement>('.legal-var-preview-content');
+    if (!content) return;
+
+    content.replaceChildren();
+    const segments = previewLegalText(input.value, settingsMap);
+    const hasToken = segments.some((segment) => segment.kind === 'token');
+    content.classList.toggle('italic', !hasToken);
+
+    for (const segment of segments) {
+      if (segment.kind === 'text') {
+        if (segment.raw) content.appendChild(document.createTextNode(segment.raw));
+        continue;
+      }
+      const pill = document.createElement('span');
+      pill.className = segment.state === 'valid'
+        ? 'legal-var-pill mx-1 inline-flex rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 font-normal text-emerald-800'
+        : 'legal-var-pill mx-1 inline-flex rounded-full border border-error/40 bg-error/10 px-2 py-0.5 font-normal text-error';
+      pill.setAttribute('data-preview-state', segment.state ?? 'malformed');
+      if (segment.key) pill.dataset.variableKey = segment.key;
+      pill.title = stateLabel(segment.state ?? 'malformed');
+      pill.textContent = segment.state === 'valid'
+        ? `${segment.key}: ${segment.value}`
+        : `${segment.raw || segment.key || '{{…}}'} — ${stateLabel(segment.state ?? 'malformed')}`;
+      content.appendChild(pill);
+    }
+    if (!hasToken) content.textContent = i18n.previewNoTokens;
+  }
+
+  /* ---------- Autocomplétion au caret ---------- */
+
+  type Suggestion = LegalVariable;
+  let activeInput: HTMLInputElement | HTMLTextAreaElement | null = null;
+  let tokenStart = -1;
+  let suggestions: Suggestion[] = [];
+  let activeIndex = 0;
+
+  function hideAutocomplete() {
+    autocomplete?.classList.add('hidden');
+    activeInput = null;
+    tokenStart = -1;
+    suggestions = [];
+  }
+
+  function isAutocompleteOpen() {
+    return Boolean(autocomplete) && !autocomplete?.classList.contains('hidden');
+  }
+
+  function positionAutocomplete(input: HTMLInputElement | HTMLTextAreaElement) {
+    if (!autocomplete) return;
+    const rect = input.getBoundingClientRect();
+    const left = Math.min(rect.left, window.innerWidth - 288);
+    autocomplete.style.left = `${Math.max(0, left)}px`;
+    autocomplete.style.top = `${Math.min(rect.bottom + 4, window.innerHeight - 260)}px`;
+  }
+
+  function renderSuggestions() {
+    if (!autocompleteList) return;
+    autocompleteList.replaceChildren();
+    suggestions.forEach((variable, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs hover:bg-muted';
+      option.dataset.variableKey = variable.key;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(index === activeIndex));
+      option.title = i18n.insertVariable;
+
+      const label = document.createElement('span');
+      label.className = 'font-mono';
+      label.textContent = `{{${variable.key}}}`;
+      const detail = document.createElement('span');
+      detail.className = 'truncate text-muted-foreground';
+      const group = groupLabels[variable.group ?? ''] ?? (variable.group ?? '');
+      const value = variable.value?.trim();
+      detail.textContent = value ? `${group} · ${value}` : `${group} · ${i18n.previewEmpty}`;
+      option.append(label, detail);
+      option.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        chooseVariable(index);
+      });
+      autocompleteList.appendChild(option);
+    });
+  }
+
+  function updateAutocomplete(input: HTMLInputElement | HTMLTextAreaElement) {
+    const caret = input.selectionStart ?? input.value.length;
+    const before = input.value.slice(0, caret);
+    const start = before.lastIndexOf('{{');
+    if (start < 0) return hideAutocomplete();
+    const query = before.slice(start + 2);
+    // Un jeton refermé ou un saut de ligne n'est plus une autocomplétion.
+    if (/[}\n]/.test(query) || input.value.slice(caret).includes('}}')) return hideAutocomplete();
+
+    const normalized = query.trim().toLowerCase();
+    const matches = legalVariables.filter((variable) =>
+      variable.key.toLowerCase().includes(normalized),
+    );
+    if (matches.length === 0) return hideAutocomplete();
+
+    tokenStart = start;
+    activeInput = input;
+    suggestions = matches;
+    activeIndex = 0;
+    positionAutocomplete(input);
+    renderSuggestions();
+    autocomplete?.classList.remove('hidden');
+  }
+
+  function chooseVariable(index: number) {
+    const input = activeInput;
+    const suggestion = suggestions[index];
+    if (!input || !suggestion || tokenStart < 0) return;
+    const caret = input.selectionStart ?? input.value.length;
+    const token = `{{${suggestion.key}}}`;
+    input.value = input.value.slice(0, tokenStart) + token + input.value.slice(caret);
+    const nextCaret = tokenStart + token.length;
+    input.focus();
+    input.setSelectionRange(nextCaret, nextCaret);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    hideAutocomplete();
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (!isAutocompleteOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      hideAutocomplete();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      activeIndex = (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + suggestions.length) % suggestions.length;
+      renderSuggestions();
+    } else if (event.key === 'Enter' || event.key === 'Tab') {
+      event.preventDefault();
+      event.stopPropagation();
+      chooseVariable(activeIndex);
+    }
+  }, true);
+
+  /** Branche les trois réactions à la saisie : état, aperçu, autocomplétion. */
+  function wireInput(
+    input: HTMLInputElement | HTMLTextAreaElement,
+    field: PreviewField,
+    onChange: () => void,
+  ) {
+    input.addEventListener('input', () => {
+      onChange();
+      refreshPreview(input, field);
+      updateAutocomplete(input);
+    });
+    input.addEventListener('click', () => updateAutocomplete(input));
+    input.addEventListener('blur', () => window.setTimeout(hideAutocomplete, 150));
+  }
+
   function wireField(
     input: HTMLInputElement | HTMLTextAreaElement | null,
     sectionKey: string,
     locale: string,
-    field: string,
+    field: 'title' | 'intro',
   ) {
     if (!input) return;
     input.value = state[sectionKey][locale][field] ?? '';
-    input.addEventListener('input', () => {
+    refreshPreview(input, field);
+    wireInput(input, field, () => {
       state[sectionKey][locale][field] = input.value;
       setDirty(sectionKey, locale, true);
     });
@@ -290,8 +526,10 @@ const i18n = {
     question.value = item.question ?? '';
     answer.value = item.answer ?? '';
     const markDirty = () => setDirty(sectionKey, locale, true);
-    question.addEventListener('input', markDirty);
-    answer.addEventListener('input', markDirty);
+    refreshPreview(question, 'question');
+    refreshPreview(answer, 'answer');
+    wireInput(question, 'question', markDirty);
+    wireInput(answer, 'answer', markDirty);
 
     row.querySelectorAll<HTMLElement>('[data-item-action]').forEach((button) => {
       button.addEventListener('click', () => {
@@ -318,6 +556,7 @@ const i18n = {
   }
 
   function render() {
+    hideAutocomplete();
     for (const locale of locales) {
       const panel = editor?.querySelector(`[data-locale-panel="${locale}"]`);
       if (!panel) continue;
@@ -440,6 +679,7 @@ const i18n = {
 
   async function save() {
     if (saving) return;
+    hideAutocomplete();
     syncFromDom();
     clearError();
 

@@ -5,4 +5,4 @@ export { resetPasswordTemplate } from './templates/reset-password';
 export { deleteAccountTemplate } from './templates/delete-account';
 export { contactFormTemplate } from './templates/contact-form';
 
-export type { SmtpProvider, EmailFrom, EmailPayload, ProviderSendFn } from './types';
+export type { SmtpProvider, EmailFrom, EmailPayload, EmailAttachment, ProviderSendFn } from './types';

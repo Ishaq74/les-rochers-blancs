@@ -73,8 +73,8 @@ export async function getCmsContent(): Promise<Map<string, string>> {
   });
 }
 
-// Le domaine légal lit le CMS par le même seam que `cms()` / `text()`.
-const legalLoaders = createLegalLoaders(getCmsContent);
+// Le domaine légal lit le CMS et les réglages par les mêmes seams que `cms()` / `setting()`.
+const legalLoaders = createLegalLoaders(getCmsContent, getSiteSettings);
 
 export async function cms(
   section: string,

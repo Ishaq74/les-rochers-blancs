@@ -51,7 +51,7 @@ const i18n = {
   </div>
 
   <!-- New page dialog -->
-  <div id="page-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="page-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-dialog></div>
     <div class="fixed inset-0 flex items-center justify-center p-4">
       <div class="bg-card rounded-xl border border-border shadow-2xl p-6 space-y-4 w-full max-w-md animate-in fade-in zoom-in-95" data-slug-form>
@@ -156,5 +156,9 @@ const i18n = {
       API('savePage', { slug: 'accueil', title: "Page d'accueil", isSystem: true, sortOrder: 0 })
         .then(function() { window.location.reload(); });
     }
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

@@ -59,9 +59,19 @@ const formatAmount = (value: string | null | undefined) => value ?? '—';
             {invoices.map((invoice) => (
               <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
                 <span class="font-medium">{t('account.number', lang)} {invoice.invoiceNumber}</span>
-                <Badge variant="secondary" size="sm">{invoice.status}</Badge>
+                <Badge variant={invoice.cancelled ? 'error' : 'secondary'} size="sm">
+                  {invoice.cancelled ? t('account.cancelled', lang) : invoice.status}
+                </Badge>
                 <span class="text-muted-foreground">{t('account.date', lang)} {formatDate(invoice.issueDate)}</span>
                 <span>{t('account.amount', lang)} {formatAmount(invoice.total)}</span>
+                <a
+                  href={`/api/account/invoices/${invoice.id}/download`}
+                  class="text-muted-foreground hover:text-foreground rounded-full p-1 transition-colors"
+                  aria-label={`${t('account.downloadInvoice', lang)} — ${invoice.invoiceNumber}`}
+                  download
+                >
+                  <Icon name="mdi:download-outline" class="size-4" aria-hidden="true" />
+                </a>
               </li>
             ))}
           </ul>

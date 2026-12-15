@@ -1,4 +1,7 @@
 {
+  "a11y": {
+    "skipToMainContent": "تخطَ إلى المحتوى الرئيسي"
+  },
   "nav": {
     "home": "الرئيسية",
     "hotel": "الفندق",
@@ -22,7 +25,9 @@
     "subtitle": "فندق ومطعم في سيمنوز",
     "tagline": "ملاذ هادئ على ارتفاع 1700 متر في قلب جبال هوت سافوا",
     "cta": "اكتشف",
-    "book": "احجز الآن"
+    "book": "احجز الآن",
+    "play": "تشغيل الفيديو",
+    "pause": "إيقاف الفيديو مؤقتًا"
   },
   "openings": {
     "sectionLabel": "ساعات العمل",
@@ -273,6 +278,7 @@
     "comingSoon": "ستكون هذه القائمة متاحة قريبا",
     "availableFrom": "متاح من",
     "menuPrice": "قائمة بسعر",
+    "aLaCarte": "حسب الطلب",
     "vegetarian": "نباتي",
     "glutenFree": "خال من الغلوتين",
     "chefSignature": "توقيع الشيف"
@@ -579,6 +585,39 @@
       "overdue": "متأخرة",
       "cancelled": "ملغاة"
     },
+    "journal": {
+      "action": "السجل",
+      "title": "سجل الفاتورة",
+      "subtitle": "أحداث دورة الحياة، تُسجَّل مرة واحدة ولا تُعدَّل.",
+      "date": "التاريخ والوقت",
+      "event": "الحدث",
+      "document": "المستند",
+      "detail": "التفاصيل",
+      "empty": "لا توجد أحداث مسجلة.",
+      "type": {
+        "issued": "الإصدار",
+        "credit_note": "إشعار دائن",
+        "cancelled": "الإلغاء",
+        "sent": "الإرسال",
+        "send_failed": "فشل الإرسال"
+      }
+    },
+    "document": {
+      "emit": "إصدار المستند",
+      "preview": "معاينة للطباعة",
+      "download": "تنزيل PDF",
+      "send": "إرسال إلى العميل",
+      "print": "طباعة",
+      "sent": "تم إرسال الفاتورة إلى العميل",
+      "error": "فشل الإرسال",
+      "missing": "المستند غير متوفر"
+    },
+    "email": {
+      "subject": "فاتورتك {number}",
+      "greeting": "مرحبًا {name}،",
+      "body": "مرفقًا تجدون فاتورتك {number} بصيغة PDF/A-3 مع بيانات Factur-X.",
+      "signature": "مع خالص التحيات، Les Rochers Blancs."
+    },
     "countSuffix": "فاتورة/فواتير",
     "toast": {
       "created": "تم إنشاء الفاتورة",
@@ -792,6 +831,7 @@
     "filterAll": "الكل",
     "table": {
       "author": "الكاتب",
+      "account": "الحساب",
       "comment": "التعليق",
       "article": "المقال",
       "date": "التاريخ",
@@ -817,6 +857,8 @@
       "content": "Votre commentaire",
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
+      "editedPending": "تم تعديل تعليقك وهو قيد المراجعة من جديد.",
+      "signIn": "سجّل الدخول لترك تعليق.",
       "noComments": "Aucun commentaire pour le moment."
     }
   },
@@ -1127,7 +1169,19 @@
       "dirty": "تغييرات غير محفوظة",
       "invalidJson": "تنسيق الأسئلة والأجوبة غير صالح. صحّح الحقول قبل الحفظ.",
       "invalidStoredJson": "المحتوى المحفوظ للأسئلة غير صالح؛ تم إفراغ القائمة. صحّح ثم احفظ.",
-      "sectionCookies": "سياسة ملفات تعريف الارتباط"
+      "sectionCookies": "سياسة ملفات تعريف الارتباط",
+      "autocompleteTitle": "المتغيرات المتاحة",
+      "autocompleteHint": "اكتب {{ لإدراج متغير في النص.",
+      "insertVariable": "إدراج المتغير",
+      "previewLabel": "معاينة",
+      "previewNoTokens": "لا توجد متغيرات في هذا الحقل",
+      "previewValid": "متغير تم حله",
+      "previewUnknown": "متغير غير معروف",
+      "previewEmpty": "متغير فارغ",
+      "previewMalformed": "رمز غير صالح",
+      "groupLegal": "المعلومات القانونية",
+      "groupBrand": "العلامة التجارية",
+      "groupContact": "الاتصال"
     }
   },
   "menuManager": {
@@ -1251,11 +1305,11 @@
         "items": [
           {
             "question": "ناشر الموقع",
-            "answer": "Les Rochers Blancs — فندق ومطعم\nالعنوان: سيمنوز، 74000 أنيسي، أوت سافوا، فرنسا\nالهاتف: انظر قسم الاتصال\nالبريد الإلكتروني: انظر قسم الاتصال\nالشكل القانوني: [يُستكمل لاحقاً]\nSIRET: [يُستكمل لاحقاً]\nRCS: [يُستكمل لاحقاً]\nرقم ضريبة القيمة المضافة: [يُستكمل لاحقاً]\nمدير النشر: [يُستكمل لاحقاً]"
+            "answer": "Les Rochers Blancs — فندق ومطعم\nالعنوان: سيمنوز، 74000 أنيسي، أوت سافوا، فرنسا\nالهاتف: انظر قسم الاتصال\nالبريد الإلكتروني: انظر قسم الاتصال\nالشكل القانوني: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nرقم ضريبة القيمة المضافة: {{legal_vat}}\nمدير النشر: {{legal_publishing_director}}"
           },
           {
             "question": "مستضيف الموقع",
-            "answer": "[اسم المستضيف]\nالعنوان: [يُستكمل لاحقاً]\nالهاتف: [يُستكمل لاحقاً]\nالموقع: [يُستكمل لاحقاً]"
+            "answer": "{{legal_host_name}}\nالعنوان: {{legal_host_address}}\nالهاتف: {{legal_host_phone}}\nالموقع: {{legal_host_website}}"
           },
           {
             "question": "الملكية الفكرية",
@@ -1263,7 +1317,7 @@
           },
           {
             "question": "حقوق الصور",
-            "answer": "الصور الفوتوغرافية والمرئيات الموجودة على هذا الموقع هي ملك لـ Les Rochers Blancs أو تُستخدم بإذن من أصحابها. يُمنع أي استخدام غير مصرح به.\n\nحقوق الصور: [يُستكمل لاحقاً]"
+            "answer": "الصور الفوتوغرافية والمرئيات الموجودة على هذا الموقع هي ملك لـ Les Rochers Blancs أو تُستخدم بإذن من أصحابها. يُمنع أي استخدام غير مصرح به.\n\nحقوق الصور: {{legal_photo_credits}}"
           },
           {
             "question": "الروابط التشعبية",
@@ -1394,7 +1448,12 @@
       "target": "الهدف",
       "date": "التاريخ",
       "user": "المستخدم",
-      "reviewId": "معرّف التقييم"
+      "reviewId": "معرّف التقييم",
+      "approve": "موافقة",
+      "reject": "رفض",
+      "delete": "حذف",
+      "confirmDelete": "حذف هذا التقييم؟ لا يمكن التراجع عن هذا الإجراء.",
+      "withdrawVote": "سحب تصويتي"
     },
     "form": {
       "title": "اترك تقييمًا",
@@ -1415,7 +1474,8 @@
     "empty": "لا توجد صور متاحة.",
     "hotel": "الفندق",
     "restaurant": "المطعم",
-    "rooms": "الغرف"
+    "rooms": "الغرف",
+    "video": "فيديو"
   },
   "adminGallery": {
     "empty": "لا توجد صور في المعرض. انقر على «إضافة صورة» للبدء.",
@@ -1492,6 +1552,8 @@
     "amount": "المبلغ",
     "status": "الحالة",
     "date": "التاريخ",
+    "cancelled": "ملغية",
+    "downloadInvoice": "تنزيل الفاتورة",
     "hotel": "الفندق",
     "profile": "الملف الشخصي",
     "identity": "الهوية",

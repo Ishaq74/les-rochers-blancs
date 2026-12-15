@@ -132,7 +132,7 @@ const staticAssets = Object.entries(staticAssetsModules)
   </div>
 
   <!-- Upload Dialog -->
-  <div id="upload-dialog" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm">
+  <div id="upload-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm">
     <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-background p-6 rounded-lg shadow-lg border">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-semibold">{i18n.uploadMedia}</h3>
@@ -172,7 +172,7 @@ const staticAssets = Object.entries(staticAssetsModules)
   </div>
 
   <!-- Detail Dialog -->
-  <div id="detail-dialog" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm">
+  <div id="detail-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm">
     <div class="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-background rounded-lg shadow-lg border max-h-[90vh] overflow-hidden">
       <div class="flex items-center justify-between p-6 border-b">
         <h3 class="text-lg font-semibold">{i18n.mediaDetails}</h3>
@@ -214,6 +214,10 @@ const staticAssets = Object.entries(staticAssetsModules)
       </div>
     </div>
   </div>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
+  </script>
 </AdminLayout>
 
   <script is:inline define:vars={{ i18n, mediaItems: result.items }}>

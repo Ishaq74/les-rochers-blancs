@@ -1,7 +1,6 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
 import icon from 'astro-icon';
-import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { fontProviders } from 'astro/config';
 import { getDeploymentConfig } from './src/core/deployment-config.ts';
@@ -22,18 +21,10 @@ export default defineConfig({
         'circle-flags': ['*'],
       },
     }),
-    sitemap({
-      filter: (page) => !page.includes('/admin'),
-      i18n: {
-        defaultLocale: DEFAULT_LOCALE,
-        locales: {
-          fr: 'fr-FR',
-          en: 'en-US',
-          ar: 'ar-SA',
-          zh: 'zh-CN',
-        },
-      },
-    }),
+    // Le sitemap n'est pas généré par @astrojs/sitemap : toutes les pages
+    // publiques sont SSR, donc l'intégration n'émettrait qu'une entrée locale.
+    // Les routes src/pages/sitemap-index.xml.ts et sitemap-0.xml.ts produisent
+    // le document à partir de l'origine SITE_URL et des loaders publics.
   ],
 
   fonts: [

@@ -1,7 +1,7 @@
 ---
 import "@/styles/starwind.css";
 import { t, type Locale } from '@/core/i18n';
-import { ADMIN_NAV_ITEMS } from '@/core/registry';
+import { ADMIN_NAV_ITEMS, ADMIN_NAV_LABEL_KEYS } from '@/core/registry';
 import { Toaster } from '@/components/starwind/toast';
 import { AdminListGlobals, CmsEditorGlobals, SlugAutofill } from '@/components/admin';
 
@@ -23,34 +23,7 @@ const pageTitle = title ? `${title} — Admin` : 'Admin — Les Rochers Blancs';
 const navItems = ADMIN_NAV_ITEMS;
 
 function navLabel(key: string): string {
-  const map: Record<string, string> = {
-    dashboard: 'adminLayout.nav.dashboard',
-    rooms: 'nav.rooms',
-    menu: 'adminLayout.nav.menu',
-    openings: 'openings.sectionLabel',
-    partners: 'partners.sectionLabel',
-    hotel: 'adminLayout.nav.hotel',
-    restaurant: 'adminLayout.nav.restaurant',
-    reservations: 'reservations.title',
-    clients: 'clients.title',
-    invoices: 'invoices.title',
-    quotes: 'quotes.title',
-    messages: 'contact.sectionLabel',
-    blog: 'blog.title',
-    'blog-categories': 'adminLayout.nav.blogCategories',
-    comments: 'comments.title',
-    reviews: 'reviews.title',
-    pages: 'adminLayout.nav.pages',
-    media: 'media.title',
-    gallery: 'adminLayout.nav.gallery',
-    theme: 'theme.title',
-    settings: 'settings.title',
-    'divider-hotel': 'adminLayout.nav.dividerHotel',
-    'divider-cms': 'adminLayout.nav.dividerCms',
-    'divider-business': 'adminLayout.nav.dividerBusiness',
-    'divider-config': 'adminLayout.nav.dividerConfig',
-  };
-  return t(map[key] ?? key, lang);
+  return t(ADMIN_NAV_LABEL_KEYS[key] ?? key, lang);
 }
 
 const svgIcons: Record<string, string> = {

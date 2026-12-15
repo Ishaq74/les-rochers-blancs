@@ -1,0 +1,112 @@
+---
+interface Props {
+  convertedNumber: string;
+  quotes: ReadonlyArray<{ id: string; status: string }>;
+  labels: {
+    title: string;
+    dueDate: string;
+    submit: string;
+    cancel: string;
+    converted: string;
+    error: string;
+  };
+}
+
+const { convertedNumber, quotes, labels } = Astro.props;
+const convertState = quotes.map((quote) => ({ id: quote.id, status: quote.status }));
+---
+
+{convertedNumber && (
+  <div
+    class="rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+    role="status"
+    data-converted-invoice
+    data-invoice-number={convertedNumber}
+  >
+    <span>{labels.converted}</span>
+    <a class="font-mono font-semibold underline" href={`/admin/invoices?q=${encodeURIComponent(convertedNumber)}`}>
+      {convertedNumber}
+    </a>
+  </div>
+)}
+
+<p id="quote-convert-feedback" role="status" aria-live="polite" class="text-sm text-destructive"></p>
+
+<div id="quote-convert-actions" data-labels={JSON.stringify(labels)} data-quotes={JSON.stringify(convertState)} hidden></div>
+
+<div id="convert-dialog" data-admin-dialog class="fixed inset-0 z-60 hidden">
+  <div class="fixed inset-0 bg-black/50" data-close-convert></div>
+  <div class="fixed inset-0 flex items-center justify-center p-4">
+    <div class="bg-card rounded-xl border border-border shadow-xl p-6 space-y-4 w-full max-w-sm">
+      <h3 class="text-lg font-semibold">{labels.title}</h3>
+      <form id="convert-form" class="space-y-4">
+        <input type="hidden" name="quoteId" />
+        <div class="space-y-1"><label class="text-sm font-medium">{labels.dueDate}</label><input name="dueDate" type="date" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
+        <div class="flex gap-2">
+          <button type="submit" class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">{labels.submit}</button>
+          <button type="button" data-close-convert class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">{labels.cancel}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { convertQuote, convertedQuotesHref } from './quote-convert';
+
+  const host = document.getElementById('quote-convert-actions');
+  if (host) {
+    const labels = JSON.parse(host.dataset.labels ?? '{}');
+    let quotes: Array<{ id: string; status: string }> = [];
+    try {
+      quotes = JSON.parse(host.dataset.quotes ?? '[]');
+    } catch {
+      quotes = [];
+    }
+    const dialog = document.getElementById('convert-dialog');
+    const form = document.getElementById('convert-form') as HTMLFormElement | null;
+    const feedback = document.getElementById('quote-convert-feedback');
+    const close = () => dialog?.classList.add('hidden');
+
+    document.querySelectorAll('[data-close-convert]').forEach((element) => {
+      element.addEventListener('click', close);
+    });
+
+    window.addEventListener('admin-table-action', (event: Event) => {
+      const { kind, id } = (event as CustomEvent<{ kind: string; id: string }>).detail;
+      if (kind !== 'convert') return;
+      const quote = quotes.find((entry) => entry.id === id);
+      if (!quote || quote.status === 'converted') return;
+      if (feedback) feedback.textContent = '';
+      if (form) {
+        form.reset();
+        (form.querySelector('[name=quoteId]') as HTMLInputElement).value = id;
+        (form.querySelector('[name=dueDate]') as HTMLInputElement).value =
+          new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      }
+      dialog?.classList.remove('hidden');
+    });
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      try {
+        const { invoiceNumber } = await convertQuote(
+          {
+            quoteId: String(fields.get('quoteId') ?? ''),
+            dueDate: String(fields.get('dueDate') ?? ''),
+          },
+          (name, body) => fetch(`/_actions/${name}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }).then((response) => response.json()),
+        );
+        window.location.assign(convertedQuotesHref(invoiceNumber));
+      } catch {
+        if (feedback) feedback.textContent = labels.error ?? 'Conversion impossible';
+        close();
+      }
+    });
+  }
+</script>

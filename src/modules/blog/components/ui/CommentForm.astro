@@ -7,36 +7,38 @@ import { t, type Locale } from '@/core/i18n';
 interface Props {
   postId: string;
   lang: Locale;
+  signedIn: boolean;
 }
 
-const { postId, lang } = Astro.props;
+const { postId, lang, signedIn } = Astro.props;
 ---
 
 <div class="mt-12 border-t border-border pt-8">
   <h2 class="font-heading text-2xl font-semibold">{t('comments.form.title', lang)}</h2>
-  <p id="comment-success" class="mt-3 hidden rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{t('comments.form.pending', lang)}</p>
-  <p id="comment-error" class="mt-3 hidden rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">{t('contact.form.error', lang)}</p>
+  {
+    signedIn ? (
+      <>
+        <p id="comment-success" class="mt-3 hidden rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{t('comments.form.pending', lang)}</p>
+        <p id="comment-error" class="mt-3 hidden rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">{t('contact.form.error', lang)}</p>
 
-  <form id="comment-form" class="mt-4 space-y-4">
-    <Input type="hidden" name="postId" value={postId} />
-    <input type="text" name="_honey" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-    <div>
-      <label class="text-sm font-medium" for="comment-author">{t('comments.form.name', lang)}</label>
-      <Input id="comment-author" name="authorName" required minlength="2" maxlength="100" class="mt-1" />
-      <p id="comment-author-error" class="mt-1 hidden text-xs text-error"></p>
-    </div>
-    <div>
-      <label class="text-sm font-medium" for="comment-email">{t('comments.form.email', lang)}</label>
-      <Input id="comment-email" name="authorEmail" type="email" required maxlength="300" class="mt-1" />
-      <p id="comment-email-error" class="mt-1 hidden text-xs text-error"></p>
-    </div>
-    <div>
-      <label class="text-sm font-medium" for="comment-content">{t('comments.form.content', lang)}</label>
-      <Textarea id="comment-content" name="content" required minlength="10" maxlength="2000" rows="5" class="mt-1" />
-      <p id="comment-content-error" class="mt-1 hidden text-xs text-error"></p>
-    </div>
-    <Button type="submit" size="sm">{t('comments.form.submit', lang)}</Button>
-  </form>
+        <form id="comment-form" class="mt-4 space-y-4">
+          <Input type="hidden" name="postId" value={postId} />
+          <input type="text" name="_honey" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <div>
+            <label class="text-sm font-medium" for="comment-content">{t('comments.form.content', lang)}</label>
+            <Textarea id="comment-content" name="content" required minlength="10" maxlength="2000" rows="5" class="mt-1" />
+            <p id="comment-content-error" class="mt-1 hidden text-xs text-error"></p>
+          </div>
+          <Button type="submit" size="sm">{t('comments.form.submit', lang)}</Button>
+        </form>
+      </>
+    ) : (
+      <p class="mt-3 text-sm text-muted-foreground">
+        {t('comments.form.signIn', lang)}{' '}
+        <a class="underline" href={`/${lang}/auth/connexion`}>{t('auth.signIn', lang)}</a>
+      </p>
+    )
+  }
 </div>
 
 <script>
@@ -45,16 +47,13 @@ const { postId, lang } = Astro.props;
   const form = document.getElementById('comment-form') as HTMLFormElement | null;
   const success = document.getElementById('comment-success');
   const error = document.getElementById('comment-error');
-
-  const fieldErrors = ['author', 'email', 'content'].map((name) =>
-    document.getElementById(`comment-${name}-error`),
-  );
+  const contentError = document.getElementById('comment-content-error');
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     success?.classList.add('hidden');
     error?.classList.add('hidden');
-    fieldErrors.forEach((element) => element?.classList.add('hidden'));
+    contentError?.classList.add('hidden');
 
     const { error: actionError } = await actions.submitComment(new FormData(form));
     if (!actionError) {
@@ -64,21 +63,11 @@ const { postId, lang } = Astro.props;
     }
 
     const fields = (actionError as { fields?: Record<string, string[]> }).fields ?? {};
-    const values: Record<string, string | undefined> = {
-      author: fields.authorName?.[0],
-      email: fields.authorEmail?.[0],
-      content: fields.content?.[0],
-    };
-    let hasFieldError = false;
-    ['author', 'email', 'content'].forEach((name, index) => {
-      const message = values[name];
-      const element = fieldErrors[index];
-      if (message && element) {
-        element.textContent = message;
-        element.classList.remove('hidden');
-        hasFieldError = true;
-      }
-    });
-    if (!hasFieldError || !fields) error?.classList.remove('hidden');
+    if (fields.content?.[0] && contentError) {
+      contentError.textContent = fields.content[0];
+      contentError.classList.remove('hidden');
+    } else {
+      error?.classList.remove('hidden');
+    }
   });
 </script>

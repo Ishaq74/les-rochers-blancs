@@ -1,7 +1,7 @@
 ---
 import "@/styles/starwind.css";
 import { Font } from 'astro:assets';
-import { isRtl, type Locale } from '@/core/i18n';
+import { isRtl, t, type Locale } from '@/core/i18n';
 import SEOHead from '@/components/seo/SEOHead.astro';
 import JsonLd from '@/components/seo/JsonLd.astro';
 import { getThemeCssOverrides, getSetting } from '@/core/settings';
@@ -71,9 +71,13 @@ const dir = isRtl(lang) ? 'rtl' : 'ltr';
   </head>
   <body class="bg-background text-foreground antialiased">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:px-4 focus:py-2 focus:bg-accent focus:text-accent-foreground focus:rounded-md">
-      Skip to main content
+      {t('a11y.skipToMainContent', lang)}
     </a>
-    <slot />
+    {/* `style` inline : la feuille d'impression masque `body > *:not(main)`,
+        ce wrapper ne doit donc pas faire disparaître tout le contenu imprimé. */}
+    <div id="main-content" tabindex="-1" style="display: block !important">
+      <slot />
+    </div>
     <script is:inline>
       // Theme: apply saved preference or system default before paint
       (function () {

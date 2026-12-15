@@ -3,6 +3,8 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { LOCALES, t } from '@/core/i18n';
 import { MediaPicker } from '@/components/admin';
 import { CmsPageSections, LegalPageEditor } from '@/modules/content/components/admin';
+import { LEGAL_TEMPLATE_VARS } from '@/modules/content/legal';
+import { contentLoaders } from '@/modules/content/loaders';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -10,6 +12,17 @@ const { slug } = Astro.params;
 const isLegal = slug === 'legal';
 const legalTitle = t('contentManager.legalEditor.title', lang);
 const legalSubtitle = t('contentManager.legalEditor.subtitle', lang);
+
+// L'autocomplétion et l'aperçu utilisent exactement les mêmes descripteurs que le loader.
+const legalVariables = isLegal
+  ? await contentLoaders.site().then((settings) =>
+      LEGAL_TEMPLATE_VARS.map(({ key, group }) => ({
+        key,
+        group,
+        value: settings.get(key) ?? '',
+      })),
+    )
+  : [];
 const i18n = {
   loadingSections: t('contentManager.editor.loadingSections', lang),
   emptySectionsTitle: t('contentManager.editor.emptySectionsTitle', lang),
@@ -35,6 +48,26 @@ const i18n = {
   addField: t('contentManager.editor.addField', lang),
   mediaLibrary: t('contentManager.editor.mediaLibrary', lang),
 };
+
+// Le dialogue de renommage réutilise les clés existantes ; aucun nouveau libellé
+// n'est ajouté au catalogue i18n.
+const pageI18n = {
+  editPage: 'Renommer la page',
+  deletePage: 'Supprimer la page',
+  title: t('contentManager.pageForm.title', lang),
+  slug: t('contentManager.pageForm.slug', lang),
+  slugHint: t('contentManager.pageForm.slugHint', lang),
+  save: t('common.save', lang),
+  cancel: t('common.cancel', lang),
+  titleRequired: t('contentManager.pageToast.titleRequired', lang),
+  slugInvalid: t('contentManager.pageToast.slugInvalid', lang),
+  slugExists: t('contentManager.pageToast.slugExists', lang),
+  systemLocked: 'Les pages système ne peuvent pas être renommées ni supprimées.',
+  saved: 'Page mise à jour',
+  confirmDelete: t('contentManager.confirmDeletePage', lang),
+  pageDeleted: t('contentManager.pageToast.deleted', lang),
+  deleteError: t('contentManager.pageToast.deleteError', lang),
+};
 ---
 
 <AdminLayout title="Éditeur de page" activeNav="pages" lang={lang}>
@@ -52,6 +85,10 @@ const i18n = {
       </div>
       {!isLegal && (
         <div class="flex items-center gap-3 self-start sm:self-auto">
+          <button id="btn-edit-page" type="button" class="inline-flex items-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-muted shrink-0">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            {pageI18n.editPage}
+          </button>
           <div id="dirty-indicator" class="hidden items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-2 py-1 text-[11px] font-medium text-amber-800">
             <span class="inline-flex size-1.5 rounded-full bg-amber-600"></span>
             Modifications non sauvegardees
@@ -66,7 +103,7 @@ const i18n = {
     </div>
 
     {isLegal ? (
-      <LegalPageEditor lang={lang} locales={locales} />
+      <LegalPageEditor lang={lang} locales={locales} variables={legalVariables} />
     ) : (
       <>
         <!-- Sections list (DnD + collapsible content editors) -->
@@ -126,10 +163,43 @@ const i18n = {
         </div>
       </div>
       </div>
+      <!-- Renommage : une page système garde son slug et son bouton de suppression. -->
+      <div id="page-edit-dialog" data-admin-dialog role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" data-close-page></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4">
+          <div class="bg-card rounded-xl border border-border shadow-2xl p-6 space-y-4 w-full max-w-md animate-in fade-in zoom-in-95">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold">{pageI18n.editPage}</h3>
+              <button type="button" data-close-page class="rounded-md p-1 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label={pageI18n.cancel}>
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+            <div class="space-y-3">
+              <div class="space-y-1.5">
+                <label for="edit-page-title" class="text-sm font-medium">{pageI18n.title}</label>
+                <input id="edit-page-title" class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              </div>
+              <div class="space-y-1.5">
+                <label for="edit-page-slug" class="text-sm font-medium">{pageI18n.slug}</label>
+                <div class="flex items-center gap-0">
+                  <span class="inline-flex h-9 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-xs text-muted-foreground">/</span>
+                  <input id="edit-page-slug" class="flex h-9 w-full rounded-r-md border border-input bg-background px-3 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                </div>
+                <p id="edit-page-hint" class="text-xs text-muted-foreground">{pageI18n.slugHint}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button id="btn-save-page-meta" type="button" class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">{pageI18n.save}</button>
+              <button id="btn-delete-page" type="button" class="inline-flex items-center rounded-md border border-destructive px-4 py-2 text-sm font-medium text-destructive hover:bg-destructive/10">{pageI18n.deletePage}</button>
+              <button type="button" data-close-page class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">{pageI18n.cancel}</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </>
   )}
 
-  <script is:inline define:vars={{ slug, locales }}>
+  <script is:inline define:vars={{ slug, locales, pageI18n }}>
     // Legal pages use LegalPageEditor with its own save/dirty handling.
     (function initGenericCmsEditor() {
     if (slug === 'legal') return;
@@ -144,6 +214,7 @@ const i18n = {
 
     let sections = [];
     let allContent = [];
+    let currentPage = null;
     let activeLocales = {};
     let draggedIdx = null;
     let activeTextarea = null;
@@ -475,6 +546,7 @@ const i18n = {
         var pagesRes = await API('listPages', {});
         var pages = Array.isArray(pagesRes?.data) ? pagesRes.data : (Array.isArray(pagesRes) ? pagesRes : []);
         var page = pages.find(function(p) { return p.slug === slug; });
+        currentPage = page || null;
         document.getElementById('page-title').textContent = page ? page.title : slug;
 
         var secRes = await API('listPageSections', { pageSlug: slug });
@@ -512,6 +584,102 @@ const i18n = {
         showToast('Erreur de chargement de la page', 'error');
       }
     }
+
+    // Renommage : la page système est verrouillée côté client et côté action.
+    function openPageEditDialog() {
+      var titleInput = document.getElementById('edit-page-title');
+      var slugInput = document.getElementById('edit-page-slug');
+      var hint = document.getElementById('edit-page-hint');
+      var deleteBtn = document.getElementById('btn-delete-page');
+      var isSystem = Boolean(currentPage && currentPage.isSystem);
+      if (!titleInput || !slugInput) return;
+      titleInput.value = currentPage?.title || slug;
+      slugInput.value = slug;
+      slugInput.disabled = isSystem;
+      if (hint) hint.textContent = isSystem ? pageI18n.systemLocked : pageI18n.slugHint;
+      if (deleteBtn) deleteBtn.classList.toggle('hidden', isSystem);
+      document.getElementById('page-edit-dialog')?.classList.remove('hidden');
+      titleInput.focus();
+    }
+
+    function closePageEditDialog() {
+      document.getElementById('page-edit-dialog')?.classList.add('hidden');
+    }
+
+    async function savePageMeta() {
+      var title = (document.getElementById('edit-page-title')?.value || '').trim();
+      var nextSlug = (document.getElementById('edit-page-slug')?.value || '').trim();
+      if (!title || !nextSlug) { showToast(pageI18n.titleRequired, 'warning'); return; }
+      if (!/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(nextSlug)) {
+        showToast(pageI18n.slugInvalid, 'warning');
+        return;
+      }
+      if (currentPage && currentPage.isSystem && nextSlug !== slug) {
+        showToast(pageI18n.systemLocked, 'warning');
+        return;
+      }
+      if (nextSlug !== slug) {
+        var pagesRes = await API('listPages', {});
+        var pages = Array.isArray(pagesRes?.data)
+          ? pagesRes.data
+          : (Array.isArray(pagesRes) ? pagesRes : []);
+        if (pages.some(function(p) { return p.slug === nextSlug; })) {
+          showToast(pageI18n.slugExists, 'warning');
+          return;
+        }
+      }
+      try {
+        var saved = await API('savePage', {
+          slug: nextSlug,
+          title: title,
+          isSystem: false,
+          sortOrder: currentPage?.sortOrder ?? 0,
+          currentSlug: slug,
+        });
+        if (saved?.error) {
+          showToast(saved.error.message || 'Erreur de mise à jour', 'error');
+          return;
+        }
+        dirtyMap.clear();
+        setDirtyIndicator();
+        if (nextSlug !== slug) {
+          window.location.href = '/admin/cms/' + encodeURIComponent(nextSlug);
+          return;
+        }
+        currentPage = Object.assign({}, currentPage || {}, { title: title });
+        document.getElementById('page-title').textContent = title;
+        closePageEditDialog();
+        showToast(pageI18n.saved, 'success');
+      } catch (err) {
+        showToast('Erreur : ' + (err?.message || 'Échec de la mise à jour'), 'error');
+      }
+    }
+
+    async function deleteCurrentPage() {
+      if (!confirm(pageI18n.confirmDelete + ' (' + slug + ')')) return;
+      try {
+        var deleted = await API('deletePage', { slug: slug });
+        if (deleted?.error) {
+          showToast(deleted.error.message || pageI18n.deleteError, 'error');
+          return;
+        }
+        dirtyMap.clear();
+        showToast(pageI18n.pageDeleted, 'success');
+        window.location.href = '/admin/cms';
+      } catch (err) {
+        showToast(pageI18n.deleteError, 'error');
+      }
+    }
+
+    document.getElementById('btn-edit-page')?.addEventListener('click', openPageEditDialog);
+    document.getElementById('btn-save-page-meta')?.addEventListener('click', savePageMeta);
+    document.getElementById('btn-delete-page')?.addEventListener('click', deleteCurrentPage);
+    document.querySelectorAll('[data-close-page]').forEach(function(el) {
+      el.addEventListener('click', closePageEditDialog);
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closePageEditDialog();
+    });
 
     document.getElementById('btn-save')?.addEventListener('click', saveAll);
 

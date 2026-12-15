@@ -79,6 +79,21 @@ describe("reviews", () => {
     expect(reviews[0].helpfulCount).toBe(1);
   });
 
+  it("filtre les avis d'administration par statut de modération", async () => {
+    const all = await read.listAdminReviews({ status: "all" });
+    expect(all.items).toHaveLength(2);
+
+    const approved = await read.listAdminReviews({ status: "approved" });
+    expect(approved.items.map((item) => item.body)).toEqual(["Excellent"]);
+
+    const pending = await read.listAdminReviews({ status: "pending" });
+    expect(pending.items.map((item) => item.body)).toEqual(["En attente"]);
+
+    expect((await read.listAdminReviews({ status: "rejected" })).items).toHaveLength(0);
+    expect((await read.listAdminPendingReviews()).items).toHaveLength(1);
+    expect((await read.listAdminReviews({ status: "approved", search: "attente" })).items).toHaveLength(0);
+  });
+
   it("reads the denormalised aggregate and recomputes it", async () => {
     expect(await read.getReviewStats("post", "review-post")).toEqual({ average100: 500, count: 1 });
     await client`UPDATE post_reviews SET moderation_state = 'approved' WHERE author_id = 'u2'`;

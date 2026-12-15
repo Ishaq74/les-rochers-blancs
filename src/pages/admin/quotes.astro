@@ -2,8 +2,10 @@
 import AdminLayout from '@/layouts/AdminLayout.astro';
 import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
-import { quoteTable } from '@/modules/guest-records/admin';
-import { guestRecordsLoaders } from '@/modules/guest-records/loaders';
+import { quoteTable } from '@/modules/invoicing/admin';
+import QuoteConvertActions from '@/modules/invoicing/components/admin/QuoteConvertActions.astro';
+import { invoicingLoaders } from '@/modules/invoicing/loaders';
+import { QUOTE_STATUSES } from '@/modules/invoicing/schema';
 import { t } from '@/core/i18n';
 export const prerender = false;
 const lang = 'fr';
@@ -11,9 +13,8 @@ const lang = 'fr';
 const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const rawStatus = Astro.url.searchParams.get('status') ?? '';
-const statuses = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'] as const;
-const status = statuses.find((value) => value === rawStatus) ?? '';
-const result = await guestRecordsLoaders.listAdminQuotes({ page, search, status, limit: 20 });
+const status = QUOTE_STATUSES.find((value) => value === rawStatus) ?? '';
+const result = await invoicingLoaders.listAdminQuotes({ page, search, status, limit: 20 });
 
 // Le descripteur porte les actions métier : chaque `kind` est transmis tel quel
 // dans l'événement, sans modifier le composant commun.
@@ -34,6 +35,15 @@ const i18n = {
   formPricePlaceholder: t('quotes.form.pricePlaceholder', lang),
 };
 const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
+const convertedNumber = Astro.url.searchParams.get('converted')?.trim() ?? '';
+const convertLabels = {
+  title: t('quotes.convert.title', lang),
+  dueDate: t('quotes.convert.dueDate', lang),
+  submit: t('quotes.convert.submit', lang),
+  cancel: t('common.cancel', lang),
+  converted: `${t('quotes.toast.converted', lang)} :`,
+  error: t('quotes.toast.errorConvert', lang),
+};
 ---
 
 <AdminLayout title={t('quotes.title', lang)} activeNav="quotes" lang={lang}>
@@ -49,27 +59,15 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
     <AdminTable lang={lang} model={table} />
   </div>
 
-  <!-- Convert to Invoice Dialog -->
-  <div id="convert-dialog" class="fixed inset-0 z-60 hidden">
-    <div class="fixed inset-0 bg-black/50" data-close-convert></div>
-    <div class="fixed inset-0 flex items-center justify-center p-4">
-      <div class="bg-card rounded-xl border border-border shadow-xl p-6 space-y-4 w-full max-w-sm">
-        <h3 class="text-lg font-semibold">{t('quotes.convert.title', lang)}</h3>
-        <form id="convert-form" class="space-y-4">
-          <input type="hidden" name="quoteId" />
-          <div class="space-y-1"><label class="text-sm font-medium">{t('quotes.convert.invoiceNumber', lang)}</label><input name="invoiceNumber" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
-          <div class="space-y-1"><label class="text-sm font-medium">{t('quotes.convert.dueDate', lang)}</label><input name="dueDate" type="date" required class="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" /></div>
-          <div class="flex gap-2">
-            <button type="submit" class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">{t('quotes.convert.submit', lang)}</button>
-            <button type="button" data-close-convert class="inline-flex items-center rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted">Annuler</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
+  <!-- Convert to Invoice: dialog, dispatch and generated-number feedback are owned by the invoicing module. -->
+  <QuoteConvertActions
+    convertedNumber={convertedNumber}
+    quotes={result.items.map((quote) => ({ id: quote.id, status: quote.status }))}
+    labels={convertLabels}
+  />
 
   <!-- Quote Edit Dialog -->
-  <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="edit-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="dialog-title" class="text-lg font-semibold">{t('quotes.newTitle', lang)}</h2>
@@ -115,7 +113,6 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
     const API=(a,b)=>fetch(`/_actions/${a}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
     function openD(){document.getElementById('edit-dialog')?.classList.remove('hidden')}function closeD(){document.getElementById('edit-dialog')?.classList.add('hidden')}
     document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeD));
-    document.querySelectorAll('[data-close-convert]').forEach(el=>el.addEventListener('click',()=>document.getElementById('convert-dialog')?.classList.add('hidden')));
 
     // Line items
     let lineIdx=0;
@@ -189,29 +186,17 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
       closeD();window.location.reload();
     });
 
-    window.convertQ=function(id){
-      const cf=document.getElementById('convert-form');cf.reset();
-      cf.querySelector('[name=quoteId]').value=id;
-      cf.querySelector('[name=dueDate]').value=new Date(Date.now()+30*86400000).toISOString().slice(0,10);
-      document.getElementById('convert-dialog')?.classList.remove('hidden');
-    };
-    document.getElementById('convert-form')?.addEventListener('submit',async e=>{
-      e.preventDefault();const f=e.target;
-      await API('convertQuoteToInvoice',{quoteId:f.querySelector('[name=quoteId]').value,invoiceNumber:f.invoiceNumber.value,dueDate:f.dueDate.value});
-      document.getElementById('convert-dialog')?.classList.add('hidden');window.location.reload();
-    });
-
     window.addEventListener('admin-table-action', async (event) => {
       const { kind, id } = event.detail;
       if (kind === 'edit') { window.edit(id); return; }
-      if (kind === 'convert') {
-        const quote = (quotes||[]).find(x=>x.id===id);
-        if (quote && quote.status !== 'converted') window.convertQ(id);
-        return;
-      }
+      if (kind !== 'delete') return;
       if (!confirm(i18n.confirmDelete)) return;
       await API('deleteQuote',{id});
       window.location.reload();
     });
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

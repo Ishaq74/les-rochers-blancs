@@ -8,6 +8,7 @@ import {
   integer,
   numeric,
   date,
+  jsonb,
   uniqueIndex,
   index,
   foreignKey,
@@ -28,12 +29,39 @@ export const reservationTypeEnum = pgEnum('reservation_type', [
   'room', 'restaurant',
 ]);
 
-export const invoiceStatusEnum = pgEnum('invoice_status', [
-  'draft', 'sent', 'paid', 'overdue', 'cancelled',
+/**
+ * The single writable invoice-status vocabulary. Cancellation is never a
+ * status: it is derived from a cancellation CreditNote (ADR 0010), so nothing
+ * in the application writes `cancelled` here or anywhere else.
+ */
+export const INVOICE_STATUSES = ['draft', 'sent', 'paid', 'overdue'] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+export const invoiceStatusEnum = pgEnum('invoice_status', INVOICE_STATUSES);
+
+/** A correction document: an avoir (`credit`) or a full `cancellation`. */
+export const creditNoteKindEnum = pgEnum('credit_note_kind', [
+  'credit', 'cancellation',
 ]);
 
-export const quoteStatusEnum = pgEnum('quote_status', [
-  'draft', 'sent', 'accepted', 'rejected', 'expired', 'converted',
+/** The lifecycle events recorded in the append-only invoice journal. */
+export const invoiceEventTypeEnum = pgEnum('invoice_event_type', [
+  'issued', 'credit_note', 'cancelled', 'sent', 'send_failed',
+]);
+
+export const QUOTE_STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
+export const quoteStatusEnum = pgEnum('quote_status', QUOTE_STATUSES);
+
+/** Logical separation of the active database from the intermediate archive. */
+export const invoiceArchiveStateEnum = pgEnum('invoice_archive_state', [
+  'active', 'intermediate_archive',
+]);
+
+/** Both successful and denied account document reads are journalised. */
+export const accountDocumentAccessOutcomeEnum = pgEnum('account_document_access_outcome', [
+  'granted', 'denied',
 ]);
 
 export const moderationStateEnum = pgEnum('moderation_state', [
@@ -236,6 +264,8 @@ export const blogPostTranslations = pgTable('blog_post_translations', {
 export const comments = pgTable('comments', {
   id: uuid('id').defaultRandom().primaryKey(),
   postId: uuid('post_id').notNull().references(() => blogPosts.id, { onDelete: 'cascade' }),
+  /** Auteur authentifié : un Account, jamais un Guest (ADR 0009). */
+  authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
   authorName: text('author_name').notNull(),
   authorEmail: text('author_email').notNull(),
   content: text('content').notNull(),
@@ -322,6 +352,7 @@ export const invoiceItems = pgTable('invoice_items', {
   description: text('description').notNull(),
   quantity: numeric('quantity').notNull().default('1'),
   unitPrice: numeric('unit_price').notNull(),
+  taxRate: numeric('tax_rate').notNull().default('20'),
   total: numeric('total').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
@@ -355,9 +386,144 @@ export const quoteItems = pgTable('quote_items', {
   description: text('description').notNull(),
   quantity: numeric('quantity').notNull().default('1'),
   unitPrice: numeric('unit_price').notNull(),
+  taxRate: numeric('tax_rate').notNull().default('20'),
   total: numeric('total').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
 });
+
+// =====================================================
+// INVOICING — SEQUENTIAL NUMBERING AND IMMUTABLE SNAPSHOT
+// =====================================================
+
+/** One row per (series, year). The counter only ever moves forward. */
+export const invoiceSequences = pgTable('invoice_sequences', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  series: text('series').notNull().default('F'),
+  year: integer('year').notNull(),
+  lastNumber: integer('last_number').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_invoice_sequences_series_year').on(table.series, table.year),
+]);
+
+/**
+ * The frozen document. It is written once at emission and never updated:
+ * later changes to a Customer or to draft lines cannot rewrite history.
+ */
+export const invoiceSnapshots = pgTable('invoice_snapshots', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  schemaVersion: integer('schema_version').notNull().default(1),
+  series: text('series').notNull(),
+  year: integer('year').notNull(),
+  sequence: integer('sequence').notNull(),
+  number: text('number').notNull(),
+  issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  data: jsonb('data').notNull(),
+}, (table) => [
+  uniqueIndex('uq_invoice_snapshots_invoice').on(table.invoiceId),
+]);
+
+/**
+ * An issued invoice is never rewritten: both an avoir and a cancellation are
+ * new documents. Each consumes its own number from `invoice_sequences` and
+ * carries an exact, frozen reference (number + date) to the original invoice.
+ */
+export const creditNotes = pgTable('credit_notes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  number: text('number').notNull().unique(),
+  series: text('series').notNull(),
+  year: integer('year').notNull(),
+  sequence: integer('sequence').notNull(),
+  originalInvoiceId: uuid('original_invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  originalInvoiceNumber: text('original_invoice_number').notNull(),
+  originalInvoiceDate: date('original_invoice_date').notNull(),
+  kind: creditNoteKindEnum('kind').notNull(),
+  reason: text('reason'),
+  total: numeric('total').notNull().default('0'),
+  issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  data: jsonb('data').notNull(),
+}, (table) => [
+  index('idx_credit_notes_original_invoice').on(table.originalInvoiceId),
+  uniqueIndex('uq_credit_notes_one_cancellation').on(table.originalInvoiceId).where(sql`${table.kind} = 'cancellation'`),
+]);
+
+/**
+ * Append-only journal of the invoice lifecycle. Events are written by the
+ * actions that cause them; neither application code nor SQL may update or
+ * delete an event (a database trigger enforces this at the storage boundary).
+ */
+export const invoiceEvents = pgTable('invoice_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  eventType: invoiceEventTypeEnum('event_type').notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+  documentNumber: text('document_number').notNull(),
+  detail: text('detail'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_invoice_events_invoice').on(table.invoiceId, table.occurredAt),
+]);
+
+/**
+ * One emitted Factur-X document per issued invoice: a PDF/A-3 envelope and
+ * its attached EN 16931 XML, both generated from the immutable snapshot.
+ * Written once; a correction is a separate document, never an update here.
+ */
+export const invoiceDocuments = pgTable('invoice_documents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  schemaVersion: integer('schema_version').notNull().default(1),
+  profile: text('profile').notNull(),
+  formatVersion: text('format_version').notNull(),
+  pdfStorageKey: text('pdf_storage_key').notNull(),
+  pdfSha256: text('pdf_sha256').notNull(),
+  pdfSize: integer('pdf_size').notNull(),
+  xmlStorageKey: text('xml_storage_key').notNull(),
+  xmlSha256: text('xml_sha256').notNull(),
+  xmlSize: integer('xml_size').notNull(),
+  validationReport: jsonb('validation_report').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_invoice_documents_invoice').on(table.invoiceId),
+]);
+
+/**
+ * Retention metadata in a separate table: invoices are never deleted, they
+ * move from the active area to a restricted intermediate archive. The ten-year
+ * deadline runs from the close of the financial year of issue (S6, S8, S9).
+ */
+export const invoiceArchive = pgTable('invoice_archive', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  invoiceId: uuid('invoice_id').notNull().references(() => invoices.id, { onDelete: 'restrict' }),
+  retentionUntil: date('retention_until').notNull(),
+  retentionYears: integer('retention_years').notNull().default(10),
+  archiveState: invoiceArchiveStateEnum('archive_state').notNull().default('active'),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex('uq_invoice_archive_invoice').on(table.invoiceId),
+  index('idx_invoice_archive_state').on(table.archiveState),
+]);
+
+/**
+ * Access journal for the account area. Deliberately has no foreign keys: the
+ * trace must survive deletion of a Customer or an Account (S8, S10). Rows are
+ * append-only by convention; no action updates or deletes them.
+ */
+export const accountDocumentAccesses = pgTable('account_document_accesses', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  accountId: text('account_id').notNull(),
+  customerId: uuid('customer_id'),
+  invoiceId: uuid('invoice_id').notNull(),
+  outcome: accountDocumentAccessOutcomeEnum('outcome').notNull(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_account_document_accesses_account').on(table.accountId, table.occurredAt),
+  index('idx_account_document_accesses_invoice').on(table.invoiceId, table.occurredAt),
+]);
 
 // =====================================================
 // MEDIA
@@ -520,6 +686,8 @@ export const partners = pgTable('partners', {
 
 export const contactMessages = pgTable('contact_messages', {
   id: uuid('id').defaultRandom().primaryKey(),
+  /** The authenticated sender, when one was signed in. Email remains untrusted. */
+  userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
   name: text('name').notNull(),
   email: text('email').notNull(),
   message: text('message').notNull(),
@@ -528,6 +696,7 @@ export const contactMessages = pgTable('contact_messages', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index('idx_contact_messages_read').on(table.isRead),
+  index('idx_contact_messages_user').on(table.userId),
 ]);
 
 // =====================================================

@@ -1,7 +1,15 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 
-export const INTAKE_SCOPES = ["login", "contact", "comment", "review"] as const;
+export const INTAKE_SCOPES = [
+  "login",
+  "signUp",
+  "passwordReset",
+  "verificationEmail",
+  "contact",
+  "comment",
+  "review",
+] as const;
 export type IntakeScope = (typeof INTAKE_SCOPES)[number];
 
 export interface CounterStore {
@@ -15,6 +23,11 @@ export interface ThrottleResult {
 
 const LIMITS: Record<IntakeScope, { windowMs: number; max: number }> = {
   login: { windowMs: 15 * 60 * 1000, max: 10 },
+  // Account-takeover and mailbox-flood endpoints get their own conservative
+  // buckets, separate from the login and public-content scopes.
+  signUp: { windowMs: 15 * 60 * 1000, max: 3 },
+  passwordReset: { windowMs: 15 * 60 * 1000, max: 3 },
+  verificationEmail: { windowMs: 15 * 60 * 1000, max: 3 },
   contact: { windowMs: 60 * 60 * 1000, max: 5 },
   comment: { windowMs: 60 * 60 * 1000, max: 5 },
   review: { windowMs: 60 * 60 * 1000, max: 5 },
@@ -22,6 +35,9 @@ const LIMITS: Record<IntakeScope, { windowMs: number; max: number }> = {
 
 const TARGETS: Record<IntakeScope, string> = {
   login: "/api/auth/sign-in/email",
+  signUp: "/api/auth/sign-up/email",
+  passwordReset: "/api/auth/request-password-reset",
+  verificationEmail: "/api/auth/send-verification-email",
   contact: "/_actions/sendContact",
   comment: "/_actions/submitComment",
   review: "/_actions/submitReview",
@@ -65,27 +81,71 @@ export function createPostgresCounterStore(
   };
 }
 
+function normalizeAddress(value: string | null | undefined): string {
+  const address = (value ?? "").trim().toLowerCase();
+  if (!address) return "";
+  if (address.startsWith("::ffff:")) return address.slice(7);
+  if (address === "::1") return "127.0.0.1";
+  return address;
+}
+
+/**
+ * Trusted reverse proxies are opt-in. Without an explicit, comma-separated
+ * list, forwarding headers are pure attacker input and must be ignored.
+ */
+export function resolveTrustedProxies(env: NodeJS.ProcessEnv = process.env): readonly string[] {
+  const raw = env.TRUSTED_PROXY_IPS ?? env.TRUSTED_PROXIES ?? "";
+  return raw.split(",").map((part) => normalizeAddress(part)).filter(Boolean);
+}
+
 export interface IntakePolicy {
-  clientIp(headers: Headers): string;
+  /**
+   * `clientAddress` comes from Astro (the socket peer), never from a header.
+   * Forwarding headers are consulted only when that peer is a trusted proxy.
+   */
+  clientIp(clientAddress: string | Headers | null | undefined, headers?: Headers): string;
   isHoneypot(value: string | undefined | null): boolean;
   throttle(scope: IntakeScope, identity: string): Promise<ThrottleResult>;
 }
 
 export function createIntakePolicy(
-  options: { clock?: () => number; store?: CounterStore } = {},
+  options: {
+    clock?: () => number;
+    store?: CounterStore;
+    trustedProxies?: readonly string[];
+    /** Auth account endpoints are strictly throttled in production; local QA may sign up many times. */
+    authMax?: number;
+  } = {},
 ): IntakePolicy {
   const clock = options.clock ?? Date.now;
   const store = options.store ?? createPostgresCounterStore();
+  const trustedProxies = (options.trustedProxies ?? []).map(normalizeAddress).filter(Boolean);
+  const authMax = options.authMax ?? (process.env.NODE_ENV === 'production' ? 3 : 100);
 
   return {
-    clientIp(headers) {
-      const forwarded = headers.get("x-forwarded-for");
-      if (forwarded) {
-        const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean);
-        const last = parts.at(-1);
-        if (last) return last;
+    clientIp(clientAddress, headers) {
+      // Tolerate the old call shape, but never let headers become the identity
+      // on their own: no socket address means no trusted proxy.
+      if (clientAddress instanceof Headers) {
+        headers = clientAddress;
+        clientAddress = undefined;
       }
-      return headers.get("x-real-ip")?.trim() || "unknown";
+      const socket = normalizeAddress(typeof clientAddress === "string" ? clientAddress : undefined);
+      const fromTrustedProxy = Boolean(socket) && trustedProxies.includes(socket);
+      if (!fromTrustedProxy) return socket || "unknown";
+
+      const forwarded = headers?.get("x-forwarded-for");
+      if (forwarded) {
+        const parts = forwarded.split(",").map(normalizeAddress).filter(Boolean);
+        // The right-most address was appended by the closest proxy. Walk
+        // leftwards over any further trusted proxies to find the real client.
+        for (let index = parts.length - 1; index >= 0; index -= 1) {
+          if (!trustedProxies.includes(parts[index])) return parts[index];
+        }
+      }
+      const realIp = normalizeAddress(headers?.get("x-real-ip"));
+      if (realIp && !trustedProxies.includes(realIp)) return realIp;
+      return socket || "unknown";
     },
 
     isHoneypot(value) {
@@ -94,8 +154,11 @@ export function createIntakePolicy(
 
     async throttle(scope, identity) {
       const { windowMs, max } = LIMITS[scope];
+      const isAuthAccountEndpoint =
+        scope === 'signUp' || scope === 'passwordReset' || scope === 'verificationEmail';
+      const effectiveMax = isAuthAccountEndpoint ? authMax : max;
       const count = await store.hit(`${scope}:${identity}`, clock(), windowMs);
-      return { allowed: count <= max, retryAfterMs: windowMs };
+      return { allowed: count <= effectiveMax, retryAfterMs: windowMs };
     },
   };
 }
@@ -112,4 +175,5 @@ export const intake = createIntakePolicy({
     process.env.NODE_ENV === "production"
       ? createPostgresCounterStore()
       : createMemoryCounterStore(),
+  trustedProxies: resolveTrustedProxies(),
 });

@@ -8,6 +8,62 @@
       "when": 1797266191562,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797270687567,
+      "tag": "0001_invoicing_immutable_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797272091726,
+      "tag": "0002_credit_notes_credit_and_cancellation",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797273055196,
+      "tag": "0003_invoice_lifecycle_event_journal",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797275079254,
+      "tag": "0004_invoice_emission_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797278282994,
+      "tag": "0005_invoice_archive_and_account_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797279739465,
+      "tag": "0006_comment_author_account_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797280000000,
+      "tag": "0007_invoice_send_failed_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797359567130,
+      "tag": "0008_security_account_contact_scoping",
+      "breakpoints": true
     }
   ]
 }

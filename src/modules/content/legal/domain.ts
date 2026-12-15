@@ -1,4 +1,5 @@
 import { getSection, type Locale } from '@/core/i18n';
+import { interpolateLegalText } from './template-vars';
 
 /** Clés CMS de la page légale, dans l'ordre des onglets (index i18n 0 à 3). */
 export const LEGAL_PAGE_SLUG = 'legal';
@@ -86,10 +87,12 @@ export function parseLegalItems(value: string | undefined): LegalItem[] | undefi
 /**
  * Applique les lignes CMS (`<sectionKey>.<locale>.<fieldKey>`) à la vue i18n.
  * Un champ CMS absent ou invalide est remplacé par sa valeur i18n, section par section.
+ * Les réglages du site sont résolus ici, au seam : la page reste un adaptateur.
  */
 export function buildLegalSections(
   cms: ReadonlyMap<string, string>,
   locale: Locale,
+  settings: ReadonlyMap<string, string> = new Map<string, string>(),
 ): LegalSectionsView {
   const fallback = legalFallbackView(locale);
   const normalizedLocale = locale.split('-')[0];
@@ -107,5 +110,18 @@ export function buildLegalSections(
       items: items ?? section.items,
     };
   });
-  return { eyebrow: fallback.eyebrow, heading: fallback.heading, sections };
+
+  return {
+    eyebrow: fallback.eyebrow,
+    heading: fallback.heading,
+    sections: sections.map((section) => ({
+      ...section,
+      title: interpolateLegalText(section.title, settings),
+      ...(section.intro ? { intro: interpolateLegalText(section.intro, settings) } : {}),
+      items: section.items.map((item) => ({
+        question: interpolateLegalText(item.question, settings),
+        answer: interpolateLegalText(item.answer, settings),
+      })),
+    })),
+  };
 }

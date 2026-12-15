@@ -3,25 +3,25 @@ import { z } from 'astro/zod';
 import { db } from '@/db';
 import { and, asc, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import * as schema from '@/db/schema';
-import { adminGuard, escapeLikePattern, localeField, paginate, paginationInput, uuidField } from '@/core/action-contract';
+import { adminGuard, escapeLikePattern, paginate, paginationInput, uuidField } from '@/core/action-contract';
 import { assertModerationTransition } from '@/core/moderation';
-import { blogLoaders } from '@/modules/blog/loaders';
-import { saveCategoryInput, savePostInput, submitCommentInput, toggleBlogReactionInput } from '@/modules/blog/validation';
+import { editCommentInput, saveCategoryInput, savePostInput, submitCommentInput, toggleBlogReactionInput } from '@/modules/blog/validation';
 import { intake } from '@/core/intake-policy';
 
+type Database = typeof db;
 type PostConditions = ReturnType<typeof and>;
 
-async function adminPostPage(conditions: PostConditions | undefined, page: number, limit: number) {
+async function adminPostPage(database: Database, conditions: PostConditions | undefined, page: number, limit: number) {
   const { offset } = paginate(page, limit);
-  const rows = await db.select().from(schema.blogPosts).where(conditions)
+  const rows = await database.select().from(schema.blogPosts).where(conditions)
     .orderBy(desc(schema.blogPosts.createdAt)).limit(limit).offset(offset);
   const [translations, authors, categoryLinks, totals] = await Promise.all([
-    db.select().from(schema.blogPostTranslations),
-    db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user),
-    db.select({ postId: schema.blogPostCategories.postId, slug: schema.blogCategories.slug })
+    database.select().from(schema.blogPostTranslations),
+    database.select({ id: schema.user.id, name: schema.user.name }).from(schema.user),
+    database.select({ postId: schema.blogPostCategories.postId, slug: schema.blogCategories.slug })
       .from(schema.blogPostCategories)
       .leftJoin(schema.blogCategories, eq(schema.blogPostCategories.categoryId, schema.blogCategories.id)),
-    db.select({ value: count() }).from(schema.blogPosts).where(conditions),
+    database.select({ value: count() }).from(schema.blogPosts).where(conditions),
   ]);
   const total = totals[0]?.value ?? 0;
   return {
@@ -37,19 +37,20 @@ async function adminPostPage(conditions: PostConditions | undefined, page: numbe
   };
 }
 
-async function moderateComment(id: string, next: 'approved' | 'rejected', role: string | undefined | null) {
-  const [current] = await db.select({ moderationState: schema.comments.moderationState })
+async function moderateComment(database: Database, id: string, next: 'approved' | 'rejected', role: string | undefined | null) {
+  const [current] = await database.select({ moderationState: schema.comments.moderationState })
     .from(schema.comments)
     .where(eq(schema.comments.id, id))
     .limit(1);
   if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
   assertModerationTransition(current.moderationState, next, { role });
-  await db.update(schema.comments)
+  await database.update(schema.comments)
     .set({ moderationState: next })
     .where(and(eq(schema.comments.id, id), eq(schema.comments.moderationState, current.moderationState)));
   return { success: true };
 }
-export const blogActions = {
+export function createBlogActions(database: Database = db) {
+  const actions = {
 
   // BLOG POSTS
   // -------------------------------------------------
@@ -62,7 +63,7 @@ export const blogActions = {
       let conditions = publishedCond;
 
       if (escapedSearch) {
-        const matches = await db.select({ postId: schema.blogPostTranslations.postId })
+        const matches = await database.select({ postId: schema.blogPostTranslations.postId })
           .from(schema.blogPostTranslations)
           .where(ilike(schema.blogPostTranslations.title, `%${escapedSearch}%`));
         const slugMatch = ilike(schema.blogPosts.slug, `%${escapedSearch}%`);
@@ -75,7 +76,7 @@ export const blogActions = {
       }
 
       if (input.categoryId) {
-        const links = await db.select({ postId: schema.blogPostCategories.postId })
+        const links = await database.select({ postId: schema.blogPostCategories.postId })
           .from(schema.blogPostCategories)
           .where(eq(schema.blogPostCategories.categoryId, input.categoryId));
         if (links.length === 0) {
@@ -84,7 +85,7 @@ export const blogActions = {
         conditions = and(conditions, inArray(schema.blogPosts.id, links.map((link) => link.postId)));
       }
 
-      return adminPostPage(conditions, input.page, input.limit);
+      return adminPostPage(database, conditions, input.page, input.limit);
     },
   }),
   saveBlogPost: defineAction({
@@ -100,7 +101,7 @@ export const blogActions = {
       // Validation métier : chaque identifiant envoyé doit désigner une catégorie
       // existante, sinon on échoue avant toute écriture plutôt que de le ignorer.
       if (categoryIds.length > 0) {
-        const known = await db.select({ id: schema.blogCategories.id })
+        const known = await database.select({ id: schema.blogCategories.id })
           .from(schema.blogCategories)
           .where(inArray(schema.blogCategories.id, categoryIds));
         const knownIds = new Set(known.map((row) => row.id));
@@ -122,7 +123,7 @@ export const blogActions = {
           : data.isPublished && !id ? { publishedAt: new Date() } : {}),
       };
 
-      return db.transaction(async (tx) => {
+      return database.transaction(async (tx) => {
         let postId: string;
 
         if (id) {
@@ -162,38 +163,9 @@ export const blogActions = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      await db.delete(schema.blogPosts).where(eq(schema.blogPosts.id, input.id));
+      await database.delete(schema.blogPosts).where(eq(schema.blogPosts.id, input.id));
       return { success: true };
     },
-  }),
-
-  // -------------------------------------------------
-  // PUBLIC BLOG
-  // -------------------------------------------------
-  getPublicBlogPosts: defineAction({
-    input: z.object({ locale: localeField, ...paginationInput, categorySlug: z.string().optional() }),
-    handler: async (input) => {
-      return blogLoaders.listPublishedPosts({
-        locale: input.locale,
-        page: input.page,
-        limit: input.limit,
-        categorySlug: input.categorySlug,
-      });
-    },
-  }),
-
-  getPublicBlogPost: defineAction({
-    input: z.object({ slug: z.string(), locale: localeField }),
-    handler: async (input) => {
-      const post = await blogLoaders.getPublishedPostBySlug(input.slug, input.locale);
-      if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
-      return post;
-    },
-  }),
-
-  listPublicBlogCategories: defineAction({
-    input: z.object({ locale: localeField }),
-    handler: async (input) => blogLoaders.listCategories(input.locale),
   }),
 
   // -------------------------------------------------
@@ -202,8 +174,8 @@ export const blogActions = {
   listBlogCategories: defineAction({
     handler: async (_input, ctx) => {
       adminGuard(ctx);
-      const rows = await db.select().from(schema.blogCategories).orderBy(asc(schema.blogCategories.sortOrder));
-      const translations = await db.select().from(schema.blogCategoryTranslations);
+      const rows = await database.select().from(schema.blogCategories).orderBy(asc(schema.blogCategories.sortOrder));
+      const translations = await database.select().from(schema.blogCategoryTranslations);
       return rows.map((row) => ({
         ...row,
         translations: translations.filter((translation) => translation.categoryId === row.id),
@@ -216,7 +188,7 @@ export const blogActions = {
     handler: async (input, ctx) => {
       adminGuard(ctx);
       const { translations, id, ...data } = input;
-      return db.transaction(async (tx) => {
+      return database.transaction(async (tx) => {
         let categoryId: string;
         if (id) {
           await tx.update(schema.blogCategories)
@@ -244,7 +216,7 @@ export const blogActions = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      await db.delete(schema.blogCategories).where(eq(schema.blogCategories.id, input.id));
+      await database.delete(schema.blogCategories).where(eq(schema.blogCategories.id, input.id));
       return { success: true };
     },
   }),
@@ -256,7 +228,7 @@ export const blogActions = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderateComment(input.id, 'approved', ctx.locals.user?.role);
+      return moderateComment(database, input.id, 'approved', ctx.locals.user?.role);
     },
   }),
 
@@ -264,14 +236,14 @@ export const blogActions = {
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      return moderateComment(input.id, 'rejected', ctx.locals.user?.role);
+      return moderateComment(database, input.id, 'rejected', ctx.locals.user?.role);
     },
   }),
   deleteComment: defineAction({
     input: z.object({ id: uuidField }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
-      await db.delete(schema.comments).where(eq(schema.comments.id, input.id));
+      await database.delete(schema.comments).where(eq(schema.comments.id, input.id));
       return { success: true };
     },
   }),
@@ -279,11 +251,15 @@ export const blogActions = {
   submitComment: defineAction({
     accept: 'form',
     input: submitCommentInput,
-    handler: async (input) => {
+    handler: async (input, ctx) => {
+      // Un Guest est uniquement un visiteur : la soumission exige un Account.
+      if (!ctx.locals.user) {
+        throw new ActionError({ code: 'UNAUTHORIZED', message: 'An account is required to comment' });
+      }
       if (intake.isHoneypot(input._honey)) {
         throw new ActionError({ code: 'BAD_REQUEST', message: 'Bot detected' });
       }
-      const [post] = await db.select({ id: schema.blogPosts.id })
+      const [post] = await database.select({ id: schema.blogPosts.id })
         .from(schema.blogPosts)
         .where(and(
           eq(schema.blogPosts.id, input.postId),
@@ -291,14 +267,44 @@ export const blogActions = {
         ));
       if (!post) throw new ActionError({ code: 'NOT_FOUND', message: 'Post not found' });
 
-      const [comment] = await db.insert(schema.comments).values({
+      const [comment] = await database.insert(schema.comments).values({
         postId: input.postId,
-        authorName: input.authorName.trim(),
-        authorEmail: input.authorEmail.trim(),
+        authorId: ctx.locals.user.id,
+        authorName: ctx.locals.user.name.trim(),
+        authorEmail: ctx.locals.user.email.trim(),
         content: input.content.trim(),
       }).returning({ id: schema.comments.id });
 
       return { id: comment.id, status: 'pending' as const };
+    },
+  }),
+
+  editComment: defineAction({
+    accept: 'json',
+    input: editCommentInput,
+    handler: async (input, ctx) => {
+      if (!ctx.locals.user) {
+        throw new ActionError({ code: 'UNAUTHORIZED', message: 'An account is required to edit a comment' });
+      }
+      const [current] = await database.select({ authorId: schema.comments.authorId })
+        .from(schema.comments)
+        .where(eq(schema.comments.id, input.id))
+        .limit(1);
+      if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Comment not found' });
+      // Le lien d'auteur est la seule autorité : le nom affiché peut être ancien.
+      if (current.authorId !== ctx.locals.user.id) {
+        throw new ActionError({ code: 'FORBIDDEN', message: 'You can only edit your own comment' });
+      }
+
+      // Toute édition modifie le texte modéré : elle repasse par la file,
+      // y compris depuis un état approuvé ou rejeté (ADR 0009).
+      await database.update(schema.comments)
+        .set({ content: input.content.trim(), moderationState: 'pending' })
+        .where(and(
+          eq(schema.comments.id, input.id),
+          eq(schema.comments.authorId, ctx.locals.user.id),
+        ));
+      return { id: input.id, status: 'pending' as const };
     },
   }),
 
@@ -309,7 +315,7 @@ export const blogActions = {
       const user = ctx.locals.user;
       if (!user) throw new ActionError({ code: 'UNAUTHORIZED', message: 'An account is required' });
 
-      return db.transaction(async (tx) => {
+      return database.transaction(async (tx) => {
         const [post] = await tx.select({ id: schema.blogPosts.id })
           .from(schema.blogPosts)
           .where(and(
@@ -359,5 +365,10 @@ export const blogActions = {
   }),
 
   // -------------------------------------------------
-};
+  };
+
+  return actions;
+}
+
+export const blogActions = createBlogActions();
 

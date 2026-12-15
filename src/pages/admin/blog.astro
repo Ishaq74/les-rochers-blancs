@@ -61,7 +61,7 @@ const i18n = {
   </div>
 
   <!-- Blog Post Dialog -->
-  <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="edit-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-2xl overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="dialog-title" class="text-lg font-semibold">{t('blog.newTitle', lang)}</h2>
@@ -348,5 +348,9 @@ const i18n = {
     });
 
     await loadCategories();
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

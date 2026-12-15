@@ -50,3 +50,44 @@ export function createFreshnessPolicy(options: {
 }
 
 export const freshness = createFreshnessPolicy();
+
+/**
+ * Read policies are scoped to the database instance so an injected test
+ * database never observes values cached from another one. Production uses the
+ * shared policy above, which admin actions invalidate through declareChange.
+ */
+const databasePolicies = new WeakMap<object, FreshnessPolicy>();
+
+export function freshnessFor(database: object, defaultDatabase: object): FreshnessPolicy {
+  if (database === defaultDatabase) return freshness;
+  let policy = databasePolicies.get(database);
+  if (!policy) {
+    policy = createFreshnessPolicy();
+    databasePolicies.set(database, policy);
+  }
+  return policy;
+}
+
+/** Routes backed by build-time / public files that never change at runtime. */
+const IMMUTABLE_ASSET_PATH =
+  /^\/(?:_astro|images|videos)\/|^\/(?:favicon\.ico|icon-[^/]+\.png)$/;
+
+export type CacheDecision = 'immutable' | 'revalidate' | 'no-store';
+
+/** Pure HTTP freshness decision, shared by the middleware and its tests. */
+export function cacheDecisionFor(
+  pathname: string,
+  options: { isDev?: boolean; isPrivate?: boolean; status?: number } = {},
+): CacheDecision {
+  if (options.isPrivate || (options.status ?? 200) >= 400) return 'no-store';
+  if (options.isDev) return 'revalidate';
+  return IMMUTABLE_ASSET_PATH.test(pathname) ? 'immutable' : 'revalidate';
+}
+
+export function cacheControlFor(decision: CacheDecision): string {
+  switch (decision) {
+    case 'immutable': return 'public, max-age=31536000, immutable';
+    case 'revalidate': return 'no-cache, must-revalidate';
+    case 'no-store': return 'private, no-store';
+  }
+}

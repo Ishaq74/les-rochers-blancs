@@ -11,11 +11,13 @@ interface Props {
     createdAt: Date | string;
     authorName: string;
     helpfulCount: number;
+    viewerHasVoted?: boolean;
   };
   lang: Locale;
 }
 
 const { review, lang } = Astro.props;
+const voted = Boolean(review.viewerHasVoted);
 ---
 
 <Card>
@@ -25,8 +27,17 @@ const { review, lang } = Astro.props;
   </CardHeader>
   <CardContent>
     {review.body && <p class="whitespace-pre-wrap">{review.body}</p>}
-    <Button type="button" variant="ghost" size="sm" class="mt-2 h-auto p-0" data-helpful={review.id}>
-      {t('reviews.helpful', lang)} ({review.helpfulCount})
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      class="mt-2 h-auto p-0"
+      data-helpful={review.id}
+      data-voted={voted ? 'true' : 'false'}
+      aria-pressed={voted}
+    >
+      <span data-helpful-label>{voted ? t('reviews.table.withdrawVote', lang) : t('reviews.helpful', lang)}</span>
+      (<span data-helpful-count>{review.helpfulCount}</span>)
     </Button>
   </CardContent>
 </Card>

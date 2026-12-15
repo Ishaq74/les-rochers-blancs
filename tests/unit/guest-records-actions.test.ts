@@ -71,16 +71,24 @@ vi.mock('@/db', () => {
     },
   };
 
+  const select = () => ({
+    from: () => ({
+      where: () => Promise.resolve([{ id: 'generated-id', status: 'draft' }]),
+    }),
+  });
+
   return {
     db: {
       ...tx,
-      transaction: async (fn: (transaction: typeof tx) => unknown) => fn(tx),
+      select,
+      transaction: async (fn: (transaction: typeof tx & { select: typeof select }) => unknown) => fn({ ...tx, select }),
     },
   };
 });
 
 import * as schema from '@/db/schema';
 import { guestRecordsActions } from '@/modules/guest-records/actions';
+import { invoicingActions } from '@/modules/invoicing/actions';
 
 type Action = {
   handler: (input: Record<string, unknown>, ctx: unknown) => Promise<unknown>;
@@ -105,8 +113,8 @@ const quoteInput = {
   items: [ITEM],
 };
 
-const saveInvoice = guestRecordsActions.saveInvoice as unknown as Action;
-const saveQuote = guestRecordsActions.saveQuote as unknown as Action;
+const saveInvoice = invoicingActions.saveInvoice as unknown as Action;
+const saveQuote = invoicingActions.saveQuote as unknown as Action;
 const saveReservation = guestRecordsActions.saveReservation as unknown as Action;
 
 describe('Guest records actions', () => {
@@ -178,10 +186,10 @@ describe('Guest records actions', () => {
 
   it('does not register the dead list actions any more', () => {
     expect(Object.keys(guestRecordsActions)).toEqual(expect.not.arrayContaining([
-      'listInvoices', 'listQuotes', 'listReservations', 'listContactMessages',
+      'listInvoices', 'listQuotes', 'listReservations', 'listContactMessages', 'listClients',
     ]));
     expect(Object.keys(guestRecordsActions)).toEqual(expect.arrayContaining([
-      'listClients', 'listInvoiceItems', 'listQuoteItems', 'convertQuoteToInvoice',
+      'saveClient', 'deleteClient', 'saveReservation', 'deleteReservation',
     ]));
   });
 });

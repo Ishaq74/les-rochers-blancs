@@ -54,12 +54,13 @@ const i18n = {
   </div>
 
   <!-- Comment Detail Dialog -->
-  <div id="detail-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="detail-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 class="text-lg font-semibold">{t('comments.table.comment', lang)}</h2>
       <div class="space-y-3">
         <div><span class="text-xs text-muted-foreground">{t('comments.table.author', lang)}</span><p id="det-author" class="font-medium"></p></div>
+        <div><span class="text-xs text-muted-foreground">{t('comments.table.account', lang)}</span><p id="det-account" class="font-medium"></p></div>
         <div><span class="text-xs text-muted-foreground">{t('contact.emailLabel', lang)}</span><p id="det-email" class="font-medium"></p></div>
         <div><span class="text-xs text-muted-foreground">{t('comments.table.article', lang)}</span><p id="det-post"></p></div>
         <div><span class="text-xs text-muted-foreground">{t('comments.table.date', lang)}</span><p id="det-date"></p></div>
@@ -86,6 +87,7 @@ const i18n = {
       const row = comments.find((item) => item.id === id);
       if (!row) return;
       document.getElementById('det-author').textContent = row.authorName;
+      document.getElementById('det-account').textContent = row.authorId || '—';
       document.getElementById('det-email').textContent = row.authorEmail;
       document.getElementById('det-post').textContent = row.postSlug || '—';
       document.getElementById('det-date').textContent = row.createdAt
@@ -143,5 +145,9 @@ const i18n = {
       if (event.detail.kind === 'edit') window.view(id);
       else if (event.detail.kind === 'delete') window.del(id);
     });
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

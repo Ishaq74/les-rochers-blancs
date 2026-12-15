@@ -70,6 +70,56 @@ add('9a000000-0000-4000-8000-00000000000a', {
   zh: ['龙胆草焦糖布丁', '注入阿尔卑斯龙胆草利口酒的焦糖布丁'],
 });
 
+// Plats du Menu Savoyard (menu actif).
+add('9a000000-0000-4000-8000-00000000000b', {
+  fr: ['Salade de reblochon chaud', 'Reblochon fondu, lardons, noisettes et salade verte'],
+  en: ['Warm Reblochon Salad', 'Melted reblochon, bacon, hazelnuts and green salad'],
+  ar: ['سلطة ريبلوشون الدافئة', 'ريبلوشون مذاب ولاردون وبندق وخس أخضر'],
+  zh: ['热瑞布罗申奶酪沙拉', '融化瑞布罗申奶酪、培根、榛子和绿叶沙拉'],
+});
+add('9a000000-0000-4000-8000-00000000000c', {
+  fr: ['Tourin savoyard', 'Soupe à l\'oignon gratinée au fromage, servie bien chaude'],
+  en: ['Savoyard Onion Soup', 'Cheese-gratinated onion soup, served piping hot'],
+  ar: ['شوربة البصل السافوا', 'شوربة بصل مغطاة بالجبنة المشوية، تقدم ساخنة'],
+  zh: ['萨瓦洋葱汤', '奶酪焗洋葱汤，热腾腾上桌'],
+});
+add('9a000000-0000-4000-8000-00000000000d', {
+  fr: ['Fondue savoyarde', 'Beaufort, Comté et Emmental fondus, pain de campagne à tremper'],
+  en: ['Savoyard Fondue', 'Melted Beaufort, Comté and Emmental with country bread for dipping'],
+  ar: ['فوندو سافوا', 'بوفور وكومتيه وإيمنتال مذابة مع خبز ريفي للغمس'],
+  zh: ['萨瓦奶酪火锅', '融化博福特、孔泰和埃蒙塔尔奶酪，配乡村面包蘸食'],
+});
+add('9a000000-0000-4000-8000-00000000000e', {
+  fr: ['Raclette de Savoie', 'Fromage à raclette fondu, pommes de terre, cornichons et oignons'],
+  en: ['Savoyard Raclette', 'Melted raclette cheese, potatoes, pickles and onions'],
+  ar: ['راسليه سافوا', 'جبنة راسليه مذابة وبطاطس ومخللات وبصل'],
+  zh: ['萨瓦拉克莱特', '融化拉克莱特奶酪，配土豆、酸黄瓜和洋葱'],
+});
+add('9a000000-0000-4000-8000-00000000000f', {
+  fr: ['Tartiflette au Reblochon', 'Pommes de terre, lardons, oignons et reblochon gratinés au four'],
+  en: ['Tartiflette with Reblochon', 'Potatoes, bacon, onions and reblochon baked au gratin'],
+  ar: ['تارتيفليت بالريبلوشون', 'بطاطس ولاردون وبصل وريبلوشون مشوي في الفرن'],
+  zh: ['瑞布罗申奶酪焗土豆', '土豆、培根、洋葱与瑞布罗申奶酪焗烤'],
+});
+add('9a000000-0000-4000-8000-000000000010', {
+  fr: ['Diots au vin blanc', 'Saucisses de Savoie mijotées au vin blanc, servies avec des pommes de terre'],
+  en: ['Diots in White Wine', 'Savoyard sausages simmered in white wine, served with potatoes'],
+  ar: ['نقانق سافوا بالنبيذ الأبيض', 'نقانق سافوا مطبوخة على مهل بالنبيذ الأبيض، تقدم مع البطاطس'],
+  zh: ['白葡萄酒萨瓦香肠', '白葡萄酒慢炖萨瓦香肠，配土豆'],
+});
+add('9a000000-0000-4000-8000-000000000011', {
+  fr: ['Gâteau de Savoie', 'Le biscuit savoyard léger, servi avec un coulis de fruits rouges'],
+  en: ['Savoyard Sponge Cake', 'The light Savoyard biscuit, served with a red berry coulis'],
+  ar: ['كعكة سافوا', 'الإسفنجة السافوا الخفيفة، تقدم مع صلصة التوت الأحمر'],
+  zh: ['萨瓦海绵蛋糕', '轻盈的萨瓦传统蛋糕，配红色浆果酱'],
+});
+add('9a000000-0000-4000-8000-000000000012', {
+  fr: ['Tarte aux pommes du Semnoz', 'Pommes du verger et pâte sucrée maison, servie tiède'],
+  en: ['Semnoz Apple Tart', 'Orchard apples and homemade sweet pastry, served warm'],
+  ar: ['فطيرة التفاح من سيمنوز', 'تفاح البستان وعجينة حلوة منزلية، تقدم دافئة'],
+  zh: ['塞姆诺兹苹果派', '果园苹果配自制甜酥皮，温热上桌'],
+});
+
 export default rows.map((row, index) => ({
   id: `9b000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
   ...row,

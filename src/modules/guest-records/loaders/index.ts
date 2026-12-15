@@ -1,18 +1,15 @@
 import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
-import { clients, contactMessages, invoices, quotes, reservations } from '@/db/schema';
+import { clients, contactMessages, reservations } from '@/db/schema';
 import { escapeLikePattern, paginate } from '@/core/localized-read';
+import { createInvoicingLoaders } from '@/modules/invoicing/loaders';
 
 type Database = typeof defaultDb;
 type ListOptions = { search?: string; page?: number; limit?: number };
 
 type ReservationStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
-type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
-type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'converted';
 
 const RESERVATION_STATUSES: readonly ReservationStatus[] = ['pending', 'confirmed', 'cancelled', 'completed'];
-const INVOICE_STATUSES: readonly InvoiceStatus[] = ['draft', 'sent', 'paid', 'overdue', 'cancelled'];
-const QUOTE_STATUSES: readonly QuoteStatus[] = ['draft', 'sent', 'accepted', 'rejected', 'expired', 'converted'];
 
 function allowedStatus<T extends string>(value: string | undefined, values: readonly T[]): T | undefined {
   return value && values.includes(value as T) ? (value as T) : undefined;
@@ -86,67 +83,13 @@ export function createGuestRecordsLoaders(database: Database = defaultDb) {
       };
     },
 
-    async listAdminInvoices(options: ListOptions & { status?: string } = {}) {
-      const page = options.page ?? 1;
-      const limit = options.limit ?? 20;
-      const { offset } = paginate(page, limit);
-      const query = escapeLikePattern(options.search?.trim() ?? '');
-      const status = allowedStatus(options.status, INVOICE_STATUSES);
-      const conditions = [
-        status ? eq(invoices.status, status) : undefined,
-        query ? or(
-          ilike(invoices.invoiceNumber, `%${query}%`),
-          ilike(invoices.notes, `%${query}%`),
-          ilike(sql`${invoices.clientId}::text`, `%${query}%`),
-        ) : undefined,
-      ];
-      const condition = conditions.some(Boolean) ? and(...conditions) : undefined;
+    // These two screens belong to the invoicing domain; kept here as thin
+    // adapters so existing admin pages and their contract tests keep working.
+    listAdminInvoices: (options: ListOptions & { status?: string } = {}) =>
+      createInvoicingLoaders(database).listAdminInvoices(options),
 
-      const items = await database
-        .select()
-        .from(invoices)
-        .where(condition)
-        .orderBy(desc(invoices.createdAt))
-        .limit(limit)
-        .offset(offset);
-      const [total] = await database.select({ value: count() }).from(invoices).where(condition);
-
-      return {
-        items,
-        ...pagedTotal(total?.value, limit, page),
-      };
-    },
-
-    async listAdminQuotes(options: ListOptions & { status?: string } = {}) {
-      const page = options.page ?? 1;
-      const limit = options.limit ?? 20;
-      const { offset } = paginate(page, limit);
-      const query = escapeLikePattern(options.search?.trim() ?? '');
-      const status = allowedStatus(options.status, QUOTE_STATUSES);
-      const conditions = [
-        status ? eq(quotes.status, status) : undefined,
-        query ? or(
-          ilike(quotes.quoteNumber, `%${query}%`),
-          ilike(quotes.notes, `%${query}%`),
-          ilike(sql`${quotes.clientId}::text`, `%${query}%`),
-        ) : undefined,
-      ];
-      const condition = conditions.some(Boolean) ? and(...conditions) : undefined;
-
-      const items = await database
-        .select()
-        .from(quotes)
-        .where(condition)
-        .orderBy(desc(quotes.createdAt))
-        .limit(limit)
-        .offset(offset);
-      const [total] = await database.select({ value: count() }).from(quotes).where(condition);
-
-      return {
-        items,
-        ...pagedTotal(total?.value, limit, page),
-      };
-    },
+    listAdminQuotes: (options: ListOptions & { status?: string } = {}) =>
+      createInvoicingLoaders(database).listAdminQuotes(options),
 
     async listAdminMessages(options: ListOptions & { unreadOnly?: boolean } = {}) {
       const page = options.page ?? 1;

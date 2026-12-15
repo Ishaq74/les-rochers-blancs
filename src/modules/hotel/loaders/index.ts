@@ -1,6 +1,7 @@
 import { db as defaultDb } from '@/db';
 import * as schema from '@/db/schema';
 import { pickTranslation } from '@/core/localized-read';
+import { freshnessFor } from '@/core/freshness';
 import { DEFAULT_PARTNER_LOGOS, normalizeSlug } from '@/modules/gallery/domain/default-media';
 
 type Database = typeof defaultDb;
@@ -70,55 +71,63 @@ function translated<Row extends { id: string }, Translation extends { locale: st
 }
 
 export function createHotelLoaders(database: Database = defaultDb) {
+  const cache = freshnessFor(database, defaultDb);
+
   return {
     // --- Public reads: locale fallback stays in the module, never in a page ---
 
     async listPublicRooms(locale: string): Promise<Array<{ name: string; price: string }>> {
-      const [rows, translations] = await Promise.all([
-        database.select().from(schema.rooms),
-        database.select().from(schema.roomTranslations),
-      ]);
-      return rows
-        .filter((row) => row.isActive)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((row) => ({
-          name: pickTranslation(
-            translations.filter((item) => item.roomId === row.id),
-            locale,
-          )?.name ?? row.slug,
-          price: row.pricePerNight,
-        }));
+      return cache.read('cms', `rooms:${locale}`, async () => {
+        const [rows, translations] = await Promise.all([
+          database.select().from(schema.rooms),
+          database.select().from(schema.roomTranslations),
+        ]);
+        return rows
+          .filter((row) => row.isActive)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((row) => ({
+            name: pickTranslation(
+              translations.filter((item) => item.roomId === row.id),
+              locale,
+            )?.name ?? row.slug,
+            price: row.pricePerNight,
+          }));
+      });
     },
 
     async listPublicRoomExtras(locale: string): Promise<Array<{ label: string }>> {
-      const [rows, translations] = await Promise.all([
-        database.select().from(schema.roomExtras),
-        database.select().from(schema.roomExtraTranslations),
-      ]);
-      return rows
-        .filter((row) => row.isActive)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((row) => ({
-          label: pickTranslation(
-            translations.filter((item) => item.extraId === row.id),
-            locale,
-          )?.label ?? (row.price ? `${row.slug} — ${row.price}€` : row.slug),
-        }));
+      return cache.read('cms', `room-extras:${locale}`, async () => {
+        const [rows, translations] = await Promise.all([
+          database.select().from(schema.roomExtras),
+          database.select().from(schema.roomExtraTranslations),
+        ]);
+        return rows
+          .filter((row) => row.isActive)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((row) => ({
+            label: pickTranslation(
+              translations.filter((item) => item.extraId === row.id),
+              locale,
+            )?.label ?? (row.price ? `${row.slug} — ${row.price}€` : row.slug),
+          }));
+      });
     },
 
     async listPublicPartners(): Promise<PublicPartner[]> {
-      const rows = await database.select().from(schema.partners);
-      const active = rows
-        .filter((row) => row.isActive)
-        .sort((a, b) => a.sortOrder - b.sortOrder);
-      if (active.length === 0) return PUBLIC_PARTNER_FALLBACKS;
-      return active.map((row) => {
-        const normalized = normalizeSlug(row.slug || row.name || '');
-        return {
-          name: row.name,
-          logoUrl: row.logoUrl || DEFAULT_PARTNER_LOGOS[normalized] || null,
-          websiteUrl: row.websiteUrl,
-        };
+      return cache.read('cms', 'partners:all', async () => {
+        const rows = await database.select().from(schema.partners);
+        const active = rows
+          .filter((row) => row.isActive)
+          .sort((a, b) => a.sortOrder - b.sortOrder);
+        if (active.length === 0) return PUBLIC_PARTNER_FALLBACKS;
+        return active.map((row) => {
+          const normalized = normalizeSlug(row.slug || row.name || '');
+          return {
+            name: row.name,
+            logoUrl: row.logoUrl || DEFAULT_PARTNER_LOGOS[normalized] || null,
+            websiteUrl: row.websiteUrl,
+          };
+        });
       });
     },
 

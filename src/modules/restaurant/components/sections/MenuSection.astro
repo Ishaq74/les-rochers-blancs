@@ -80,11 +80,24 @@ function isChefMenu(name: string) {
   return n.includes('chef') || n.includes('signature');
 }
 
+const itemCountFor = (menuId: string) =>
+  getCategoriesByMenu(menuId).reduce(
+    (total: number, category: any) => total + getItemsByCategory(category.id).length,
+    0,
+  );
+
 const activeMenus = menus.filter((m: any) => isMenuActive(m.start_date, m.end_date) === true);
+// Open on a menu that actually has dishes — an empty "signature" menu is a
+// poor default and makes the print button disappear.
+const menusWithContent = menus.filter((m: any) => itemCountFor(m.id) > 0);
+const activeWithContent = menusWithContent.filter((m: any) => isMenuActive(m.start_date, m.end_date) === true);
 const defaultMenuId =
+  activeWithContent.find((m: any) => isChefMenu(m.name))?.id ||
+  activeWithContent[0]?.id ||
+  menusWithContent.find((m: any) => isChefMenu(m.name))?.id ||
+  menusWithContent[0]?.id ||
   activeMenus.find((m: any) => isChefMenu(m.name))?.id ||
   activeMenus[0]?.id ||
-  menus.find((m: any) => isChefMenu(m.name))?.id ||
   menus[0]?.id;
 
 // Don't render if no menus
@@ -92,9 +105,9 @@ if (menus.length === 0) return;
 
 const [
   menuTitle, menuSubtitle, vegetarianLabel, glutenFreeLabel, chefSignatureLabel,
-  activeLabel, inactiveLabel, allYearLabel, menuPriceLabel, personLabel,
+  activeLabel, inactiveLabel, allYearLabel, menuPriceLabel, aLaCarteLabel, personLabel,
   printLabel, comingSoonLabel, availableFromLabel,
-  brandName, heroSubtitle,
+  brandName,
   contactAddress, contactPhone, contactEmail,
 ] = await Promise.all([
   contentLoaders.text('menuSection', 'title', lang, 'menuSection.title'),
@@ -106,12 +119,12 @@ const [
   contentLoaders.text('menuSection', 'inactive', lang, 'menuSection.inactive'),
   contentLoaders.text('menuSection', 'allYear', lang, 'menuSection.allYear'),
   contentLoaders.text('menuSection', 'menuPrice', lang, 'menuSection.menuPrice'),
+  contentLoaders.text('menuSection', 'aLaCarte', lang, 'menuSection.aLaCarte'),
   contentLoaders.text('menuSection', 'person', lang, 'menuSection.person'),
   contentLoaders.text('menuSection', 'printThisMenu', lang, 'menuSection.printThisMenu'),
   contentLoaders.text('menuSection', 'comingSoon', lang, 'menuSection.comingSoon'),
   contentLoaders.text('menuSection', 'availableFrom', lang, 'menuSection.availableFrom'),
   contentLoaders.setting('brand_name', 'footer.brandName', lang),
-  contentLoaders.text('hero', 'subtitle', lang, 'hero.subtitle'),
   contentLoaders.setting('address', 'contact.addressValue', lang),
   contentLoaders.setting('phone', 'contact.phoneValue', lang),
   contentLoaders.setting('email', 'contact.emailValue', lang),
@@ -205,16 +218,16 @@ const [
                 )}
               </div>
 
-              {/* Price */}
-              {menu.price && (
-                <div class:list={[
-                  "font-serif text-2xl font-bold",
-                  isUnavailable ? "text-muted-foreground/60" : "text-accent"
-                ]}>
-                  {menu.price}€
+              {/* Price — or "à la carte" when the menu has no global price (keeps the card height stable) */}
+              <div class:list={[
+                "font-serif text-2xl font-bold",
+                isUnavailable ? "text-muted-foreground/60" : "text-accent"
+              ]}>
+                {menu.price ? `${menu.price}€` : aLaCarteLabel}
+                {menu.price && (
                   <span class="text-sm font-normal font-sans text-muted-foreground ml-1">/ {personLabel}</span>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Date range */}
               {menu.start_date && (
@@ -237,22 +250,15 @@ const [
           <TabsContent value={menu.id} data-menu-content={menu.id}>
             <div class="space-y-10">
 
-              {/* ── Print-only branded header ── */}
-              <div class="hidden print:block text-center mb-4">
-                <h1 class="text-2xl font-bold font-display tracking-widest uppercase mb-0.5">{brandName}</h1>
-                <p class="text-[10px] text-gray-400 italic font-serif">{heroSubtitle}</p>
-                <div class="flex items-center justify-center gap-3 my-2">
-                  <div class="h-px w-12 bg-gray-300" />
-                  <span class="text-gray-400 text-xs">◆</span>
-                  <div class="h-px w-12 bg-gray-300" />
-                </div>
-                <h2 class="text-lg font-serif font-bold mb-0.5">{menu.name}</h2>
-                {menu.description && (
-                  <p class="text-[10px] text-gray-500 italic mb-1 max-w-sm mx-auto">{menu.description}</p>
-                )}
-                <div class="flex items-center justify-center gap-4 text-xs text-gray-600">
-                  {menu.price && <span class="font-semibold text-sm">{menu.price}€ / {personLabel}</span>}
-                  {menu.start_date && <span>{formatMenuDate(menu.start_date, menu.end_date)}</span>}
+              {/* ── Print-only branded header: one compact line (brand ◆ menu — price/dates) ── */}
+              <div class="hidden print:block print-menu-header">
+                <div class="print-menu-header-line">
+                  <span class="print-brand">{brandName}</span>
+                  <span class="print-divider" aria-hidden="true">◆</span>
+                  <span class="print-menu-name">{menu.name}</span>
+                  <span class="print-menu-meta">
+                    {menu.price ? `${menu.price}€ / ${personLabel}` : aLaCarteLabel}{menu.start_date ? ` · ${formatMenuDate(menu.start_date, menu.end_date)}` : ''}
+                  </span>
                 </div>
               </div>
 
@@ -279,12 +285,10 @@ const [
 
                   {/* Price + date + status pills */}
                   <div class="flex items-center justify-center gap-4 flex-wrap mb-6">
-                    {menu.price && (
-                      <span class="inline-flex items-center gap-1.5 bg-accent/10 text-accent font-semibold text-base px-4 py-2 rounded-full">
-                        <Icon name="mdi:silverware-fork-knife" class="size-4" />
-                        {menuPriceLabel} {menu.price}€ / {personLabel}
-                      </span>
-                    )}
+                    <span class="inline-flex items-center gap-1.5 bg-accent/10 text-accent font-semibold text-base px-4 py-2 rounded-full">
+                      <Icon name="mdi:silverware-fork-knife" class="size-4" />
+                      {menu.price ? `${menuPriceLabel} ${menu.price}€ / ${personLabel}` : aLaCarteLabel}
+                    </span>
                     {menu.start_date && (
                       <span class="inline-flex items-center gap-1.5 text-muted-foreground text-sm px-3 py-1.5 rounded-full bg-muted/50">
                         <Icon name="mdi:calendar-range" class="size-4" />
@@ -401,7 +405,7 @@ const [
                                   </p>
                                 )}
                               </div>
-                              {!menu.price && item.price > 0 && (
+                              {item.price > 0 && (
                                 <div class="text-accent font-serif text-lg font-bold whitespace-nowrap print:text-xs print:text-gray-800">
                                   {item.price.toFixed(0)}€
                                 </div>
@@ -415,9 +419,9 @@ const [
                 );
               })}
 
-              {/* ── Print footer ── */}
-              <div class="hidden print:block text-center mt-4 pt-2 border-t border-gray-200">
-                <p class="text-[9px] text-gray-400">{contactAddress} — {contactPhone} — {contactEmail}</p>
+              {/* ── Print footer: one discreet line ── */}
+              <div class="hidden print:block print-menu-footer">
+                <p>{contactAddress} — {contactPhone} — {contactEmail}</p>
               </div>
             </div>
           </TabsContent>

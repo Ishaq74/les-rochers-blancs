@@ -199,7 +199,7 @@ const cmsFields = [
   <!-- ============================================================
        DRAWER: Add / edit photo
        ============================================================ -->
-  <div id="photo-drawer" class="fixed inset-0 z-50 hidden">
+  <div id="photo-drawer" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" id="photo-backdrop"></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-5">
       <div class="flex items-center justify-between">
@@ -431,5 +431,9 @@ const cmsFields = [
 
     // Init
     loadContent();
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

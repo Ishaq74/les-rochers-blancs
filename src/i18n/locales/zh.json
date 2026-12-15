@@ -1,4 +1,7 @@
 {
+  "a11y": {
+    "skipToMainContent": "跳到主要内容"
+  },
   "nav": {
     "home": "首页",
     "hotel": "酒店",
@@ -22,7 +25,9 @@
     "subtitle": "塞姆诺兹酒店与餐厅",
     "tagline": "上萨瓦省山脉中心海拔1700米的宁静避风港",
     "cta": "探索",
-    "book": "立即预订"
+    "book": "立即预订",
+    "play": "播放视频",
+    "pause": "暂停视频"
   },
   "openings": {
     "sectionLabel": "营业时间",
@@ -273,6 +278,7 @@
     "comingSoon": "该菜单即将上线",
     "availableFrom": "供应开始于",
     "menuPrice": "套餐价格",
+    "aLaCarte": "单点",
     "vegetarian": "素食",
     "glutenFree": "无麸质",
     "chefSignature": "主厨招牌"
@@ -586,6 +592,39 @@
       "errorSave": "保存失败",
       "errorDelete": "删除失败"
     },
+    "journal": {
+      "action": "日志",
+      "title": "发票日志",
+      "subtitle": "记录一次、不可更改的生命周期事件。",
+      "date": "日期和时间",
+      "event": "事件",
+      "document": "单据",
+      "detail": "详情",
+      "empty": "暂无事件记录。",
+      "type": {
+        "issued": "开具",
+        "credit_note": "贷项通知单",
+        "cancelled": "取消",
+        "sent": "发送",
+        "send_failed": "发送失败"
+      }
+    },
+    "document": {
+      "emit": "生成单据",
+      "preview": "可打印预览",
+      "download": "下载 PDF",
+      "send": "发送给客户",
+      "print": "打印",
+      "sent": "发票已发送给客户",
+      "error": "发送失败",
+      "missing": "单据不可用"
+    },
+    "email": {
+      "subject": "您的发票 {number}",
+      "greeting": "您好 {name}，",
+      "body": "随附您的发票 {number}，PDF/A-3 格式并含 Factur-X 数据。",
+      "signature": "此致，Les Rochers Blancs。"
+    },
     "countSuffix": "facture(s)"
   },
   "quotes": {
@@ -792,6 +831,7 @@
     "filterAll": "全部",
     "table": {
       "author": "作者",
+      "account": "账户",
       "comment": "评论",
       "article": "文章",
       "date": "日期",
@@ -817,6 +857,8 @@
       "content": "Votre commentaire",
       "submit": "Envoyer le commentaire",
       "pending": "Votre commentaire est en attente de modération.",
+      "editedPending": "您的评论已修改，正在重新审核。",
+      "signIn": "登录后即可发表评论。",
       "noComments": "Aucun commentaire pour le moment."
     }
   },
@@ -1127,7 +1169,19 @@
       "dirty": "有未保存的更改",
       "invalidJson": "问答格式无效，请在保存前修正字段。",
       "invalidStoredJson": "已保存的问答内容无效，列表已清空。请修正后保存。",
-      "sectionCookies": "Cookie 政策"
+      "sectionCookies": "Cookie 政策",
+      "autocompleteTitle": "可用变量",
+      "autocompleteHint": "输入 {{ 可在文本中插入变量。",
+      "insertVariable": "插入变量",
+      "previewLabel": "预览",
+      "previewNoTokens": "此字段暂无变量",
+      "previewValid": "变量已解析",
+      "previewUnknown": "未知变量",
+      "previewEmpty": "变量为空",
+      "previewMalformed": "无效标记",
+      "groupLegal": "法律信息",
+      "groupBrand": "品牌",
+      "groupContact": "联系方式"
     }
   },
   "menuManager": {
@@ -1251,11 +1305,11 @@
         "items": [
           {
             "question": "网站发布者",
-            "answer": "Les Rochers Blancs — 酒店与餐厅\n地址：法国上萨瓦省安纳西74000，塞姆诺兹\n电话：见联系方式\n邮箱：见联系方式\n法律形式：[待补充]\nSIRET：[待补充]\nRCS：[待补充]\n增值税号：[待补充]\n出版总监：[待补充]"
+            "answer": "Les Rochers Blancs — 酒店与餐厅\n地址：法国上萨瓦省安纳西74000，塞姆诺兹\n电话：见联系方式\n邮箱：见联系方式\n法律形式：{{legal_company_form}}\nSIRET：{{legal_siret}}\nRCS：{{legal_rcs}}\n增值税号：{{legal_vat}}\n出版总监：{{legal_publishing_director}}"
           },
           {
             "question": "网站托管商",
-            "answer": "[托管商名称]\n地址：[待补充]\n电话：[待补充]\n网站：[待补充]"
+            "answer": "{{legal_host_name}}\n地址：{{legal_host_address}}\n电话：{{legal_host_phone}}\n网站：{{legal_host_website}}"
           },
           {
             "question": "知识产权",
@@ -1263,7 +1317,7 @@
           },
           {
             "question": "图片版权",
-            "answer": "本网站上的照片和图像是Les Rochers Blancs的财产，或经作者许可使用。禁止任何未经授权的使用。\n\n版权信息：[待补充]"
+            "answer": "本网站上的照片和图像是Les Rochers Blancs的财产，或经作者许可使用。禁止任何未经授权的使用。\n\n版权信息：{{legal_photo_credits}}"
           },
           {
             "question": "超链接",
@@ -1394,7 +1448,12 @@
       "target": "目标",
       "date": "日期",
       "user": "用户",
-      "reviewId": "评价 ID"
+      "reviewId": "评价 ID",
+      "approve": "批准",
+      "reject": "拒绝",
+      "delete": "删除",
+      "confirmDelete": "删除这条评价？此操作无法撤销。",
+      "withdrawVote": "撤回我的投票"
     },
     "form": {
       "title": "发表评价",
@@ -1415,7 +1474,8 @@
     "empty": "暂无照片。",
     "hotel": "酒店",
     "restaurant": "餐厅",
-    "rooms": "客房"
+    "rooms": "客房",
+    "video": "视频"
   },
   "adminGallery": {
     "empty": "相册中暂无照片。点击“添加照片”开始。",
@@ -1492,6 +1552,8 @@
     "amount": "金额",
     "status": "状态",
     "date": "日期",
+    "cancelled": "已取消",
+    "downloadInvoice": "下载发票",
     "hotel": "酒店",
     "profile": "个人资料",
     "identity": "身份信息",
