@@ -2,7 +2,7 @@ import type { AdminTableDescriptor } from '@/core/admin-table';
 import { t } from '@/core/i18n';
 import type { reviewsLoaders } from '@/modules/reviews/loaders';
 
-type Review = Awaited<ReturnType<typeof reviewsLoaders.listAdminPendingReviews>>['items'][number];
+type Review = Awaited<ReturnType<typeof reviewsLoaders.listAdminReviews>>['items'][number];
 type Vote = Awaited<ReturnType<typeof reviewsLoaders.listAdminHelpfulVotes>>['items'][number];
 
 export const reviewTable: AdminTableDescriptor<Review> = {
@@ -10,18 +10,30 @@ export const reviewTable: AdminTableDescriptor<Review> = {
     { key: 'rating', label: t('reviews.table.rating', lang) },
     { key: 'review', label: t('reviews.table.review', lang) },
     { key: 'target', label: t('reviews.table.target', lang) },
+    { key: 'status', label: t('comments.table.status', lang) },
     { key: 'date', label: t('reviews.table.date', lang) },
   ],
+  filters: ({ lang }) => [{
+    param: 'status',
+    label: t('comments.table.status', lang),
+    options: [
+      { value: '', label: t('comments.filterAll', lang) },
+      { value: 'pending', label: t('comments.status.pending', lang) },
+      { value: 'approved', label: t('comments.status.approved', lang) },
+      { value: 'rejected', label: t('comments.status.rejected', lang) },
+    ],
+  }],
   rowActions: ({ lang }) => [
     { kind: 'approve', label: t('reviews.table.approve', lang) },
     { kind: 'reject', label: t('reviews.table.reject', lang) },
     { kind: 'delete', label: t('reviews.table.delete', lang) },
   ],
-  formatRow: (item) => ({
-    id: JSON.stringify({ kind: 'review', id: item.id, targetId: item.targetId }),
+  formatRow: (item, { lang }) => ({
+    id: JSON.stringify({ kind: 'review', id: item.id, targetId: item.targetId, state: item.state }),
     rating: '★'.repeat(item.rating),
     review: item.body || '—',
     target: item.kind,
+    status: t(`comments.status.${item.state || 'pending'}`, lang),
     date: new Date(item.createdAt).toLocaleDateString('fr-FR'),
   }),
 };

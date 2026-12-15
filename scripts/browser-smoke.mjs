@@ -130,6 +130,35 @@ async function click(selector) {
   if (!clicked) throw new Error(`element not found: ${selector}`);
 }
 
+/** Read-only verification of the effect of a real browser row-action click. */
+async function invoiceCorrections(invoiceId, kind) {
+  const database = postgres(process.env.DATABASE_URL);
+  try {
+    return await database`select id, number from credit_notes
+      where original_invoice_id = ${invoiceId} and kind = ${kind} order by sequence`;
+  } finally {
+    await database.end();
+  }
+}
+
+async function archiveState(invoiceId) {
+  const database = postgres(process.env.DATABASE_URL);
+  try {
+    const [row] = await database`select archive_state from invoice_archive where invoice_id = ${invoiceId}`;
+    return row?.archive_state ?? null;
+  } finally {
+    await database.end();
+  }
+}
+
+async function rowText(invoiceId) {
+  return evaluate(`(() => {
+    const row = [...document.querySelectorAll('tr')]
+      .find((tr) => tr.querySelector('[data-id=${JSON.stringify(invoiceId)}]'));
+    return row ? row.innerText : '';
+  })()`);
+}
+
 async function signInAdmin() {
   await goto('/admin/login');
   await evaluate(`(() => {
@@ -257,6 +286,107 @@ async function run() {
   const journal = await evaluate('document.body.innerText');
   check('send is journaled with the customer email',
     journal.includes('Envoi') && journal.includes(email) && !journal.includes("Échec d'envoi"));
+
+  // ---- Lifecycle row actions: issue, credit note, cancel, archive ----
+  const lifecycleClient = await action('saveClient', {
+    firstName: 'Léa', lastName: 'Durand', email: `browser-lifecycle-${Date.now()}@example.test`,
+  });
+  const lifecycleClientId = lifecycleClient.value?.id;
+  const lifecycleInvoice = await action('saveInvoice', {
+    clientId: lifecycleClientId, issueDate: '2026-03-01', dueDate: '2026-03-31',
+    subtotal: '100', taxRate: '10', taxAmount: '10', total: '110',
+    items: [{ description: 'Prestation', quantity: '1', unitPrice: '100', taxRate: '10', total: '100', sortOrder: 0 }],
+  });
+  const lifecycleId = lifecycleInvoice.value?.id;
+  await goto('/admin/invoices');
+  check('issue row action is reachable on a draft invoice',
+    await evaluate(`!!document.querySelector('[data-admin-action="issue"][data-id="${lifecycleId}"]')`));
+  await click(`[data-admin-action="issue"][data-id="${lifecycleId}"]`);
+  await waitFor(() => evaluate(`location.search.includes('journal=${lifecycleId}')`), 15000, 'issue navigation');
+  check('issue row action journals the emission',
+    (await evaluate('document.body.innerText')).includes('Émission'));
+  await goto('/admin/invoices');
+  check('issued invoice shows the issued badge', (await rowText(lifecycleId)).includes('Émise'));
+
+  await click(`[data-admin-action="credit-note"][data-id="${lifecycleId}"]`);
+  await waitFor(() => evaluate(`location.search.includes('journal=${lifecycleId}')`), 15000, 'credit-note navigation');
+  const correctionPage = await evaluate('document.body.innerText');
+  const credits = await invoiceCorrections(lifecycleId, 'credit');
+  check('credit-note row action creates a numbered avoir',
+    credits.length === 1 && /^F-\d{4}-\d{3}$/.test(credits[0].number), JSON.stringify(credits));
+  check('credit note is visible in the invoice correction history',
+    correctionPage.includes('Avoirs et annulations') && correctionPage.includes(credits[0]?.number ?? ''));
+
+  await goto('/admin/invoices');
+  await click(`[data-admin-action="cancel"][data-id="${lifecycleId}"]`);
+  await waitFor(() => evaluate(`location.search.includes('journal=${lifecycleId}')`), 15000, 'cancel navigation');
+  const cancellations = await invoiceCorrections(lifecycleId, 'cancellation');
+  check('cancel row action creates a numbered cancellation',
+    cancellations.length === 1 && /^F-\d{4}-\d{3}$/.test(cancellations[0].number), JSON.stringify(cancellations));
+  check('cancellation is visible in the invoice correction history',
+    (await evaluate('document.body.innerText')).includes(cancellations[0]?.number ?? ''));
+
+  // A second cancellation must be refused by the action, not silently duplicated.
+  await goto('/admin/invoices');
+  await click(`[data-admin-action="cancel"][data-id="${lifecycleId}"]`);
+  await waitFor(() => evaluate(`(document.querySelector('#document-feedback')?.textContent ?? '').length > 0`),
+    10000, 'duplicate cancellation rejection');
+  check('second cancellation is enforced without creating a duplicate',
+    (await invoiceCorrections(lifecycleId, 'cancellation')).length === 1);
+
+  const expiredInvoice = await action('saveInvoice', {
+    issueDate: '2010-01-05', dueDate: '2010-02-04',
+    subtotal: '50', taxRate: '10', taxAmount: '5', total: '55',
+    items: [{ description: 'Ancienne prestation', quantity: '1', unitPrice: '50', taxRate: '10', total: '50', sortOrder: 0 }],
+  });
+  const expiredId = expiredInvoice.value?.id;
+  await action('issueInvoice', { id: expiredId });
+  // Retention metadata is test setup: the real row action archives through archiveExpiredInvoices.
+  const archiveDb = postgres(process.env.DATABASE_URL);
+  try {
+    await archiveDb`insert into invoice_archive (invoice_id, retention_until, retention_years, archive_state)
+      values (${expiredId}, '2020-12-31', 10, 'active')`;
+  } finally {
+    await archiveDb.end();
+  }
+  await goto('/admin/invoices');
+  check('archive row action is reachable on an expired invoice',
+    await evaluate(`!!document.querySelector('[data-admin-action="archive"][data-id="${expiredId}"]')`));
+  await click(`[data-admin-action="archive"][data-id="${expiredId}"]`);
+  await waitFor(async () => (await archiveState(expiredId)) === 'intermediate_archive', 15000, 'archive state');
+  check('archive row action moves the expired invoice into the intermediate archive',
+    (await archiveState(expiredId)) === 'intermediate_archive');
+  await goto('/admin/invoices');
+  check('archived invoice shows the archived badge', (await rowText(expiredId)).includes('Archivée'));
+
+  // ---- Quote conversion: no ignored invoice-number field, generated number shown ----
+  const quoteResult = await action('saveQuote', {
+    quoteNumber: `DEV-BROWSER-${Date.now()}`, issueDate: '2026-04-01', validUntil: '2026-05-01',
+    subtotal: '80', taxRate: '10', taxAmount: '8', total: '88',
+    items: [{ description: 'Devis navigateur', quantity: '1', unitPrice: '80', taxRate: '10', total: '80', sortOrder: 0 }],
+  });
+  const quoteId = quoteResult.value?.id;
+  await goto('/admin/quotes');
+  await click(`[data-admin-action="convert"][data-id="${quoteId}"]`);
+  const convertDialog = await evaluate(`(() => {
+    const dialog = document.getElementById('convert-dialog');
+    return { open: !!dialog && !dialog.classList.contains('hidden'), ignoredField: !!dialog?.querySelector('[name=invoiceNumber]') };
+  })()`);
+  check('convert dialog opens without the ignored invoice-number field',
+    convertDialog.open && !convertDialog.ignoredField, JSON.stringify(convertDialog));
+  await evaluate(`(() => {
+    const form = document.getElementById('convert-form');
+    form.querySelector('[name=dueDate]').value = '2026-05-01';
+    return true;
+  })()`);
+  await click('#convert-form button[type=submit]');
+  await waitFor(() => evaluate('location.search.includes("converted=")'), 15000, 'conversion redirect');
+  const converted = await evaluate(`(() => ({
+    number: document.querySelector('[data-converted-invoice]')?.dataset.invoiceNumber ?? '',
+    text: document.querySelector('[data-converted-invoice]')?.textContent ?? '',
+  }))()`);
+  check('conversion shows the generated invoice number after redirect',
+    /^F-\d{4}-\d{3}$/.test(converted.number) && converted.text.includes(converted.number), JSON.stringify(converted));
 
   // ---- Comment edit through the real edit form ----
   await goto(POST);

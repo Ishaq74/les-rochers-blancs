@@ -10,17 +10,19 @@ export const prerender = false;
 const lang = 'fr';
 const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
-const [pending, helpfulVotes] = await Promise.all([
-  reviewsLoaders.listAdminPendingReviews({ page, search, limit: 20 }),
+const status = Astro.url.searchParams.get('status') ?? '';
+const [reviews, helpfulVotes] = await Promise.all([
+  reviewsLoaders.listAdminReviews({ page, search, status, limit: 20 }),
   reviewsLoaders.listAdminHelpfulVotes({ page, search, limit: 20 }),
 ]);
 
 const reviewTableModel = buildAdminTableModel({
   descriptor: reviewTable,
-  result: pending,
+  result: reviews,
   lang,
   basePath: '/admin/reviews',
   search,
+  activeFilters: { status },
 });
 const voteTableModel = buildAdminTableModel({
   descriptor: helpfulVoteTable,
@@ -33,7 +35,7 @@ const voteTableModel = buildAdminTableModel({
 
 <AdminLayout title={t('reviews.title', lang)} activeNav="reviews" lang={lang}>
   <div class="space-y-6">
-    <h1 class="text-2xl font-bold tracking-tight">{t('comments.pendingTitle', lang)}</h1>
+    <h1 class="text-2xl font-bold tracking-tight">{t('reviews.title', lang)}</h1>
 
     <AdminTable lang={lang} model={reviewTableModel} />
 
@@ -42,7 +44,10 @@ const voteTableModel = buildAdminTableModel({
     <AdminTable lang={lang} model={voteTableModel} />
   </div>
 
-  <script is:inline define:vars={{ confirmDelete: t('reviews.table.confirmDelete', lang) }}>
+  <script is:inline define:vars={{
+    confirmDelete: t('reviews.table.confirmDelete', lang),
+    alreadyApplied: 'Ce statut est déjà appliqué.',
+  }}>
     const API = (action, body) => fetch(`/_actions/${action}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -70,6 +75,14 @@ const voteTableModel = buildAdminTableModel({
         return;
       }
       const action = event.detail.kind === 'approve' ? 'approveReview' : 'rejectReview';
+      // Les transitions sont possédées par le domaine : ne pas tenter
+      // approved → approved ni rejected → rejected depuis la liste.
+      const alreadyAppliedState = (action === 'approveReview' && payload.state === 'approved')
+        || (action === 'rejectReview' && payload.state === 'rejected');
+      if (alreadyAppliedState) {
+        showToast(alreadyApplied, 'info');
+        return;
+      }
       await API(action, {
         id: payload.id,
         targetId: payload.targetId,

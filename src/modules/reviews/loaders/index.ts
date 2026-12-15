@@ -1,5 +1,6 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
+import type { ModerationState } from '@/core/moderation';
 import { averageFrom100 } from '@/modules/reviews/domain';
 import {
   postReviewHelpfulVotes,
@@ -9,6 +10,16 @@ import {
 import { tablesFor, type ReviewTargetType } from '@/modules/reviews/targets';
 
 type Database = typeof defaultDb;
+
+/** Les quatre valeurs du filtre d'administration ; '' et inconnu signifient « tous ». */
+export type ReviewStatusFilter = ModerationState | 'all';
+const REVIEW_STATUS_FILTERS: readonly ReviewStatusFilter[] = ['all', 'pending', 'approved', 'rejected'];
+
+export function normalizeReviewStatus(value: string | undefined): ReviewStatusFilter {
+  return REVIEW_STATUS_FILTERS.includes(value as ReviewStatusFilter)
+    ? value as ReviewStatusFilter
+    : 'all';
+}
 
 function paginateRows<T>(rows: readonly T[], page: number, limit: number) {
   const offset = (page - 1) * limit;
@@ -95,12 +106,19 @@ export function createReviewsLoaders(database: Database = defaultDb) {
     },
 
     /**
-     * Liste d'administration des avis en attente sur les articles, triée et
-     * paginée par le domaine.
+     * Liste d'administration des avis sur les articles, tous statuts confondus
+     * par défaut. Le filtre, la recherche, le tri et la pagination restent
+     * possédés par le domaine (aucune ligne construite côté client).
      */
-    async listAdminPendingReviews(options: { page?: number; limit?: number; search?: string } = {}) {
+    async listAdminReviews(options: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      status?: string;
+    } = {}) {
       const page = options.page ?? 1;
       const limit = options.limit ?? 20;
+      const status = normalizeReviewStatus(options.status);
       const postRows = await database
         .select({
           id: postReviews.id,
@@ -111,13 +129,22 @@ export function createReviewsLoaders(database: Database = defaultDb) {
           createdAt: postReviews.createdAt,
         })
         .from(postReviews)
-        .where(eq(postReviews.moderationState, 'pending'));
+        .orderBy(desc(postReviews.createdAt));
       const query = options.search?.trim().toLowerCase() ?? '';
       const rows = postRows
         .map((row) => ({ ...row, kind: 'post' as const }))
-        .filter((row) => !query || row.body?.toLowerCase().includes(query) || row.kind.includes(query))
+        .filter((row) => status === 'all' || row.state === status)
+        .filter((row) => !query
+          || row.body?.toLowerCase().includes(query)
+          || row.kind.includes(query)
+          || row.state.includes(query))
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       return paginateRows(rows, page, limit);
+    },
+
+    /** Vue historique : uniquement les avis en attente. */
+    async listAdminPendingReviews(options: { page?: number; limit?: number; search?: string } = {}) {
+      return this.listAdminReviews({ ...options, status: 'pending' });
     },
 
     /** Liste d'administration des votes utiles, avec le même contrat de page. */

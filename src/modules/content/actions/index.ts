@@ -185,15 +185,64 @@ export const contentActions = {
     },
   }),
 
+  /**
+   * Création, mise à jour de titre et renommage d'une page CMS.
+   *
+   * `currentSlug` est fourni par l'éditeur d'une page existante. Quand il
+   * diffère du nouveau `slug`, on choisit la voie sûre du « réinsérer puis
+   * supprimer » dans une transaction : la nouvelle page est insérée, ses
+   * sections sont déplacées de l'ancien slug vers le nouveau, puis l'ancienne
+   * page est supprimée. Un `savePage` naive avec le nouveau slug créerait une
+   * page orpheline et laisserait les sections sous l'ancien slug (elles sont
+   * clés par `pageSlug`). Les pages système et les collisions de slug sont
+   * refusées. Le contenu markdown n'est pas déplacé : `cmsContent` est global
+   * et clé par (sectionKey, locale, fieldKey), sans référence à une page.
+   */
   savePage: defineAction({
     input: z.object({
       slug: z.string().min(1).max(100).regex(/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u),
       title: z.string().min(1).max(200),
       isSystem: z.boolean().default(false),
       sortOrder: z.number().int().min(0).default(0),
+      currentSlug: z.string().min(1).optional(),
     }),
     handler: async (input, ctx) => {
       adminGuard(ctx);
+      const currentSlug = input.currentSlug;
+      if (currentSlug && currentSlug !== input.slug) {
+        const result = await db.transaction(async (tx) => {
+          const [current] = await tx.select().from(pages).where(eq(pages.slug, currentSlug));
+          if (!current) throw new ActionError({ code: 'NOT_FOUND', message: 'Page not found' });
+          if (current.isSystem) {
+            throw new ActionError({ code: 'BAD_REQUEST', message: 'Cannot rename system page' });
+          }
+          const [collision] = await tx.select({ slug: pages.slug })
+            .from(pages)
+            .where(eq(pages.slug, input.slug));
+          if (collision) {
+            throw new ActionError({ code: 'CONFLICT', message: 'Slug already exists' });
+          }
+
+          await tx.insert(pages).values({
+            slug: input.slug,
+            title: input.title,
+            isSystem: false,
+            sortOrder: current.sortOrder,
+            updatedAt: new Date(),
+          });
+          // Des sections orphelines pourraient déjà porter le nouveau slug :
+          // on les remplace par celles de la page renommée, sans duplication.
+          await tx.delete(pageSections).where(eq(pageSections.pageSlug, input.slug));
+          await tx.update(pageSections)
+            .set({ pageSlug: input.slug, updatedAt: new Date() })
+            .where(eq(pageSections.pageSlug, currentSlug));
+          await tx.delete(pages).where(eq(pages.slug, currentSlug));
+          return { slug: input.slug, renamed: true as const };
+        });
+        freshness.declareChange('sections');
+        return result;
+      }
+
       const [row] = await db.insert(pages).values({
         slug: input.slug,
         title: input.title,

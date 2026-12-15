@@ -1,0 +1,37 @@
+---
+import { INVOICE_STATE_LABELS, type InvoiceState } from '../../admin/columns';
+
+interface Props {
+  items: ReadonlyArray<{ id: string; invoiceNumber: string; status: string }>;
+  states: Readonly<Record<string, InvoiceState>>;
+}
+
+const { items, states } = Astro.props;
+const stateOf = (item: { id: string; status: string }): InvoiceState =>
+  states[item.id] ?? (item.status === 'draft' ? 'draft' : 'issued');
+const badgeClass: Record<InvoiceState, string> = {
+  draft: 'bg-muted text-muted-foreground',
+  issued: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-red-100 text-red-800',
+  archived: 'bg-amber-100 text-amber-900',
+};
+---
+
+{items.length > 0 && (
+  <section class="space-y-2 rounded-md border border-border bg-card p-4" aria-label="État des factures">
+    <h2 class="text-sm font-semibold">État des factures affichées</h2>
+    <ul class="flex flex-wrap gap-2">
+      {items.map((item) => {
+        const state = stateOf(item);
+        return (
+          <li class="inline-flex items-center gap-2 rounded-full border border-border px-2 py-1 text-xs">
+            <span class="font-mono">{item.invoiceNumber}</span>
+            <span class:list={['rounded-full px-2 py-0.5 font-medium', badgeClass[state]]} data-invoice-state={state}>
+              {INVOICE_STATE_LABELS[state]}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+)}

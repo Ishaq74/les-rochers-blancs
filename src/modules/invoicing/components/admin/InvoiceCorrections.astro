@@ -1,0 +1,53 @@
+---
+import { getIntlLocale, type Locale } from '@/core/i18n';
+import type { invoicingLoaders } from '../../loaders';
+
+interface Props {
+  lang: Locale;
+  invoiceNumber: string;
+  notes: Awaited<ReturnType<typeof invoicingLoaders.getCreditNotesForInvoice>>;
+}
+
+const { lang, invoiceNumber, notes } = Astro.props;
+const formatter = new Intl.DateTimeFormat(getIntlLocale(lang), {
+  dateStyle: 'short',
+  timeZone: 'UTC',
+});
+const formatDate = (value: unknown) => {
+  const date = new Date(value as string);
+  return Number.isNaN(date.getTime()) ? '—' : formatter.format(date);
+};
+const kindLabel = (kind: string) => kind === 'cancellation' ? 'Annulation' : 'Avoir';
+---
+
+<section class="space-y-3 rounded-md border border-border bg-card p-4" aria-labelledby="invoice-corrections-title" data-invoice-corrections>
+  <div>
+    <h2 id="invoice-corrections-title" class="text-lg font-semibold">Avoirs et annulations — {invoiceNumber}</h2>
+    <p class="text-sm text-muted-foreground">Corrections de la facture : chaque avoir ou annulation porte son propre numéro et ne modifie pas l’original.</p>
+  </div>
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-muted-foreground">
+        <th scope="col" class="py-2 pr-4">Date</th>
+        <th scope="col" class="py-2 pr-4">Type</th>
+        <th scope="col" class="py-2 pr-4">Numéro</th>
+        <th scope="col" class="py-2 pr-4">Motif</th>
+        <th scope="col" class="py-2">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {notes.length === 0 && (
+        <tr><td colspan="5" class="py-3 text-muted-foreground">Aucun avoir ni annulation pour cette facture.</td></tr>
+      )}
+      {notes.map((note) => (
+        <tr class="border-t border-border" data-correction-kind={note.kind} data-correction-number={note.number}>
+          <td class="py-2 pr-4">{formatDate(note.issuedAt)}</td>
+          <td class="py-2 pr-4">{kindLabel(note.kind)}</td>
+          <td class="py-2 pr-4 font-mono">{note.number}</td>
+          <td class="py-2 pr-4">{note.reason ?? '—'}</td>
+          <td class="py-2">{note.total} €</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</section>

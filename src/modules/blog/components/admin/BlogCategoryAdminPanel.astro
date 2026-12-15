@@ -1,5 +1,5 @@
 ---
-import { AdminTable } from '@/components/admin';
+import { AdminTable, MediaPicker } from '@/components/admin';
 import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { Textarea } from '@/components/starwind/textarea';
@@ -31,6 +31,7 @@ const i18n = {
   sortOrder: t('common.sortOrder', lang),
   translations: t('common.translations', lang),
   description: t('common.description', lang),
+  imageUrl: t('common.imageUrl', lang),
   save: t('common.save', lang),
   cancel: t('common.cancel', lang),
   delete: t('common.delete', lang),
@@ -68,6 +69,7 @@ const i18n = {
       <label class="flex items-center gap-2 text-sm">
         <Input type="checkbox" name="isActive" checked /> {i18n.active}
       </label>
+      <MediaPicker locale={lang} name="imageUrl" id="cat-image" label={i18n.imageUrl} pickerId="blog-category-image" />
       <div>
         <p class="mb-2 text-sm font-medium">{i18n.translations}</p>
         <div class="flex gap-1 border-b border-border">
@@ -114,6 +116,12 @@ const i18n = {
     form.slug.value = category.slug;
     form.sortOrder.value = category.sortOrder;
     form.isActive.checked = category.isActive;
+    const imageField = form.querySelector('[name=imageUrl]');
+    if (imageField) {
+      imageField.value = category.imageUrl || '';
+      // Le MediaPicker synchronise son aperçu via l'événement input.
+      imageField.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     for (const locale of locales) {
       const translation = category.translations?.find((row) => row.locale === locale);
       form[`trans_${locale}_name`].value = translation?.name ?? '';
@@ -138,6 +146,7 @@ const i18n = {
     const form = document.getElementById('edit-form');
     form.reset();
     form.querySelector('[name=id]').value = '';
+    form.querySelector('[name=imageUrl]')?.dispatchEvent(new Event('input', { bubbles: true }));
     openDialog();
   });
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeDialog));
@@ -160,6 +169,7 @@ const i18n = {
       slug: form.slug.value.trim(),
       sortOrder: Number(form.sortOrder.value) || 0,
       isActive: form.isActive.checked,
+      imageUrl: form.querySelector('[name=imageUrl]')?.value.trim() || '',
       translations,
     });
     closeDialog();

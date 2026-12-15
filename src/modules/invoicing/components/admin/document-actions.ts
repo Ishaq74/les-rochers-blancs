@@ -1,13 +1,23 @@
 /**
- * The client-side dispatch of invoice document actions. Kept in the invoicing
+ * The client-side dispatch of invoice admin actions. Kept in the invoicing
  * module so admin pages stay adapters: they render the descriptor and mount
- * this seam, without owning any emit/send/delete behaviour themselves.
+ * this seam, without owning any issue/correction/archive behaviour themselves.
  */
 
 export type InvoiceActionLabels = {
   confirmDelete: string;
   sent: string;
   sendError: string;
+  confirmIssue?: string;
+  confirmCreditNote?: string;
+  confirmCancel?: string;
+  confirmArchive?: string;
+  correctionReason?: string;
+  issued?: string;
+  credited?: string;
+  cancelled?: string;
+  archived?: string;
+  actionError?: string;
 };
 
 export type InvoiceActionPorts = {
@@ -20,6 +30,23 @@ export type InvoiceActionPorts = {
   setFeedback: (text: string) => void;
 };
 
+/** A raw POST to /_actions returns `{ data }`; a failure is an AstroActionError body. */
+function unwrap(payload: Record<string, any>): Record<string, any> {
+  if (!payload || typeof payload !== 'object') return {};
+  return payload.data && typeof payload.data === 'object'
+    ? (payload.data as Record<string, any>)
+    : payload;
+}
+
+function isActionError(payload: Record<string, any>): boolean {
+  const result = unwrap(payload);
+  return payload?.type === 'AstroActionError' || Boolean(payload?.error || result.error);
+}
+
+function journalUrl(invoiceId: string): string {
+  return `/admin/invoices?journal=${encodeURIComponent(invoiceId)}`;
+}
+
 export async function handleInvoiceDocumentAction(
   kind: string,
   id: string,
@@ -28,11 +55,69 @@ export async function handleInvoiceDocumentAction(
 ): Promise<void> {
   switch (kind) {
     case 'journal':
-      ports.assign(`/admin/invoices?journal=${encodeURIComponent(id)}`);
+      ports.assign(journalUrl(id));
       return;
     case 'edit':
       ports.edit(id);
       return;
+    case 'issue': {
+      if (!ports.confirm(labels.confirmIssue ?? 'Émettre cette facture ?')) return;
+      try {
+        const payload = await ports.api('issueInvoice', { id });
+        if (isActionError(payload)) throw new Error('issue failed');
+        const result = unwrap(payload);
+        ports.setFeedback(`${labels.issued ?? 'Facture émise'} ${result.invoiceNumber ?? ''}`.trim());
+        ports.assign(journalUrl(id));
+      } catch {
+        ports.setFeedback(labels.actionError ?? labels.sendError);
+      }
+      return;
+    }
+    case 'credit-note': {
+      if (!ports.confirm(labels.confirmCreditNote ?? 'Créer un avoir sur cette facture ?')) return;
+      try {
+        const payload = await ports.api('issueCreditNote', {
+          invoiceId: id,
+          reason: labels.correctionReason ?? 'Avoir créé depuis l’administration',
+        });
+        if (isActionError(payload)) throw new Error('credit note failed');
+        const result = unwrap(payload);
+        ports.setFeedback(`${labels.credited ?? 'Avoir créé'} ${result.number ?? ''}`.trim());
+        ports.assign(journalUrl(id));
+      } catch {
+        ports.setFeedback(labels.actionError ?? labels.sendError);
+      }
+      return;
+    }
+    case 'cancel': {
+      if (!ports.confirm(labels.confirmCancel ?? 'Annuler cette facture ?')) return;
+      try {
+        const payload = await ports.api('cancelInvoice', {
+          invoiceId: id,
+          reason: labels.correctionReason ?? 'Annulation créée depuis l’administration',
+        });
+        if (isActionError(payload)) throw new Error('cancellation failed');
+        const result = unwrap(payload);
+        ports.setFeedback(`${labels.cancelled ?? 'Facture annulée'} ${result.number ?? ''}`.trim());
+        ports.assign(journalUrl(id));
+      } catch {
+        ports.setFeedback(labels.actionError ?? labels.sendError);
+      }
+      return;
+    }
+    case 'archive': {
+      if (!ports.confirm(labels.confirmArchive ?? 'Archiver les factures arrivées à échéance de conservation ?')) return;
+      try {
+        const payload = await ports.api('archiveExpiredInvoices', {});
+        if (isActionError(payload)) throw new Error('archive failed');
+        const result = unwrap(payload);
+        ports.setFeedback(`${labels.archived ?? 'Factures archivées'} : ${String(result.count ?? 0)}`);
+        ports.reload();
+      } catch {
+        ports.setFeedback(labels.actionError ?? labels.sendError);
+      }
+      return;
+    }
     case 'emit':
       await ports.api('emitInvoiceDocument', { invoiceId: id });
       ports.reload();
