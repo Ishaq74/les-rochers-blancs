@@ -90,7 +90,7 @@ const i18n = {
   </div>
 
   <!-- Theme edit dialog: list rows stay server-rendered, only the editor is client-side -->
-  <div id="theme-edit-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="theme-edit-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="theme-dialog-title" class="text-lg font-semibold">{t('common.edit', lang)}</h2>
@@ -267,5 +267,9 @@ const i18n = {
         showToast(`Erreur: ${err.message}`, 'destructive');
       }
     });
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

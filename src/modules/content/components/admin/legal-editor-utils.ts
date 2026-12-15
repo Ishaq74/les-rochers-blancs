@@ -4,7 +4,7 @@
  * guards have accepted the data.
  */
 
-export const LEGAL_SECTION_KEYS = ['legal_mentions', 'legal_privacy', 'legal_cgv'] as const;
+export const LEGAL_SECTION_KEYS = ['legal_mentions', 'legal_privacy', 'legal_cgv', 'legal_cookies'] as const;
 export const LEGAL_FIELD_KEYS = ['title', 'intro', 'items'] as const;
 
 export type LegalSectionKey = (typeof LEGAL_SECTION_KEYS)[number];

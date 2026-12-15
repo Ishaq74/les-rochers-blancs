@@ -1,7 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { createLegalLoaders, legalFallbackView } from '@/modules/content/legal';
+import {
+  buildLegalSections,
+  createLegalLoaders,
+  interpolateLegalText,
+  legalFallbackView,
+  type LegalSectionsView,
+} from '@/modules/content/legal';
 
 const cmsRows = (entries: Record<string, string>) => new Map(Object.entries(entries));
+
+/** Vue i18n attendue après résolution des jetons, sans passer par le loader. */
+function resolvedFallback(
+  locale: 'fr' | 'ar',
+  settings: ReadonlyMap<string, string> = new Map(),
+): LegalSectionsView {
+  const fallback = legalFallbackView(locale);
+  return {
+    eyebrow: fallback.eyebrow,
+    heading: fallback.heading,
+    sections: fallback.sections.map((section) => ({
+      ...section,
+      title: interpolateLegalText(section.title, settings),
+      ...(section.intro ? { intro: interpolateLegalText(section.intro, settings) } : {}),
+      items: section.items.map((item) => ({
+        question: interpolateLegalText(item.question, settings),
+        answer: interpolateLegalText(item.answer, settings),
+      })),
+    })),
+  };
+}
 
 describe('legalSections loader', () => {
   it('applique les champs CMS par-dessus la section i18n correspondante', async () => {
@@ -15,7 +42,7 @@ describe('legalSections loader', () => {
     );
 
     const view = await loaders.legalSections('fr');
-    const fallback = legalFallbackView('fr');
+    const fallback = resolvedFallback('fr');
 
     expect(view.eyebrow).toBe(fallback.eyebrow);
     expect(view.heading).toBe(fallback.heading);
@@ -38,7 +65,7 @@ describe('legalSections loader', () => {
       },
     ]) {
       const view = await createLegalLoaders(getCms).legalSections('fr');
-      expect(view).toEqual(legalFallbackView('fr'));
+      expect(view).toEqual(resolvedFallback('fr'));
       expect(view.sections[0].title).toBe('Mentions légales');
       expect(view.sections[0].items[0].question).toBe('Éditeur du site');
       expect(view.sections[0].items[0].answer).toContain('\n');
@@ -46,7 +73,7 @@ describe('legalSections loader', () => {
   });
 
   it('rejette un JSON malformé ou une structure invalide champ par champ', async () => {
-    const fallback = legalFallbackView('fr');
+    const fallback = resolvedFallback('fr');
     for (const raw of ['{pas du json', '[]', '[{"question":42,"answer":"x"}]', '{"question":"x"}']) {
       const loaders = createLegalLoaders(async () =>
         cmsRows({
@@ -67,7 +94,71 @@ describe('legalSections loader', () => {
     const view = await loaders.legalSections('ar');
     expect(view.sections[2].title).toBe('الشروط المعدلة');
     expect((await loaders.legalSections('fr')).sections[2].title).toBe(
-      legalFallbackView('fr').sections[2].title,
+      resolvedFallback('fr').sections[2].title,
     );
+  });
+
+  it('résout les jetons dans title, intro, question et answer au seam du loader', async () => {
+    const settings = cmsRows({
+      legal_siret: '123 456 789 00011',
+      brand_name: 'Les Rochers Blancs',
+      contact_email: 'bonjour@example.test',
+    });
+    const items = JSON.stringify([
+      {
+        question: 'Contact de {{brand_name}}',
+        answer: 'SIRET : {{legal_siret}}\nEmail : {{contact_email}}',
+      },
+    ]);
+    const loaders = createLegalLoaders(
+      async () =>
+        cmsRows({
+          'legal_mentions.fr.title': 'Mentions de {{brand_name}}',
+          'legal_mentions.fr.intro': 'SIRET : {{legal_siret}}',
+          'legal_mentions.fr.items': items,
+        }),
+      async () => settings,
+    );
+
+    const view = await loaders.legalSections('fr');
+    expect(view.sections[0]).toMatchObject({
+      title: 'Mentions de Les Rochers Blancs',
+      intro: 'SIRET : 123 456 789 00011',
+      items: [{
+        question: 'Contact de Les Rochers Blancs',
+        answer: 'SIRET : 123 456 789 00011\nEmail : bonjour@example.test',
+      }],
+    });
+  });
+
+  it('interpole aussi le repli i18n et vide les jetons sans réglage', async () => {
+    const settings = cmsRows({
+      legal_mediator: 'M. Dupont',
+      legal_siret: '123 456 789 00011',
+    });
+    const withSite = createLegalLoaders(async () => cmsRows({}), async () => settings);
+    const view = await withSite.legalSections('fr');
+    expect(view).toEqual(resolvedFallback('fr', settings));
+    expect(view.sections[2].items.at(-1)?.answer).toContain('M. Dupont');
+    expect(view.sections[0].items[0].answer).toContain('SIRET : ');
+    expect(view.sections[0].items[0].answer).not.toContain('{{');
+
+    const withoutSite = await createLegalLoaders(async () => cmsRows({})).legalSections('fr');
+    expect(withoutSite.sections[0].items[0].answer).not.toContain('{{legal_siret}}');
+
+    const direct = buildLegalSections(
+      cmsRows({ 'legal_mentions.fr.intro': '{{legal_siret}} / {{inconnu}}' }),
+      'fr',
+      settings,
+    );
+    expect(direct.sections[0].intro).toBe('123 456 789 00011 / ');
+  });
+
+  it('dégrade proprement un accès aux réglages en échec', async () => {
+    const loaders = createLegalLoaders(async () => cmsRows({}), async () => {
+      throw new Error('settings indisponibles');
+    });
+    const view = await loaders.legalSections('fr');
+    expect(view).toEqual(resolvedFallback('fr'));
   });
 });

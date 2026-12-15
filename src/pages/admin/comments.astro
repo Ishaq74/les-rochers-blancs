@@ -54,7 +54,7 @@ const i18n = {
   </div>
 
   <!-- Comment Detail Dialog -->
-  <div id="detail-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="detail-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-md overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 class="text-lg font-semibold">{t('comments.table.comment', lang)}</h2>
@@ -145,5 +145,9 @@ const i18n = {
       if (event.detail.kind === 'edit') window.view(id);
       else if (event.detail.kind === 'delete') window.del(id);
     });
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

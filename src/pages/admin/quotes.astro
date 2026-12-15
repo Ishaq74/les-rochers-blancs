@@ -50,7 +50,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
   </div>
 
   <!-- Convert to Invoice Dialog -->
-  <div id="convert-dialog" class="fixed inset-0 z-60 hidden">
+  <div id="convert-dialog" data-admin-dialog class="fixed inset-0 z-60 hidden">
     <div class="fixed inset-0 bg-black/50" data-close-convert></div>
     <div class="fixed inset-0 flex items-center justify-center p-4">
       <div class="bg-card rounded-xl border border-border shadow-xl p-6 space-y-4 w-full max-w-sm">
@@ -69,7 +69,7 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
   </div>
 
   <!-- Quote Edit Dialog -->
-  <div id="edit-dialog" class="fixed inset-0 z-50 hidden">
+  <div id="edit-dialog" data-admin-dialog class="fixed inset-0 z-50 hidden">
     <div class="fixed inset-0 bg-black/50" data-close></div>
     <div class="fixed inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-card border-l border-border shadow-xl p-6 space-y-4">
       <h2 id="dialog-title" class="text-lg font-semibold">{t('quotes.newTitle', lang)}</h2>
@@ -213,5 +213,9 @@ const taxLabel = t('quotes.form.tax', lang).replace('{{rate}}', '20');
       await API('deleteQuote',{id});
       window.location.reload();
     });
+  </script>
+  <script>
+    import { enhanceAdminDialogs } from '@/core/admin-dialog';
+    enhanceAdminDialogs();
   </script>
 </AdminLayout>

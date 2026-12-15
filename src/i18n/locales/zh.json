@@ -1169,7 +1169,19 @@
       "dirty": "有未保存的更改",
       "invalidJson": "问答格式无效，请在保存前修正字段。",
       "invalidStoredJson": "已保存的问答内容无效，列表已清空。请修正后保存。",
-      "sectionCookies": "Cookie 政策"
+      "sectionCookies": "Cookie 政策",
+      "autocompleteTitle": "可用变量",
+      "autocompleteHint": "输入 {{ 可在文本中插入变量。",
+      "insertVariable": "插入变量",
+      "previewLabel": "预览",
+      "previewNoTokens": "此字段暂无变量",
+      "previewValid": "变量已解析",
+      "previewUnknown": "未知变量",
+      "previewEmpty": "变量为空",
+      "previewMalformed": "无效标记",
+      "groupLegal": "法律信息",
+      "groupBrand": "品牌",
+      "groupContact": "联系方式"
     }
   },
   "menuManager": {
@@ -1293,11 +1305,11 @@
         "items": [
           {
             "question": "网站发布者",
-            "answer": "Les Rochers Blancs — 酒店与餐厅\n地址：法国上萨瓦省安纳西74000，塞姆诺兹\n电话：见联系方式\n邮箱：见联系方式\n法律形式：[待补充]\nSIRET：[待补充]\nRCS：[待补充]\n增值税号：[待补充]\n出版总监：[待补充]"
+            "answer": "Les Rochers Blancs — 酒店与餐厅\n地址：法国上萨瓦省安纳西74000，塞姆诺兹\n电话：见联系方式\n邮箱：见联系方式\n法律形式：{{legal_company_form}}\nSIRET：{{legal_siret}}\nRCS：{{legal_rcs}}\n增值税号：{{legal_vat}}\n出版总监：{{legal_publishing_director}}"
           },
           {
             "question": "网站托管商",
-            "answer": "[托管商名称]\n地址：[待补充]\n电话：[待补充]\n网站：[待补充]"
+            "answer": "{{legal_host_name}}\n地址：{{legal_host_address}}\n电话：{{legal_host_phone}}\n网站：{{legal_host_website}}"
           },
           {
             "question": "知识产权",
@@ -1305,7 +1317,7 @@
           },
           {
             "question": "图片版权",
-            "answer": "本网站上的照片和图像是Les Rochers Blancs的财产，或经作者许可使用。禁止任何未经授权的使用。\n\n版权信息：[待补充]"
+            "answer": "本网站上的照片和图像是Les Rochers Blancs的财产，或经作者许可使用。禁止任何未经授权的使用。\n\n版权信息：{{legal_photo_credits}}"
           },
           {
             "question": "超链接",

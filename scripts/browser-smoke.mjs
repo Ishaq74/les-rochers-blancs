@@ -344,6 +344,40 @@ async function run() {
     .some((el) => (el.dataset.id ?? '').includes(${JSON.stringify(reviewToDelete)}))`);
   check('review delete button removes the review after confirmation', deleteClicked && !stillThere);
 
+  // ---- Legal CMS: template variables resolve in the live preview ----
+  await goto('/admin/cms/legal');
+  const legalEditor = await evaluate(`Boolean(document.getElementById('legal-editor') && document.querySelector('.legal-title-input'))`);
+  check('legal CMS editor renders with variable previews', legalEditor);
+  const previewResult = await evaluate(`(() => {
+    const input = document.querySelector('.legal-title-input');
+    if (!input) return null;
+    input.value = 'Mentions {{brand_name}}';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(500);
+  const preview = await evaluate(`(() => {
+    const pill = document.querySelector('#legal-editor .legal-var-preview[data-preview-for="title"] [data-preview-state]');
+    return pill ? { state: pill.getAttribute('data-preview-state'), text: pill.textContent.trim() } : null;
+  })()`);
+  check('typing a variable shows a resolved preview pill', Boolean(previewResult) && preview?.state === 'valid', JSON.stringify(preview));
+
+  // ---- Live search: typing filters without pressing a search button ----
+  await goto('/fr/blog');
+  await evaluate(`(() => {
+    const input = document.querySelector('[data-live-search-input]');
+    if (!input) return false;
+    input.value = 'hotel';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await waitFor(() => evaluate(`location.search.includes('q=hotel')`), 10000, 'live search URL update');
+  const live = await evaluate(`(() => {
+    const panel = document.querySelector('[data-search-results]');
+    return { found: Boolean(panel), cards: panel?.querySelectorAll('article').length ?? 0 };
+  })()`);
+  check('live search updates results and URL without a submit', live.found && live.cards > 0, JSON.stringify(live));
+
   // ---- Restaurant menu: default tab has dishes and prints on one A4 page ----
   await goto('/fr/');
   const menuState = await evaluate(`(() => {

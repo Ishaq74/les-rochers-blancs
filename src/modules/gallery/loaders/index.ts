@@ -1,12 +1,15 @@
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { db as defaultDb } from '@/db';
 import { pickTranslation } from '@/core/localized-read';
+import { freshnessFor } from '@/core/freshness';
 import { defaultGalleryImages } from '@/modules/gallery/domain';
 import { galleryImages, galleryImageTranslations } from '@/modules/gallery/schema';
 
 type Database = typeof defaultDb;
 
 export function createGalleryLoaders(database: Database = defaultDb) {
+  const cache = freshnessFor(database, defaultDb);
+
   return {
     async listAdminGallery(sectionKey: string, entityId?: string, search = '') {
       const conditions = entityId
@@ -29,31 +32,36 @@ export function createGalleryLoaders(database: Database = defaultDb) {
     },
 
     async listPublicGallery(sectionKey: string, entityId?: string, locale?: string) {
-      const conditions = [
-        eq(galleryImages.sectionKey, sectionKey),
-        eq(galleryImages.isActive, true),
-      ];
-      if (entityId) conditions.push(eq(galleryImages.entityId, entityId));
-      const rows = await database.select().from(galleryImages).where(and(...conditions))
-        .orderBy(asc(galleryImages.sortOrder));
-      const source = rows.length > 0 ? rows : defaultGalleryImages(sectionKey);
-      if (!locale) return source;
+      // La clé porte la section, l'entité et la langue : une galerie d'élément
+      // ne peut jamais être confondue avec celle d'une autre chambre ou langue.
+      const key = `gallery:${sectionKey}:${entityId ?? ''}:${locale ?? ''}`;
+      return cache.read('cms', key, async () => {
+        const conditions = [
+          eq(galleryImages.sectionKey, sectionKey),
+          eq(galleryImages.isActive, true),
+        ];
+        if (entityId) conditions.push(eq(galleryImages.entityId, entityId));
+        const rows = await database.select().from(galleryImages).where(and(...conditions))
+          .orderBy(asc(galleryImages.sortOrder));
+        const source = rows.length > 0 ? rows : defaultGalleryImages(sectionKey);
+        if (!locale) return source;
 
-      const ids = source.map((image) => image.id).filter((id) => !id.startsWith('default-'));
-      const translations = ids.length > 0
-        ? await database.select().from(galleryImageTranslations)
-            .where(inArray(galleryImageTranslations.imageId, ids))
-        : [];
-      return source.map((image) => {
-        const translation = pickTranslation(
-          translations.filter((item) => item.imageId === image.id),
-          locale,
-        );
-        return {
-          ...image,
-          altText: translation?.altText || image.altText || '',
-          caption: translation?.caption || image.caption || '',
-        };
+        const ids = source.map((image) => image.id).filter((id) => !id.startsWith('default-'));
+        const translations = ids.length > 0
+          ? await database.select().from(galleryImageTranslations)
+              .where(inArray(galleryImageTranslations.imageId, ids))
+          : [];
+        return source.map((image) => {
+          const translation = pickTranslation(
+            translations.filter((item) => item.imageId === image.id),
+            locale,
+          );
+          return {
+            ...image,
+            altText: translation?.altText || image.altText || '',
+            caption: translation?.caption || image.caption || '',
+          };
+        });
       });
     },
 

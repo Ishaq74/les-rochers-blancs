@@ -1169,7 +1169,19 @@
       "dirty": "Unsaved changes",
       "invalidJson": "The question/answer format is invalid. Fix the fields before saving.",
       "invalidStoredJson": "The saved question content is invalid; the list was cleared. Fix it and save.",
-      "sectionCookies": "Cookie policy"
+      "sectionCookies": "Cookie policy",
+      "autocompleteTitle": "Available variables",
+      "autocompleteHint": "Type {{ to insert a variable into the text.",
+      "insertVariable": "Insert variable",
+      "previewLabel": "Preview",
+      "previewNoTokens": "No variables in this field",
+      "previewValid": "Resolved variable",
+      "previewUnknown": "Unknown variable",
+      "previewEmpty": "Empty variable",
+      "previewMalformed": "Invalid token",
+      "groupLegal": "Legal details",
+      "groupBrand": "Brand",
+      "groupContact": "Contact"
     }
   },
   "menuManager": {
@@ -1293,11 +1305,11 @@
         "items": [
           {
             "question": "Site publisher",
-            "answer": "Les Rochers Blancs — Hotel & Restaurant\nAddress: Semnoz, 74000 Annecy, Haute-Savoie, France\nPhone: see Contact section\nEmail: see Contact section\nLegal form: [To be completed]\nSIRET: [To be completed]\nRCS: [To be completed]\nVAT number: [To be completed]\nPublication director: [To be completed]"
+            "answer": "Les Rochers Blancs — Hotel & Restaurant\nAddress: Semnoz, 74000 Annecy, Haute-Savoie, France\nPhone: see Contact section\nEmail: see Contact section\nLegal form: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nVAT number: {{legal_vat}}\nPublication director: {{legal_publishing_director}}"
           },
           {
             "question": "Website host",
-            "answer": "[Host name]\nAddress: [To be completed]\nPhone: [To be completed]\nWebsite: [To be completed]"
+            "answer": "{{legal_host_name}}\nAddress: {{legal_host_address}}\nPhone: {{legal_host_phone}}\nWebsite: {{legal_host_website}}"
           },
           {
             "question": "Intellectual property",
@@ -1305,7 +1317,7 @@
           },
           {
             "question": "Photo credits",
-            "answer": "Photographs and visuals on this site are the property of Les Rochers Blancs or are used with the permission of their authors. Any unauthorised use is prohibited.\n\nCredits: [To be completed]"
+            "answer": "Photographs and visuals on this site are the property of Les Rochers Blancs or are used with the permission of their authors. Any unauthorised use is prohibited.\n\nCredits: {{legal_photo_credits}}"
           },
           {
             "question": "Hyperlinks",
@@ -1391,7 +1403,7 @@
           },
           {
             "question": "Applicable law and disputes",
-            "answer": "These general terms and conditions are governed by French law. In the event of a dispute, an amicable solution will be sought first.\n\nIn accordance with the provisions of the French Consumer Code, the customer may use the consumer mediation service free of charge. The competent mediator is: [To be completed].\n\nFailing amicable resolution, the French courts shall have sole jurisdiction."
+            "answer": "These general terms and conditions are governed by French law. In the event of a dispute, an amicable solution will be sought first.\n\nIn accordance with the provisions of the French Consumer Code, the customer may use the consumer mediation service free of charge. The competent mediator is: {{legal_mediator}}.\n\nFailing amicable resolution, the French courts shall have sole jurisdiction."
           }
         ]
       },

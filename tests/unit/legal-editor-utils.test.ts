@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  LEGAL_SECTION_KEYS,
   isQaItem,
   normalizeItems,
   parseItems,
@@ -8,6 +9,15 @@ import {
 } from '@/modules/content/components/admin/legal-editor-utils';
 
 describe('legal editor JSON helpers', () => {
+  it('couvre les quatre onglets, cookies inclus', () => {
+    expect(LEGAL_SECTION_KEYS).toEqual([
+      'legal_mentions',
+      'legal_privacy',
+      'legal_cgv',
+      'legal_cookies',
+    ]);
+  });
+
   it('parse les questions/réponses enregistrées', () => {
     const result = parseItems('[{"question":"Qui sommes-nous ?","answer":"Hôtel à 1700 m"}]');
     expect(result.ok).toBe(true);

@@ -3,6 +3,8 @@ import AdminLayout from '@/layouts/AdminLayout.astro';
 import { LOCALES, t } from '@/core/i18n';
 import { MediaPicker } from '@/components/admin';
 import { CmsPageSections, LegalPageEditor } from '@/modules/content/components/admin';
+import { LEGAL_TEMPLATE_VARS } from '@/modules/content/legal';
+import { contentLoaders } from '@/modules/content/loaders';
 export const prerender = false;
 const lang = 'fr';
 const locales = LOCALES;
@@ -10,6 +12,17 @@ const { slug } = Astro.params;
 const isLegal = slug === 'legal';
 const legalTitle = t('contentManager.legalEditor.title', lang);
 const legalSubtitle = t('contentManager.legalEditor.subtitle', lang);
+
+// L'autocomplétion et l'aperçu utilisent exactement les mêmes descripteurs que le loader.
+const legalVariables = isLegal
+  ? await contentLoaders.site().then((settings) =>
+      LEGAL_TEMPLATE_VARS.map(({ key, group }) => ({
+        key,
+        group,
+        value: settings.get(key) ?? '',
+      })),
+    )
+  : [];
 const i18n = {
   loadingSections: t('contentManager.editor.loadingSections', lang),
   emptySectionsTitle: t('contentManager.editor.emptySectionsTitle', lang),
@@ -66,7 +79,7 @@ const i18n = {
     </div>
 
     {isLegal ? (
-      <LegalPageEditor lang={lang} locales={locales} />
+      <LegalPageEditor lang={lang} locales={locales} variables={legalVariables} />
     ) : (
       <>
         <!-- Sections list (DnD + collapsible content editors) -->
