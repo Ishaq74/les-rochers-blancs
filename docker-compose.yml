@@ -3,22 +3,19 @@ services:
   # 1. MIGRATION DRIZZLE (one-shot)
   # ============================================
   migrate:
-      build:
-        context: .
-        target: migrate
-      command: sh -c "pnpm db:wait && pnpm db:baseline && pnpm db:migrate && pnpm seed:admin"
-      env_file: .env
-      environment:
-        - ADMIN_PASSWORD=Admin123!Secure2026
-      volumes:
-        - ./.env:/app/.env:ro
-      restart: "no"
-      profiles: ["migrate"]
-      depends_on:
-        db:
-          condition: service_healthy
+    build:
+      context: .
+      target: migrate
+    command: sh -c "pnpm db:wait && pnpm db:baseline && pnpm db:migrate"
+    env_file: .env
+    volumes:
+      - ./.env:/app/.env:ro
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
 
-# ============================================
+  # ============================================
   # 2. APPLICATION ASTRO
   # ============================================
   app:
@@ -35,6 +32,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget --spider -q --max-redirect=5 http://localhost:4321/api/health"]
@@ -52,6 +51,44 @@ services:
         limits:
           cpus: '1.0'
           memory: 3G
+
+  # ============================================
+  # 2b. BOOTSTRAP ADMIN (one-shot, only if needed)
+  # ============================================
+  seed-admin:
+    build:
+      context: .
+      target: migrate
+    env_file: .env
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      app:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        if [ -z "$$ADMIN_PASSWORD" ]; then
+          echo "[seed-admin] ADMIN_PASSWORD not set in .env — skipping admin bootstrap."
+          exit 0
+        fi
+        ADMIN_COUNT=$$(node --input-type=module -e '
+          import postgres from "postgres";
+          const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+          const role = "admin";
+          const rows = await sql`select count(*)::int as n from "user" where role = $${role}`;
+          console.log(rows[0].n);
+          await sql.end();
+        ')
+        if [ "$$ADMIN_COUNT" -gt 0 ]; then
+          echo "[seed-admin] Admin account already present — skipping seed:admin."
+          exit 0
+        fi
+        pnpm seed:admin
 
   # ============================================
   # 3. PROXY CADDY
@@ -83,7 +120,7 @@ services:
           memory: 256M
 
   # ============================================
-  # 4. POSTGRESQL 17
+  # 4. POSTGRESQL 17 (local development default)
   # ============================================
   db:
     image: postgres:17-alpine
@@ -112,7 +149,7 @@ services:
           memory: 1G
 
   # ============================================
-  # 5. BACKUP (one-shot)
+  # 5. BACKUP (one-shot, opt-in)
   # ============================================
   backup:
     image: alpine:latest

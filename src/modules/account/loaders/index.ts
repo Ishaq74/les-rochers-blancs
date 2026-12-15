@@ -142,7 +142,10 @@ export function createAccountLoaders(
           .innerJoin(blogPosts, eq(comments.postId, blogPosts.id))
           .where(and(
             eq(comments.moderationState, 'approved'),
-            eq(sql`lower(${comments.authorEmail})`, sql`lower(${user.email})`),
+            // Email is self-declared; only the session-backed Account owns a comment.
+            // Legacy rows without an author id stay invisible rather than leaking
+            // to anyone who shares their address.
+            eq(comments.authorId, user.id),
           ))
           .orderBy(desc(comments.createdAt)),
         database
@@ -167,7 +170,9 @@ export function createAccountLoaders(
             createdAt: contactMessages.createdAt,
           })
           .from(contactMessages)
-          .where(eq(sql`lower(${contactMessages.email})`, sql`lower(${user.email})`))
+          // Contact messages are submitted anonymously: only an explicit Account
+          // link recorded at submission time may surface them. No email fallback.
+          .where(eq(contactMessages.userId, user.id))
           .orderBy(desc(contactMessages.createdAt)),
       ]);
 

@@ -21,6 +21,8 @@ export interface EmailPayload {
   html?: string;
   text?: string;
   attachments?: EmailAttachment[];
+  /** Template identifier, used by the local outbox for metadata-only logging. */
+  template?: string;
 }
 
 export type ProviderSendFn = (payload: EmailPayload, from: EmailFrom) => Promise<void>;

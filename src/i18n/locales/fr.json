@@ -1,4 +1,7 @@
 {
+  "a11y": {
+    "skipToMainContent": "Aller au contenu principal"
+  },
   "nav": {
     "home": "Accueil",
     "hotel": "Hôtel",

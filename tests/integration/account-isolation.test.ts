@@ -45,6 +45,10 @@ let documents: ReturnType<typeof createAccountDocuments>;
 const C1 = '11111111-1111-4111-8111-111111111111';
 const C2 = '22222222-2222-4222-8222-222222222222';
 const C3 = '33333333-3333-4333-8333-333333333333';
+const POST_ID = '44444444-4444-4444-8444-444444444444';
+const COMMENT_U1 = '55555555-5555-4555-8555-555555555555';
+const COMMENT_U2 = '66666666-6666-4666-8666-666666666666';
+const COMMENT_LEGACY = '77777777-7777-4777-8777-777777777777';
 const adminCtx = { locals: { user: { role: 'admin' } } } as never;
 const u1 = { id: 'u1', email: 'camille@example.test', name: 'Camille' };
 const u2 = { id: 'u2', email: 'olivier@example.test', name: 'Olivier' };
@@ -98,6 +102,19 @@ beforeAll(async () => {
     VALUES ('D-2026-001', ${C1}, 'sent', '2026-01-05', '2026-02-04', '100', '10', '10', '110'),
            ('D-2026-002', ${C2}, 'sent', '2026-01-05', '2026-02-04', '100', '10', '10', '110')`;
 
+  // Comments and contact messages deliberately share email addresses: only
+  // the explicit Account link (never the self-declared email) may expose them.
+  await sql`INSERT INTO blog_posts (id, slug, is_published)
+    VALUES (${POST_ID}, 'account-isolation-post', true)`;
+  await sql`INSERT INTO comments (id, post_id, author_id, author_name, author_email, content, moderation_state)
+    VALUES (${COMMENT_U1}, ${POST_ID}, 'u1', 'Camille', 'camille@example.test', 'own comment', 'approved'),
+           (${COMMENT_U2}, ${POST_ID}, 'u2', 'Olivier', 'olivier@example.test', 'other comment', 'approved'),
+           (${COMMENT_LEGACY}, ${POST_ID}, NULL, 'Ancien', 'camille@example.test', 'legacy comment', 'approved')`;
+  await sql`INSERT INTO contact_messages (name, email, message, user_id)
+    VALUES ('Camille', 'camille@example.test', 'own message', 'u1'),
+           ('Olivier', 'olivier@example.test', 'other message', 'u2'),
+           ('Ancien', 'camille@example.test', 'legacy message', NULL)`;
+
   const database = drizzle(sql) as never;
   actions = createInvoicingActions(database, { documentStore });
   invoicing = createInvoicingLoaders(database, { documentStore });
@@ -143,6 +160,20 @@ describe('account isolation on a real database', () => {
     const overview = await accounts.overview(legacy);
     expect(overview.invoices).toEqual([]);
     expect(overview.quotes).toEqual([]);
+  });
+
+  it('shows only comments and messages linked to the Account, never by email', async () => {
+    const first = await accounts.overview(u1);
+    const second = await accounts.overview(u2);
+    const legacyOverview = await accounts.overview(legacy);
+
+    expect(first.comments.map((comment) => comment.id)).toEqual([COMMENT_U1]);
+    expect(first.messages.map((message) => message.message)).toEqual(['own message']);
+    expect(second.comments.map((comment) => comment.id)).toEqual([COMMENT_U2]);
+    expect(second.messages.map((message) => message.message)).toEqual(['other message']);
+    // Same email as u1, but no author id / userId: invisible by design.
+    expect(legacyOverview.comments).toEqual([]);
+    expect(legacyOverview.messages).toEqual([]);
   });
 
   it('downloads only its own emitted invoice and journals every attempt', async () => {

@@ -64,7 +64,15 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
   // One policy for every public write target
   const scope = scopeForPath(url.pathname);
   if (scope && request.method === 'POST') {
-    const result = await intake.throttle(scope, intake.clientIp(request.headers));
+    // socket-derived identity from Astro; forwarding headers are only read by
+    // the policy when the socket peer is an explicitly trusted proxy.
+    let clientAddress: string | undefined;
+    try {
+      clientAddress = context.clientAddress;
+    } catch {
+      clientAddress = undefined;
+    }
+    const result = await intake.throttle(scope, intake.clientIp(clientAddress, request.headers));
     if (!result.allowed) {
       return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {
         status: 429,

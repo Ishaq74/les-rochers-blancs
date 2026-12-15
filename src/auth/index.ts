@@ -5,6 +5,7 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import type { Locale } from '@/core/i18n';
+import { resolveEmailVerificationPolicy } from './verification-policy';
 import { isSmtpConfigured, sendEmail } from '@/smtp';
 import { deleteAccountTemplate } from '@/smtp/templates/delete-account';
 import { resetPasswordTemplate } from '@/smtp/templates/reset-password';
@@ -22,6 +23,7 @@ if (authSecret.length < MIN_AUTH_SECRET_LENGTH) {
 }
 
 const smtpEnabled = isSmtpConfigured();
+const verificationPolicy = resolveEmailVerificationPolicy(process.env, smtpEnabled);
 
 function localeFromUrl(url: string): Locale {
   const match = url.match(/\/(fr|en|ar|zh)(?:\/|$)/);
@@ -30,7 +32,7 @@ function localeFromUrl(url: string): Locale {
 
 /** L'envoi ne doit jamais faire échouer l'action d'auth qui l'a déclenché. */
 function queueEmail(to: string, subject: string, html: string, text: string, template: string) {
-  void sendEmail({ to, subject, html, text }).catch((error: unknown) => {
+  void sendEmail({ to, subject, html, text, template }).catch((error: unknown) => {
     console.error(`[SMTP] ${template} email failed:`, error);
   });
 }
@@ -51,7 +53,7 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: ADMIN_PASSWORD_MIN_LENGTH,
     maxPasswordLength: 128,
-    requireEmailVerification: smtpEnabled,
+    requireEmailVerification: verificationPolicy.requireEmailVerification,
     sendResetPassword: async ({ user, url }) => {
       const { subject, html, text } = resetPasswordTemplate({
         locale: localeFromUrl(url),
@@ -62,7 +64,7 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: smtpEnabled,
+    sendOnSignUp: verificationPolicy.sendOnSignUp,
     autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, url }) => {
       const { subject, html, text } = verifyEmailTemplate({

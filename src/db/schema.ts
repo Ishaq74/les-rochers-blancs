@@ -686,6 +686,8 @@ export const partners = pgTable('partners', {
 
 export const contactMessages = pgTable('contact_messages', {
   id: uuid('id').defaultRandom().primaryKey(),
+  /** The authenticated sender, when one was signed in. Email remains untrusted. */
+  userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
   name: text('name').notNull(),
   email: text('email').notNull(),
   message: text('message').notNull(),
@@ -694,6 +696,7 @@ export const contactMessages = pgTable('contact_messages', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index('idx_contact_messages_read').on(table.isRead),
+  index('idx_contact_messages_user').on(table.userId),
 ]);
 
 // =====================================================

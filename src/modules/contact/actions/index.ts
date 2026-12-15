@@ -17,9 +17,13 @@ export const contactActions = {
       locale: localeField.default('fr'),
       _honey: z.string().max(0).default(''), // honeypot
     }),
-    handler: async (input) => {
+    handler: async (input, ctx) => {
       if (intake.isHoneypot(input._honey)) throw new ActionError({ code: 'BAD_REQUEST', message: 'Bot detected' });
+      // Email is what the visitor typed, so it is never an identity. Only the
+      // session-backed Account id may later expose this message in its account.
+      const userId = ctx?.locals?.user?.id ?? null;
       const [msg] = await db.insert(schema.contactMessages).values({
+        userId,
         name: input.name,
         email: input.email,
         message: input.message,

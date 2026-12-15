@@ -57,6 +57,13 @@
       "when": 1797280000000,
       "tag": "0007_invoice_send_failed_event",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797359567130,
+      "tag": "0008_security_account_contact_scoping",
+      "breakpoints": true
     }
   ]
 }

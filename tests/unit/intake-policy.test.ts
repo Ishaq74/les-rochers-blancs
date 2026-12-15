@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { createIntakePolicy, scopeForPath } from "@/core/intake-policy";
+import {
+  createIntakePolicy,
+  resolveTrustedProxies,
+  scopeForPath,
+} from "@/core/intake-policy";
 import { createMemoryCounterStore } from "../fakes/memory-counter-store";
 
-function policy(nowRef: { value: number }) {
+function policy(nowRef: { value: number }, trustedProxies: readonly string[] = []) {
   return createIntakePolicy({
     clock: () => nowRef.value,
     store: createMemoryCounterStore(),
+    trustedProxies,
+    authMax: 3,
   });
 }
 
@@ -29,13 +35,63 @@ describe("intake policy", () => {
     expect((await intake.throttle("contact", "192.0.2.1")).allowed).toBe(true);
   });
 
-  it("uses the proxy-appended address instead of a client-controlled prefix", async () => {
+  it("applies conservative limits to auth account endpoints", async () => {
+    const intake = policy({ value: 0 });
+    for (const scope of ["signUp", "passwordReset", "verificationEmail"] as const) {
+      for (let i = 0; i < 3; i++) {
+        expect((await intake.throttle(scope, "198.51.100.4")).allowed).toBe(true);
+      }
+      expect((await intake.throttle(scope, "198.51.100.4")).allowed).toBe(false);
+    }
+  });
+
+  it("ignores forwarding headers when no trusted proxy is configured", () => {
     const intake = policy({ value: 0 });
 
-    expect(
-      intake.clientIp(new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" })),
-    ).toBe("10.0.0.1");
-    expect(intake.clientIp(new Headers())).toBe("unknown");
+    expect(intake.clientIp("203.0.113.10", new Headers({
+      "x-forwarded-for": "198.51.100.99, 10.0.0.1",
+      "x-real-ip": "198.51.100.99",
+    }))).toBe("203.0.113.10");
+    expect(intake.clientIp(undefined)).toBe("unknown");
+  });
+
+  it("does not let a spoofed X-Forwarded-For create a new throttle bucket", async () => {
+    const now = { value: 0 };
+    const intake = policy(now);
+    const spoofed = (address: string) => new Headers({ "x-forwarded-for": address });
+
+    for (let i = 0; i < 5; i++) {
+      expect((await intake.throttle(
+        "contact",
+        intake.clientIp("203.0.113.10", spoofed(`198.51.100.${i}`)),
+      )).allowed).toBe(true);
+    }
+
+    // Same socket, different attacker-controlled header: still the same bucket.
+    expect((await intake.throttle(
+      "contact",
+      intake.clientIp("203.0.113.10", spoofed("192.0.2.77")),
+    )).allowed).toBe(false);
+  });
+
+  it("trusts forwarding headers only from an explicitly configured proxy", () => {
+    const intake = policy({ value: 0 }, ["10.0.0.1"]);
+
+    expect(intake.clientIp("10.0.0.1", new Headers({
+      "x-forwarded-for": "198.51.100.99, 10.0.0.1",
+    }))).toBe("198.51.100.99");
+    // A different socket peer is not trusted, even with the same header.
+    expect(intake.clientIp("203.0.113.10", new Headers({
+      "x-forwarded-for": "198.51.100.99, 10.0.0.1",
+    }))).toBe("203.0.113.10");
+  });
+
+  it("reads trusted proxies from the environment only when configured", () => {
+    expect(resolveTrustedProxies({})).toEqual([]);
+    expect(resolveTrustedProxies({ TRUSTED_PROXY_IPS: "10.0.0.1, ::ffff:10.0.0.2" })).toEqual([
+      "10.0.0.1",
+      "10.0.0.2",
+    ]);
   });
 
   it("rejects a filled honeypot", () => {
@@ -47,6 +103,9 @@ describe("intake policy", () => {
 
   it("maps only known public write targets to a scope", () => {
     expect(scopeForPath("/api/auth/sign-in/email")).toBe("login");
+    expect(scopeForPath("/api/auth/sign-up/email")).toBe("signUp");
+    expect(scopeForPath("/api/auth/request-password-reset")).toBe("passwordReset");
+    expect(scopeForPath("/api/auth/send-verification-email")).toBe("verificationEmail");
     expect(scopeForPath("/_actions/sendContact")).toBe("contact");
     expect(scopeForPath("/_actions/submitComment")).toBe("comment");
     expect(scopeForPath("/_actions/submitReview")).toBe("review");

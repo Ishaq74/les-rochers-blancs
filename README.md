@@ -10,14 +10,14 @@ Site web + back-office du **Les Rochers Blancs**, hôtel-restaurant au sommet du
 | Styles | Tailwind CSS 4.2 (config CSS-first) + Starwind UI |
 | Auth | better-auth 1.5.6 |
 | Base de données | PostgreSQL 17 via Drizzle ORM 0.45 |
-| Conteneurs | Docker + docker-compose |
+| Conteneurs | Docker + docker-compose (Compose v2 recommandé) |
 | i18n | 4 langues : FR, EN, AR (RTL), ZH |
 
 ## Prérequis
 
 - Node.js 22+
 - pnpm 10+
-- PostgreSQL 17 (ou Docker)
+- PostgreSQL 17 (ou Docker avec Compose v2)
 
 ## Démarrage local (sans Docker)
 
@@ -30,9 +30,11 @@ cp .env.example .env
 # Éditez .env — voir section Variables d'environnement
 
 # 3. Appliquer les migrations
+pnpm db:baseline   # sans effet sur une base neuve ; voir plus bas
 pnpm db:migrate
 
-# 4. Créer le compte administrateur
+# 4. Créer le compte administrateur (première fois uniquement)
+#    ADMIN_PASSWORD (>= 12 caractères) doit être présent dans .env
 pnpm seed:admin
 
 # 5. (Optionnel) Peupler la base avec des données de démonstration
@@ -45,69 +47,149 @@ pnpm dev
 L'app est accessible sur `http://localhost:4321`.  
 L'interface admin est sur `http://localhost:4321/admin`.
 
-## Déploiement Docker (production)
+`pnpm db:baseline` ne sert qu'à initialiser le journal Drizzle sur une base **déjà existante** dont le schéma public contient toutes les tables attendues mais dont `drizzle.__drizzle_migrations` est vide. Sur une base neuve il ne fait rien et `pnpm db:migrate` applique normalement toutes les migrations. Il refuse de baseliner un schéma partiel ou étranger ; voir la section « Sécurité des migrations ».
+
+## Démarrage avec Docker (base Postgres embarquée par défaut)
+
+Le service `db` n'a **aucun profil** : la PostgreSQL 17 locale démarre avec `docker compose up`. C'est le mode de développement par défaut.
 
 ```bash
-# 1. Créer un fichier .env à la racine avec les variables de production
+# 1. Créer et remplir .env à la racine
 cp .env.example .env
+#   POSTGRES_PASSWORD=<votre mot de passe local>
+#   DATABASE_URL=postgresql://postgres:<POSTGRES_PASSWORD>@db:5432/rochers_blancs?sslmode=disable
+#   BETTER_AUTH_SECRET, SITE_URL obligatoires
+#   ADMIN_PASSWORD facultatif : uniquement pour le bootstrap admin initial
 
-# 2. Définir les secrets obligatoires dans .env :
-#    DATABASE_URL=postgresql://user:pass@db-host:5432/dbname?sslmode=require
-#    BETTER_AUTH_SECRET=<chaîne_aléatoire_32_car>
-#    SITE_URL=https://votre-domaine.fr   # origine publique unique
-
-# 3. Construire et démarrer les conteneurs
+# 2. Construire et démarrer la stack
 docker compose up -d --build
 
-# 4. Vérifier que la migration automatique est passée
+# 3. Vérifier les étapes one-shot
 docker compose logs migrate
-
-# 5. Créer le compte admin (première fois uniquement)
-docker compose exec -e ADMIN_PASSWORD='<mot-de-passe-admin>' app pnpm seed:admin
+docker compose logs seed-admin
 ```
 
-Le service `migrate` exécute automatiquement `pnpm db:wait && pnpm db:baseline && pnpm db:migrate` au démarrage. Il attend donc d'abord que la base soit joignable, ce qui rend le démarrage plus robuste contre une PostgreSQL externe ou un profil local démarré en parallèle.
+Séquence déterministe au démarrage :
 
-En production, `docker-compose.yml` est désormais pensé pour une PostgreSQL externe managée: `app` et `migrate` consomment directement `DATABASE_URL`. Le service `db` embarqué reste disponible uniquement via le profil optionnel `local-db` pour des tests ou une recette locale.
+1. `db` devient `healthy` ;
+2. `migrate` (`pnpm db:wait && pnpm db:baseline && pnpm db:migrate`) se termine avec un code 0 ;
+3. `app` démarre seulement après `migrate` (`condition: service_completed_successfully`) ;
+4. `seed-admin` s'exécute après `app` **uniquement si** `ADMIN_PASSWORD` est défini dans `.env` **et** qu'aucun compte admin n'existe encore ; il ne réinitialise jamais un mot de passe existant ;
+5. `proxy` (Caddy) démarre lorsque `app` est `healthy`.
 
-Exemple local avec base embarquée:
+Aucun mot de passe n'est codé en dur dans `docker-compose.yml` : `ADMIN_PASSWORD` et `POSTGRES_PASSWORD` viennent exclusivement de `.env`. Ne commitez jamais `.env`.
+
+Pour forcer la mise à jour du mot de passe admin (par exemple après rotation) :
 
 ```bash
-# .env
-DATABASE_URL=postgresql://postgres:postgres@db:5432/rochers_blancs?sslmode=disable
-
-# Démarrer la base locale optionnelle puis le reste de la stack
-docker compose --profile local-db up -d db
-docker compose --profile local-db up -d --build migrate app proxy
+# ADMIN_PASSWORD est défini dans .env ; la commande contourne le garde "si déjà présent"
+docker compose run --rm seed-admin pnpm seed:admin
 ```
 
-L'image Docker est séparée en deux cibles: une image `runtime` minimale pour l'application SSR Astro, et une image `migrate` dédiée aux scripts Drizzle/seed. L'application n'embarque donc plus l'outillage de migration dans son conteneur de prod.
+## Déploiement avec base managée (production)
 
-En Docker, l'authentification, la CSP, le sitemap, les canonical et Caddy dérivent tous de `SITE_URL`. Une origine absente ou invalide fait échouer le démarrage.
+1. Dans `.env`, remplacer `DATABASE_URL` par l'URL de la base managée avec TLS explicite :
 
-`BETTER_AUTH_SECRET` doit faire au moins 32 caractères. Côté auth, l'inscription publique par email/mot de passe est désactivée et le bootstrap admin exige désormais un mot de passe d'au moins 12 caractères.
+   ```text
+   DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:5432/<DBNAME>?sslmode=require
+   ```
 
-`pnpm db:baseline` sert uniquement à initialiser le journal Drizzle sur une base déjà existante dont le schéma est présent mais dont `drizzle.__drizzle_migrations` est vide. Sur une base neuve, il ne fait rien, puis `pnpm db:migrate` applique normalement toutes les migrations.
+2. `SITE_URL` doit être l'origine publique unique en `https` (Caddy l'utilise directement ; auth, CSP, canonical et sitemap en dérivent). `BETTER_AUTH_SECRET` doit faire au moins 32 caractères aléatoires. L'image Docker `runtime` fixe `NODE_ENV=production` (voir `Dockerfile`) : ne le désactivez pas en production.
+3. Configurer un provider SMTP **réel** (voir plus bas) : sans lui, aucun email transactionnel n'est délivré en production.
+4. Désactiver le conteneur Postgres embarqué avec un fichier de surcharge local (non commité) :
 
-Les fichiers uploadés (médias) sont persistés dans le volume Docker `uploads_data`, hors de `public/`, puis servis à l'URL `/uploads/...`. Les SVG ne sont plus acceptés, et les types non-image sont servis en téléchargement forcé.
+   ```yaml
+   # docker-compose.prod.yml
+   services:
+     db: !reset null
+     backup: !reset null          # service optionnel, profil "backup"
+     migrate:
+       depends_on:
+         db: !reset null
+     app:
+       depends_on:
+         db: !reset null
+     seed-admin:
+       depends_on:
+         db: !reset null
+   ```
 
-Quand `UPLOADS_DIR` est défini, le serveur ne retombe plus silencieusement sur `public/uploads`. Si tu as encore des médias legacy à servir pendant une migration, il faut l'autoriser explicitement via `ALLOW_LEGACY_UPLOAD_FALLBACK=true`.
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   ```
+
+   Cette surcharge ne retire que la dépendance au conteneur local : `app` reste bien gated sur `migrate` (`service_completed_successfully`) et `seed-admin` sur `app` et `migrate`. `migrate` garde son `pnpm db:wait`, qui absorbe le délai de disponibilité de la base managée. La directive `!reset` demande Docker Compose >= 2.24. Avec une version plus ancienne, laissez simplement le service `db` tourner à vide (il n'est pas utilisé dès lors que `DATABASE_URL` pointe ailleurs) ou retirez manuellement le service et ses `depends_on`. Il n'existe aucun profil `local-db` : le service `db` est toujours démarré par défaut, sauf surcharge ci-dessus.
+
+### TLS de la base : `NODE_ENV` et `sslmode`
+
+La résolution est centralisée dans `src/core/deployment-config.ts` (`resolveSsl`) :
+
+| `sslmode` dans `DATABASE_URL` | Résultat |
+| --- | --- |
+| `disable` | TLS toujours désactivé |
+| `require`, `verify-ca`, `verify-full` | TLS toujours activé |
+| absent, hôte `db` | TLS désactivé (base locale embarquée) |
+| absent, tout autre hôte | TLS activé si `NODE_ENV=production`, sinon désactivé |
+
+Toute autre valeur est rejetée au démarrage. En production, utilisez toujours `?sslmode=require` explicitement : `NODE_ENV` seul ne doit pas être votre seul garde-fou. `NODE_ENV=production` impose aussi un `SITE_URL` en `https` (sauf `localhost`), limite les origines de confiance au `SITE_URL` et fait passer les compteurs de rate limiting en PostgreSQL au lieu de la mémoire.
+
+### Email en production
+
+`SMTP_PROVIDER` accepte `NODEMAILER`, `RESEND`, `BREVO` ou `LOG`. Sans valeur (ou avec une valeur inconnue), le mode `LOG` est utilisé : les emails sont seulement écrits dans `logs/email-outbox-*.jsonl`, la vérification d'email reste désactivée, et les liens de réinitialisation ou de suppression de compte ne sont jamais délivrés. **En production, configurez un provider réel** (`SMTP_PROVIDER=NODEMAILER` avec `SMTP_HOST`, ou `RESEND` avec `RESEND_API_KEY`, ou `BREVO` avec `BREVO_API_KEY`) ; sinon l'application démarre mais ne peut pas envoyer d'email transactionnel. Vérifiez avec `pnpm smtp:check`.
+
+L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfile`) gère le TLS public à partir de `SITE_URL` sur les ports 80/443. L'image est séparée en deux cibles : `runtime` (application SSR minimale) et `migrate` (scripts Drizzle/seed). L'application n'embarque pas l'outillage de migration dans son conteneur de prod.
 
 ## Variables d'environnement
 
-| Variable | Obligatoire | Description |
-| --- | --- | --- |
-| `DATABASE_URL` | ✅ | URL PostgreSQL complète — ex. `postgresql://user:pass@host:5432/db` |
-| `BETTER_AUTH_SECRET` | ✅ | Secret de session (≥ 32 caractères aléatoires) |
-| `SITE_URL` | ✅ | Origine publique unique : auth, CSP, sitemap, canonical et Caddy (ex. `https://lesrochersblancs.fr`) |
-| `BETTER_AUTH_URL` | — | Alias déprécié, lu uniquement si `SITE_URL` est absent |
-| `POSTGRES_PASSWORD` | Profil `local-db` | Mot de passe de la PostgreSQL embarquée optionnelle |
-| `DB_WAIT_MAX_ATTEMPTS` | — | Nombre maximal de tentatives avant échec du service `migrate` |
-| `DB_WAIT_DELAY_MS` | — | Délai entre deux tentatives de connexion DB au démarrage |
-| `UPLOADS_DIR` | — | Dossier de stockage des uploads ; défaut = `storage/uploads` |
-| `ALLOW_LEGACY_UPLOAD_FALLBACK` | — | Autorise temporairement la lecture depuis `public/uploads` même si `UPLOADS_DIR` est configuré |
-| `HOST` | — | Interface d'écoute du serveur (défaut : `0.0.0.0`) |
-| `PORT` | — | Port d'écoute (défaut : `4321`) |
+### Obligatoires
+
+| Variable | Description |
+| --- | --- |
+| `DATABASE_URL` | URL PostgreSQL complète. Locale : `postgresql://postgres:<POSTGRES_PASSWORD>@db:5432/rochers_blancs?sslmode=disable` ; managée : `...?sslmode=require` |
+| `BETTER_AUTH_SECRET` | Secret de session, ≥ 32 caractères aléatoires |
+| `SITE_URL` | Origine publique unique : auth, CSP, sitemap, canonical et Caddy (ex. `https://lesrochersblancs.fr`) |
+
+### Base, bootstrap et runtime
+
+| Variable | Description |
+| --- | --- |
+| `BETTER_AUTH_URL` | Alias déprécié, lu uniquement si `SITE_URL` est absent |
+| `NODE_ENV` | `production` est fixé par l'image Docker `runtime` ; pilote le TLS implicite, l'HTTPS de `SITE_URL`, les origines de confiance et le store de rate limiting |
+| `POSTGRES_PASSWORD` | Mot de passe de la PostgreSQL embarquée (obligatoire pour le service `db` par défaut) |
+| `DB_WAIT_MAX_ATTEMPTS` | Nombre maximal de tentatives avant échec du service `migrate` (défaut `30`) |
+| `DB_WAIT_DELAY_MS` | Délai entre deux tentatives de connexion DB (défaut `2000`) |
+| `ADMIN_EMAIL` | Email du compte admin créé au bootstrap (défaut `admin@lesrochersblancs.fr`) |
+| `ADMIN_PASSWORD` | Mot de passe admin, ≥ 12 caractères ; uniquement source du bootstrap `seed-admin`, jamais codé en dur |
+| `ADMIN_NAME` | Nom affiché du compte admin (défaut `Administrateur`) |
+| `ADMIN_PASSWORD_FILE` | Chemin d'un fichier mot de passe, alternative à `ADMIN_PASSWORD` (à monter manuellement dans le conteneur) |
+| `HOST` / `PORT` | Interface et port d'écoute (défaut `0.0.0.0` / `4321`) |
+| `UPLOADS_DIR` | Dossier de stockage des uploads (défaut `storage/uploads` ; `/app/storage/uploads` dans l'image) |
+| `ALLOW_LEGACY_UPLOAD_FALLBACK` | Autorise temporairement la lecture depuis `public/uploads` même si `UPLOADS_DIR` est configuré |
+| `PUBLIC_ORIGIN` | Repli SSR optionnel pour l'URL de base du client d'auth ; `SITE_URL` reste l'origine autoritaire |
+
+### Email transactionnel
+
+| Variable | Description |
+| --- | --- |
+| `SMTP_PROVIDER` | `NODEMAILER`, `RESEND`, `BREVO` ou `LOG` (défaut `LOG`, journal local, **aucune délivrance**) |
+| `SMTP_FROM_EMAIL` / `SMTP_FROM_NAME` | Expéditeur (défauts `noreply@lesrochersblancs.fr` / `Les Rochers Blancs`) |
+| `CONTACT_EMAIL` | Destinataire du formulaire de contact |
+| `SMTP_TEST_TO` | Destinataire utilisé par `pnpm smtp:check` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | Relais Nodemailer ; `SMTP_HOST` obligatoire pour `NODEMAILER`, port défaut `587`, `SMTP_SECURE=true` pour TLS implicite (465) |
+| `SMTP_USER` / `SMTP_PASS` | Identifiants du relais Nodemailer |
+| `RESEND_API_KEY` | Clé API, obligatoire si `SMTP_PROVIDER=RESEND` |
+| `BREVO_API_KEY` | Clé API, obligatoire si `SMTP_PROVIDER=BREVO` |
+
+### Facturation
+
+| Variable | Description |
+| --- | --- |
+| `INVOICE_DOCUMENTS_DIR` | Stockage des PDF Factur-X hors de `public/` (défaut `storage/invoices`) |
+| `INVOICE_SCHEMAS_DIR` | Répertoire des artefacts XSD/Schematron (défaut `src/modules/invoicing/emission/schemas`) |
+| `VERAPDF_PATH` | Chemin vers l'exécutable VeraPDF pour la validation PDF/A (optionnel) |
+| `INVOICE_ISSUER_EMAIL` | Email de l'émetteur utilisé par le pipeline d'émission |
+| `INVOICE_ISSUER_NAME`, `INVOICE_ISSUER_ADDRESS`, `INVOICE_ISSUER_CITY`, `INVOICE_ISSUER_POSTAL_CODE`, `INVOICE_ISSUER_COUNTRY` | Identité légale de l'émetteur (valeurs par défaut raisonnables) |
+| `INVOICE_ISSUER_VAT_ID`, `INVOICE_ISSUER_SIREN` | Identifiants légaux, laissés vides tant qu'ils ne sont pas configurés — l'app ne les invente pas |
 
 ## Commandes utiles
 
@@ -116,34 +198,47 @@ pnpm dev           # Serveur de développement
 pnpm build         # Build production
 pnpm start         # Démarrer le build de production
 
+pnpm db:check      # Vérifier la connexion et le schéma
+pnpm db:wait       # Attendre la disponibilité de la base (utilisé par migrate)
 pnpm db:baseline   # Baseline Drizzle pour une base existante déjà initialisée
 pnpm db:generate   # Générer une migration à partir du schéma
 pnpm db:migrate    # Appliquer les migrations en attente
 pnpm db:studio     # Ouvrir Drizzle Studio (interface DB)
 pnpm db:seed       # Insérer des données de démonstration
-pnpm seed:admin    # Créer le compte administrateur initial
+pnpm seed:admin    # Créer/mettre à jour le compte administrateur
+pnpm smtp:check    # Valider la configuration email sans envoi réel
+pnpm check         # Typecheck, i18n, contraste, contrats de module et tests
 ```
+
+## Sécurité des migrations
+
+`pnpm db:baseline` ne marque toutes les migrations comme appliquées que si le schéma `public` contient **toutes les tables créées par les migrations du journal**. Si une table manque, il échoue sans rien écrire dans `drizzle.__drizzle_migrations` : baseliner un schéma partiel ferait sauter des migrations et laisserait la base cassée. Sur une base neuve (aucune table), il ne fait rien et `pnpm db:migrate` applique tout normalement. Les migrations sont exécutées avant le démarrage de l'application, et `app` ne démarre que si `migrate` s'est terminé avec succès.
 
 ## Structure des fichiers clés
 
 ```text
 src/
-  actions/index.ts   — Toutes les server actions (admin + public)
-  auth/index.ts      — Configuration better-auth
-  db/schema.ts       — Schéma Drizzle ORM
-  db/index.ts        — Connexion DB (pool 10 connexions, SSL dérivé de DATABASE_URL)
-  lib/settings.ts    — Cache des settings/CMS (TTL 60s)
-  lib/uploads.ts     — Résolution du stockage des uploads et fallback legacy
-  lib/i18n.ts        — Fonction t() avec dot-notation, 4 locales
-  middleware.ts      — Auth, CSRF, rate limiting, headers sécurité
+  actions/index.ts        — Registre des server actions (admin + public)
+  auth/index.ts           — Configuration better-auth
+  core/settings.ts        — Cache des settings/CMS (TTL 60s)
+  core/uploads.ts         — Résolution du stockage des uploads et fallback legacy
+  core/i18n.ts            — Fonction t() avec dot-notation, 4 locales
+  core/deployment-config.ts — Origine publique, origines de confiance et TLS DB
+  db/schema.ts            — Schéma Drizzle ORM
+  db/index.ts             — Connexion DB (pool 10 connexions, SSL dérivé de DATABASE_URL)
+  middleware.ts           — Auth, CSRF, rate limiting, headers sécurité
+  smtp/                   — Providers email et outbox locale
+  modules/<domaine>/      — Modules de domaine (loaders, actions, composants, i18n)
   pages/
-    [lang]/          — Pages publiques (SSR, prerender=false)
-    admin/           — Back-office (protégé, SSR)
-    api/health.ts    — Healthcheck Docker (GET /api/health)
-    uploads/[...path].ts — Serving runtime des fichiers uploadés
-drizzle/             — Fichiers de migration SQL
-storage/uploads/     — Fichiers uploadés runtime (gitignored, volume Docker)
+    [lang]/               — Pages publiques (SSR, prerender=false)
+    admin/                — Back-office (protégé, SSR)
+    api/health.ts         — Healthcheck Docker (GET /api/health)
+    uploads/[...path].ts  — Serving runtime des fichiers uploadés
+drizzle/                  — Fichiers de migration SQL
+storage/uploads/          — Fichiers uploadés runtime (gitignored, volume Docker)
 ```
+
+L'ancien dossier `src/lib/` n'existe plus : `settings.ts`, `uploads.ts` et `i18n.ts` vivent désormais dans `src/core/`. Voir `docs/architecture/target-structure.md`.
 
 ## Santé et monitoring
 
@@ -157,8 +252,9 @@ Utilisé par le `HEALTHCHECK` Docker et docker-compose `depends_on`.
 ## Sécurité
 
 - **CSRF** : vérification Origin/Referer sur toutes les mutations
-- **Rate limiting** : 10 tentatives / 15 min sur le login ; 5 soumissions / 60 min sur le formulaire de contact
+- **Rate limiting** : 10 tentatives / 15 min sur le login ; 5 soumissions / 60 min sur le formulaire de contact ; compteurs PostgreSQL en production
 - **CSP** : Content-Security-Policy stricte, dérivée de `SITE_URL` (pas de CDN externe)
 - **HSTS** : max-age 2 ans avec `includeSubDomains; preload`
+- **TLS base** : dérivé de `sslmode` puis de `NODE_ENV` (voir section dédiée)
 - **Auth guards** : toutes les actions admin vérifient `adminGuard(ctx)`
 - **SQL** : Drizzle ORM paramétré, `escapeLikePattern()` sur les recherches LIKE
