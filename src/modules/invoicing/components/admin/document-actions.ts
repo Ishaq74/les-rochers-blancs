@@ -45,9 +45,16 @@ export async function handleInvoiceDocumentAction(
       return;
     case 'send': {
       try {
-        const result = await ports.api('sendInvoiceByEmail', { invoiceId: id, locale: 'fr' });
-        // Astro actions return the handler result directly on success.
-        if (result.error || !(result.sent === true || result.invoiceId)) throw new Error('send failed');
+        const payload = await ports.api('sendInvoiceByEmail', { invoiceId: id, locale: 'fr' });
+        // A raw POST to /_actions returns { data } on success and an
+        // AstroActionError body on failure — never assume the bare handler value.
+        const body = payload && typeof payload === 'object' ? (payload as Record<string, any>) : {};
+        const result = body.data && typeof body.data === 'object' ? (body.data as Record<string, any>) : body;
+        const failed =
+          body.type === 'AstroActionError' ||
+          Boolean(body.error || result.error) ||
+          !(result.sent === true || result.invoiceId || result.journal);
+        if (failed) throw new Error('send failed');
         ports.setFeedback(labels.sent);
       } catch {
         ports.setFeedback(labels.sendError);
