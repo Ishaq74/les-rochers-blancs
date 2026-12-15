@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CII_NAMESPACES, VALIDATION_BLOCKERS } from '@/modules/invoicing/emission';
+import {
+  findOfficialResources,
+  validateWithOfficialTools,
+  withOfficialValidation,
+} from '@/modules/invoicing/emission/official-validation';
+import type { EmissionValidationReport } from '@/modules/invoicing/emission';
+
+const hasXmllint = spawnSync('xmllint', ['--version']).status === 0;
+
+const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice xmlns:rsm="${CII_NAMESPACES.rsm}">
+  <rsm:ExchangedDocument><ram:ID xmlns:ram="${CII_NAMESPACES.ram}">F-2026-001</ram:ID></rsm:ExchangedDocument>
+</rsm:CrossIndustryInvoice>`;
+
+function xsd(element: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'facturx-xsd-'));
+  const file = join(dir, 'cii.xsd');
+  writeFileSync(
+    file,
+    `<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:rsm="${CII_NAMESPACES.rsm}" targetNamespace="${CII_NAMESPACES.rsm}" elementFormDefault="qualified">
+      <xs:element name="${element}" type="xs:anyType"/>
+    </xs:schema>`,
+    'utf8',
+  );
+  return file;
+}
+
+describe('official Factur-X validation', () => {
+  it('reports blockers and unvalidated dimensions when no artifact is present', () => {
+    const dimensions = validateWithOfficialTools(xml, new Uint8Array(), {
+      schematrons: [],
+    });
+    const xsdDimension = dimensions.find((d) => d.name === 'xsd')!;
+    const pdfDimension = dimensions.find((d) => d.name === 'pdfaStructure')!;
+    expect(xsdDimension.status).toBe('unvalidated');
+    expect(xsdDimension.valid).toBe(false);
+    expect(xsdDimension.blocker).toBe(VALIDATION_BLOCKERS.xsd);
+    expect(pdfDimension.blocker).toBe(VALIDATION_BLOCKERS.pdfaStructure);
+  });
+
+  it('discovers XSD, Schematron and VeraPDF from a directory and env', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'facturx-resources-'));
+    const schema = join(dir, 'cii.xsd');
+    const schematron = join(dir, 'en16931.sch');
+    writeFileSync(schema, '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"/>', 'utf8');
+    writeFileSync(schematron, '<schema/>', 'utf8');
+    const found = findOfficialResources(dir);
+    expect(found.xsd).toBe(schema);
+    expect(found.schematrons).toEqual([schematron]);
+  });
+
+  describe.runIf(hasXmllint)('with xmllint available', () => {
+    it('runs a real XSD check and accepts a conforming document', () => {
+      const dimensions = validateWithOfficialTools(xml, new Uint8Array(), {
+        xsd: xsd('CrossIndustryInvoice'),
+        schematrons: [],
+      });
+      const dimension = dimensions.find((d) => d.name === 'xsd')!;
+      expect(dimension.status).toBe('validated');
+      expect(dimension.valid).toBe(true);
+      expect(dimension.blocker).toBeUndefined();
+    });
+
+    it('withholds a document rejected by the real XSD', () => {
+      const dimensions = validateWithOfficialTools(xml, new Uint8Array(), {
+        xsd: xsd('NotTheRoot'),
+        schematrons: [],
+      });
+      const dimension = dimensions.find((d) => d.name === 'xsd')!;
+      expect(dimension.status).toBe('validated');
+      expect(dimension.valid).toBe(false);
+      expect(dimension.issues.length).toBeGreaterThan(0);
+    });
+  });
+
+  it('merges official dimensions and only claims valid when everything was validated', () => {
+    const report = {
+      valid: false,
+      conformanceClaimed: false as const,
+      issues: [],
+      dimensions: [
+        { name: 'xsd', status: 'unvalidated', valid: false, issues: [], blocker: 'before' },
+        { name: 'snapshot', status: 'validated', valid: true, issues: [] },
+      ],
+      checked: { profileUri: 'p', formatVersion: '1', businessTerms: true, pdfaStructure: false },
+    } as unknown as EmissionValidationReport;
+
+    const merged = withOfficialValidation(report, [
+      { name: 'xsd', status: 'validated', valid: true, issues: [] },
+      { name: 'schematron', status: 'unvalidated', valid: false, issues: [], blocker: 'schematron' },
+      { name: 'pdfaStructure', status: 'validated', valid: true, issues: [] },
+    ]);
+
+    expect(merged.dimensions.filter((d) => d.name === 'xsd')).toHaveLength(1);
+    expect(merged.checked.pdfaStructure).toBe(true);
+    expect(merged.valid).toBe(false);
+    expect(merged.dimensions.find((d) => d.name === 'snapshot')!.valid).toBe(true);
+  });
+});

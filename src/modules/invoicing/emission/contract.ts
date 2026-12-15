@@ -89,8 +89,8 @@ export type EmissionValidationReport = {
     formatVersion: string;
     /** The deterministic business-term pre-check ran. */
     businessTerms: true;
-    /** False: no independent PDF/A validator ran. */
-    pdfaStructure: false;
+    /** True only when an independent PDF/A validator actually ran. */
+    pdfaStructure: boolean;
   };
 };
 

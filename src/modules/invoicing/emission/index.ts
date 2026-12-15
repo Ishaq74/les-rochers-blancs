@@ -35,6 +35,13 @@ export {
   type InvoiceDocumentStore,
 } from './storage';
 export { generateInvoiceDocument } from './generate';
+export {
+  findOfficialResources,
+  schemasDirectory,
+  validateWithOfficialTools,
+  withOfficialValidation,
+  type OfficialResources,
+} from './official-validation';
 export { EMBEDDED_FONT_BASE64, EMBEDDED_FONT_NAME } from './font-data';
 export { SRGB_ICC_BASE64 } from './icc-data';
 export {

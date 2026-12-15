@@ -28,6 +28,8 @@ import {
   documentStorageKeys,
   generateInvoiceDocument,
   issuerFromEnvironment,
+  validateWithOfficialTools,
+  withOfficialValidation,
   type EmissionIssuer,
   type GeneratedInvoiceDocument,
   type InvoiceDocumentStore,
@@ -367,6 +369,18 @@ export function createInvoicingActions(
         let document: GeneratedInvoiceDocument;
         try {
           document = generateInvoiceDocument(snapshotRow.data as InvoiceSnapshotData, issuer);
+          // Official artifacts are optional: when present, xmllint (XSD +
+          // Schematron) and VeraPDF really run and their verdict is stored.
+          // Absent tools keep the honest blockers already in the report.
+          const official = validateWithOfficialTools(document.xml, document.pdf);
+          document = {
+            ...document,
+            validation: withOfficialValidation(document.validation, official),
+          };
+          const officialIssues = official.flatMap((item) => item.issues);
+          if (officialIssues.length > 0) {
+            throw new InvalidInvoiceDocumentError(officialIssues);
+          }
         } catch (error) {
           if (error instanceof InvalidInvoiceDocumentError) {
             throw new ActionError({ code: 'BAD_REQUEST', message: error.message });
