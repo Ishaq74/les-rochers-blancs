@@ -356,6 +356,61 @@ async function run() {
   })()`);
   check('menu opens on a menu that has dishes', menuState.dishes > 0, `${menuState.id} — ${menuState.dishes} plats`);
 
+  // ---- Public gallery video: the fallback control is real, not behind an overlay ----
+  await goto('/fr/gallery');
+  const galleryVideo = await evaluate(`(() => {
+    const section = document.querySelector('[data-gallery-video]');
+    const video = section?.querySelector('video');
+    const button = section?.querySelector('[data-video-toggle]');
+    return {
+      exists: !!section,
+      src: video?.querySelector('source')?.getAttribute('src') ?? '',
+      poster: video?.getAttribute('poster') ?? '',
+      playsInline: video?.hasAttribute('playsinline') ?? false,
+      label: button?.getAttribute('aria-label') ?? '',
+      focusable: button?.tagName === 'BUTTON' && !button.hasAttribute('disabled'),
+      hasRoot: section?.hasAttribute('data-video-root') ?? false,
+    };
+  })()`);
+  check('gallery video section renders the shared video with a poster and a labelled control',
+    galleryVideo.exists && galleryVideo.src === '/videos/video.mp4' && galleryVideo.poster.length > 0
+      && galleryVideo.playsInline && galleryVideo.label.length > 0 && galleryVideo.focusable && galleryVideo.hasRoot,
+    JSON.stringify(galleryVideo));
+
+  // The site sets `scroll-behavior: smooth`, so an animated scrollIntoView would
+  // leave stale coordinates; 'instant' keeps the hit-test in the viewport.
+  await evaluate(`(() => {
+    const button = document.querySelector('[data-gallery-video] [data-video-toggle]');
+    if (!button) return false;
+    button.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    return true;
+  })()`);
+  await sleep(300);
+  const controlPoint = await evaluate(`(() => {
+    const button = document.querySelector('[data-gallery-video] [data-video-toggle]');
+    if (!button) return null;
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, reachable: hit === button || button.contains(hit), hit: hit?.tagName ?? '' };
+  })()`);
+  check('gallery video play control is the topmost element at its centre',
+    !!controlPoint?.reachable, JSON.stringify(controlPoint));
+  if (!controlPoint) throw new Error('gallery video control was not found for the real click');
+
+  const pausedBefore = await evaluate(`document.querySelector('[data-gallery-video] video').paused`);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await cdp.send('Input.dispatchMouseEvent', {
+      type, x: controlPoint.x, y: controlPoint.y, button: 'left', clickCount: 1,
+    });
+  }
+  await waitFor(() => evaluate(`document.querySelector('[data-gallery-video] video').paused !== ${JSON.stringify(pausedBefore)}`),
+    8000, 'gallery video pause toggle');
+  const pausedAfter = await evaluate(`document.querySelector('[data-gallery-video] video').paused`);
+  check('real click toggles the gallery video paused state', pausedAfter !== pausedBefore,
+    `${pausedBefore} -> ${pausedAfter}`);
+
   await evaluate(`(() => {
     const target = document.querySelector('[data-menu-content]:not([hidden])')?.dataset.menuContent;
     document.querySelectorAll('[data-menu-content]').forEach((node) => {

@@ -22,7 +22,9 @@
     "subtitle": "Hôtel & Restaurant au Semnoz",
     "tagline": "Un havre de paix à 1700 mètres d'altitude au cœur des montagnes de Haute-Savoie",
     "cta": "Découvrir",
-    "book": "Réserver maintenant"
+    "book": "Réserver maintenant",
+    "play": "Lire la vidéo",
+    "pause": "Mettre la vidéo en pause"
   },
   "openings": {
     "sectionLabel": "Ouverture",
@@ -273,6 +275,7 @@
     "comingSoon": "Ce menu sera bientôt disponible",
     "availableFrom": "Disponible à partir du",
     "menuPrice": "Menu à",
+    "aLaCarte": "À la carte",
     "vegetarian": "Végétarien",
     "glutenFree": "Sans gluten",
     "chefSignature": "Signature du chef"
@@ -1456,7 +1459,8 @@
     "empty": "Aucune photo disponible.",
     "hotel": "L’hôtel",
     "restaurant": "Le restaurant",
-    "rooms": "Les chambres"
+    "rooms": "Les chambres",
+    "video": "Vidéo"
   },
   "adminGallery": {
     "empty": "Aucune photo dans la galerie. Cliquez sur « Ajouter une photo » pour commencer.",

@@ -22,7 +22,9 @@
     "subtitle": "Hotel & Restaurant at Semnoz",
     "tagline": "A haven of peace at 1,700 meters altitude in the heart of Haute-Savoie mountains",
     "cta": "Discover",
-    "book": "Book now"
+    "book": "Book now",
+    "play": "Play video",
+    "pause": "Pause video"
   },
   "openings": {
     "sectionLabel": "Opening Hours",
@@ -273,6 +275,7 @@
     "comingSoon": "This menu will be available soon",
     "availableFrom": "Available from",
     "menuPrice": "Menu at",
+    "aLaCarte": "À la carte",
     "vegetarian": "Vegetarian",
     "glutenFree": "Gluten free",
     "chefSignature": "Chef's signature"
@@ -1456,7 +1459,8 @@
     "empty": "No photos available.",
     "hotel": "The hotel",
     "restaurant": "The restaurant",
-    "rooms": "The rooms"
+    "rooms": "The rooms",
+    "video": "Video"
   },
   "adminGallery": {
     "empty": "No photos in the gallery. Click \"Add a photo\" to get started.",

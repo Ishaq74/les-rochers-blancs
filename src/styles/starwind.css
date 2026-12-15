@@ -579,23 +579,38 @@
     display: none !important;
   }
 
-  /* Compact branded header on one line of rules. */
-  #menu [data-menu-content] > .space-y-10 > div:first-child {
-    margin: 0 0 5mm !important;
-    padding: 0 0 2mm !important;
+  /* One compact branded line: brand ◆ menu name — price/dates. */
+  #menu .print-menu-header {
+    margin: 0 0 3mm !important;
+    padding: 0 0 1.5mm !important;
     border-bottom: 1px solid #d1d5db !important;
+    break-after: avoid;
+    page-break-after: avoid;
   }
-  #menu [data-menu-content] h1 {
-    font-size: 15pt !important;
-    letter-spacing: 0.12em !important;
-    margin: 0 !important;
+  #menu .print-menu-header-line {
+    display: flex !important;
+    align-items: baseline !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    gap: 2mm !important;
+    white-space: nowrap !important;
+    line-height: 1.1 !important;
   }
-  #menu [data-menu-content] h2 {
-    font-size: 12pt !important;
-    margin: 1mm 0 0 !important;
+  #menu .print-brand {
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
   }
-  #menu [data-menu-content] > .space-y-10 > div:first-child .my-2 {
-    display: none !important;
+  #menu .print-divider {
+    font-size: 7pt !important;
+  }
+  #menu .print-menu-name {
+    font-size: 9.5pt !important;
+    font-weight: 700 !important;
+  }
+  #menu .print-menu-meta {
+    font-size: 8pt !important;
   }
 
   /* Category heading stays with its first dishes. */
@@ -661,9 +676,13 @@
   #menu .text-gray-500 {
     color: #6b7280 !important;
   }
-  #menu [data-menu-content] > .space-y-10 > div:last-child {
-    margin-top: 4mm !important;
+  #menu .print-menu-footer {
+    text-align: center !important;
+    margin-top: 3mm !important;
     padding-top: 1mm !important;
     border-top: 1px solid #d1d5db !important;
+    font-size: 7.5pt !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
   }
 }

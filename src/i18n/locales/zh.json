@@ -22,7 +22,9 @@
     "subtitle": "塞姆诺兹酒店与餐厅",
     "tagline": "上萨瓦省山脉中心海拔1700米的宁静避风港",
     "cta": "探索",
-    "book": "立即预订"
+    "book": "立即预订",
+    "play": "播放视频",
+    "pause": "暂停视频"
   },
   "openings": {
     "sectionLabel": "营业时间",
@@ -273,6 +275,7 @@
     "comingSoon": "该菜单即将上线",
     "availableFrom": "供应开始于",
     "menuPrice": "套餐价格",
+    "aLaCarte": "单点",
     "vegetarian": "素食",
     "glutenFree": "无麸质",
     "chefSignature": "主厨招牌"
@@ -1456,7 +1459,8 @@
     "empty": "暂无照片。",
     "hotel": "酒店",
     "restaurant": "餐厅",
-    "rooms": "客房"
+    "rooms": "客房",
+    "video": "视频"
   },
   "adminGallery": {
     "empty": "相册中暂无照片。点击“添加照片”开始。",
