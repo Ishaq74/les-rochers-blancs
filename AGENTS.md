@@ -14,7 +14,7 @@ Single-context layout: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs
 
 ### Onrender from zero
 
-When the user wants to delete and rebuild the Render environment, read `docs/deployment/from-zero.md` and `docs/onrender/README.md` before any action. The human can run `/onrender-from-zero` or `bash scripts/onrender-from-zero.sh`. Use only the cited UI labels; stop and ask when a label or value is not documented.
+When the user wants to delete and rebuild the Render environment, read `docs/deployment/RENDER-DE-A-Z.md` first — it is the single A-to-Z guide for the human. `docs/onrender/README.md` holds the cited facts. The human can run `/onrender-from-zero` or `bash scripts/onrender-from-zero.sh`. Use only the cited UI labels; stop and ask when a label or value is not documented.
 
 ## Architecture
 

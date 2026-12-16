@@ -88,7 +88,7 @@ docker compose run --rm seed-admin pnpm seed:admin
 
 ## Déploiement avec base managée (production)
 
-La documentation détaillée de cette section (base, déploiement, maintenance et corrections après mise en ligne) se trouve dans [docs/operations/index.md](docs/operations/index.md). Pour reconstruire l'environnement Render depuis zéro, suit [docs/deployment/from-zero.md](docs/deployment/from-zero.md) et les faits cités dans [docs/onrender/README.md](docs/onrender/README.md) ; l'assistant interactif est `bash scripts/onrender-from-zero.sh` (skill `/onrender-from-zero`).
+La documentation détaillée de cette section (base, déploiement, maintenance et corrections après mise en ligne) se trouve dans [docs/operations/index.md](docs/operations/index.md). Pour reconstruire l'environnement Render depuis zéro, suis **un seul guide** : [docs/deployment/RENDER-DE-A-Z.md](docs/deployment/RENDER-DE-A-Z.md). Les faits cités sont dans [docs/onrender/README.md](docs/onrender/README.md) ; l'assistant interactif est `bash scripts/onrender-from-zero.sh` (skill `/onrender-from-zero`).
 
 1. Dans `.env`, remplacer `DATABASE_URL` par l'URL de la base managée avec TLS explicite :
 
