@@ -75,7 +75,7 @@ describe('seed légal et variables', () => {
     }
   });
 
-  it('crée les 11 réglages légaux vides, plus marque et contact', () => {
+  it('crée les 11 réglages légaux renseignés, plus marque et contact', () => {
     const byKey = new Map<string, (typeof siteSettingRows)[number]>(
       siteSettingRows.map((row) => [row.settingKey, row]),
     );
@@ -83,8 +83,27 @@ describe('seed légal et variables', () => {
       expect(byKey.has(variable.key)).toBe(true);
     }
     for (const key of LEGAL_TEMPLATE_VARS.filter((item) => item.group === 'legal').map((item) => item.key)) {
-      expect(byKey.get(key)?.settingValue).toBe('');
+      expect(byKey.get(key)?.settingValue).not.toBe('');
       expect(byKey.get(key)?.category).toBe('legal');
     }
+  });
+
+  it('renseigne les valeurs légales réelles et laisse l’adresse inchangée', () => {
+    const byKey = new Map(siteSettingRows.map((row) => [row.settingKey, row.settingValue]));
+    expect(byKey.get('legal_company_form')).toBe('Société à responsabilité limitée (SARL)');
+    expect(byKey.get('legal_siret')).toBe('331 676 205 00015');
+    expect(byKey.get('legal_vat')).toBe('FR08 331676205');
+    expect(byKey.get('legal_rcs')).toBe('331 676 205 R.C.S. Annecy');
+    expect(byKey.get('legal_publishing_director')).toBe('Clarisse Perrier');
+    expect(byKey.get('legal_host_name')).toBe('1&1 IONOS');
+    expect(byKey.get('legal_host_address')).toBe('7 Place de la Gare, 57200 Sarreguemines, France');
+    expect(byKey.get('legal_host_phone')).toBe('+33 9 70 80 89 11');
+    expect(byKey.get('legal_host_website')).toBe('https://www.ionos.fr');
+    expect(byKey.get('legal_photo_credits')).toBe('Les Rochers Blancs');
+    expect(byKey.get('legal_mediator')).toBe(
+      'Association des Médiateurs Européens (AME CONSO), 11 Place Dauphine, 75001 Paris — www.mediationconso-ame.com',
+    );
+    expect(byKey.get('contact_phone')).toBe('+33 4 50 01 23 60');
+    expect(byKey.get('contact_address')).toBe('Semnoz, 74000 Annecy, Haute-Savoie, France');
   });
 });

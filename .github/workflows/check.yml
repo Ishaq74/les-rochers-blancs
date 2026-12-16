@@ -39,7 +39,54 @@ jobs:
         run: |
           printf 'DATABASE_URL=%s\nPOSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n' \
             "$DATABASE_URL" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "ci-test-secret-at-least-32-characters" "http://localhost:4321" > .env
+      - name: Add deep-QA admin credentials to .env
+        run: |
+          printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' \
+            "admin@lesrochersblancs.fr" "ci-admin-password-at-least-32-characters" >> .env
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:migrations
       - run: pnpm check
       - run: pnpm build
+      - name: Apply database migrations
+        run: pnpm db:migrate
+      - name: Seed database
+        run: pnpm db:seed
+      - name: Create deep-QA admin account
+        run: pnpm seed:admin
+      - name: Production smoke test (built server)
+        run: node scripts/prod-smoke.mjs
+      - name: Start dev server for deep browser suite
+        env:
+          BETTER_AUTH_URL: http://127.0.0.1:4321
+        run: |
+          nohup setsid pnpm dev --host 127.0.0.1 --port 4321 > dev-server.log 2>&1 &
+          echo $! > dev-server.pid
+      - name: Wait for dev server readiness
+        run: |
+          for i in $(seq 1 90); do
+            if curl --fail --silent --show-error --max-time 5 \
+              http://127.0.0.1:4321/api/health -o /dev/null; then
+              echo "Dev server ready on http://127.0.0.1:4321"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Dev server did not become ready within 90s"
+          cat dev-server.log || true
+          exit 1
+      - name: Deep browser suite
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          QA_BASE_URL: http://127.0.0.1:4321
+          BETTER_AUTH_URL: http://127.0.0.1:4321
+        run: node --env-file=.env scripts/browser-deep.mjs
+      - name: Stop dev server
+        if: always()
+        run: |
+          if [ -f dev-server.pid ]; then
+            pid="$(cat dev-server.pid)"
+            kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+            sleep 1
+            kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            rm -f dev-server.pid
+          fi

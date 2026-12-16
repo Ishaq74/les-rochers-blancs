@@ -142,6 +142,29 @@ L'application **démarre toujours** sans SMTP : les pages publiques et `/api/hea
 
 L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfile`) gère le TLS public à partir de `SITE_URL` sur les ports 80/443. L'image est séparée en deux cibles : `runtime` (application SSR minimale) et `migrate` (scripts Drizzle/seed). L'application n'embarque pas l'outillage de migration dans son conteneur de prod.
 
+### Cache de fraîcheur (process-local)
+
+`src/core/freshness.ts` expose une `FreshnessPolicy` : `freshness` est un `Map` **en mémoire, local au processus**, avec un TTL de **60 s** (`ttlMs = 60_000`). Les lectures mettent en cache la valeur renvoyée par le loader ; une écriture admin appelle `declareChange(scope)` (`theme`, `site`, `cms`, `sections` ou `all`), ce qui incrémente une génération et force un rechargement à la prochaine lecture — mais **uniquement dans le processus courant**. `freshnessFor(database, defaultDatabase)` donne à chaque base injectée (tests) sa propre policy via un `WeakMap`, pour qu'un test ne lise jamais une valeur mise en cache pour une autre base ; la production utilise la policy partagée `freshness`.
+
+**Implication en production** : avec plusieurs replicas Node ou des instances serverless, une écriture admin n'invalide que l'instance qui l'a reçue ; les autres peuvent continuer à servir du contenu CMS/theme/site périmé jusqu'à **60 s**. Avec un seul processus longue durée, ce n'est pas un problème. Avant de scaler : rester à **un seul replica**, **accepter jusqu'à 60 s de fraîcheur**, ou **remplacer ce seam par un bus d'invalidation partagé** (Redis/pub-sub, etc.) pour propager `declareChange()` à toutes les instances.
+
+À ne pas confondre avec la fraîcheur HTTP : `cacheDecisionFor()` / `cacheControlFor()` choisissent l'en-tête `Cache-Control` — `immutable` (`public, max-age=31536000, immutable`) pour les assets de build (`/_astro/*`, `/images/*`, `/videos/*`, `favicon.ico`, `icon-*.png`), `revalidate` (`no-cache, must-revalidate`) pour le HTML et le dynamique, `no-store` (`private, no-store`) pour les réponses privées (admin/API) et les erreurs (`status >= 400`).
+
+### Validation Caddy en production
+
+Astro sert lui-même `/_astro/*` (avec cache immutable), mais les autres fichiers statiques sont servis par l'adaptateur Node **hors middleware**. En production, c'est donc **Caddy** (`Caddyfile`) qui applique le cache immutable et les cinq headers de sécurité — CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` et HSTS (`Strict-Transport-Security`) ; `Permissions-Policy` est également posé — à ces réponses, ainsi que `private, no-store` sur tout le reste (HTML, admin, API). `scripts/prod-smoke.mjs` ne vérifie que le texte du `Caddyfile` : il ne valide pas le reverse proxy réel.
+
+**Vérification obligatoire avant la mise en ligne, sur l'hôte cible :**
+
+```bash
+caddy validate --config Caddyfile
+curl -I https://<SITE_URL>/_astro/<asset>   # headers de sécurité + Cache-Control immutable
+curl -I https://<SITE_URL>/images/<asset>   # idem (asset servi hors middleware)
+curl -I https://<SITE_URL>/fr/              # headers présents, HTML non mis en cache (no-store)
+```
+
+À ce jour, cet environnement local ne disposait **ni du binaire `caddy`, ni d'un démon Docker** : ces commandes n'ont donc jamais été exécutées ici. La configuration est fournie pour la prod, mais sa validation effective reste à faire sur l'hôte de déploiement.
+
 ## Variables d'environnement
 
 ### Obligatoires
