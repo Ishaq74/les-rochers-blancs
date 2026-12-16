@@ -29,10 +29,11 @@
     "typecheck": "node scripts/typecheck.mjs",
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx --env-file=.env scripts/check-migrations.ts",
+    "check:ops-docs": "tsx scripts/check-ops-docs.ts",
     "check:contrast": "tsx scripts/check-contrast.ts",
     "qa:smoke": "node --env-file=.env scripts/qa-smoke.mjs",
     "qa:browser": "node --env-file=.env scripts/browser-smoke.mjs",
-    "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test"
+    "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test && pnpm check:ops-docs"
   },
   "dependencies": {
     "@astrojs/node": "^10.0.6",

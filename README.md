@@ -88,6 +88,8 @@ docker compose run --rm seed-admin pnpm seed:admin
 
 ## Déploiement avec base managée (production)
 
+La documentation détaillée de cette section (base, déploiement, maintenance et corrections après mise en ligne) se trouve dans [docs/operations/index.md](docs/operations/index.md).
+
 1. Dans `.env`, remplacer `DATABASE_URL` par l'URL de la base managée avec TLS explicite :
 
    ```text
