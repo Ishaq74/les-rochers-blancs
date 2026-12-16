@@ -3,6 +3,12 @@
 # =============================================
 FROM node:22-alpine AS build
 
+# Aucune origine ni URL de base n'est écrite en dur : le build n'en a pas
+# besoin (les pages sont SSR) et le runtime lit .env.render / les variables
+# Render. Seule la télémétrie est désactivée ici.
+ENV ASTRO_TELEMETRY_DISABLED=1
+ENV npm_config_update_notifier=false
+
 RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
 
 WORKDIR /app
@@ -61,6 +67,8 @@ ENV HOST=0.0.0.0
 ENV PORT=4321
 ENV NODE_ENV=production
 ENV UPLOADS_DIR=/app/storage/uploads
+ENV ASTRO_TELEMETRY_DISABLED=1
+ENV npm_config_update_notifier=false
 
 EXPOSE 4321
 

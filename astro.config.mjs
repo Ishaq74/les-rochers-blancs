@@ -6,10 +6,20 @@ import { fontProviders } from 'astro/config';
 import { getDeploymentConfig } from './src/core/deployment-config.ts';
 import { DEFAULT_LOCALE, LOCALES } from './src/core/catalogue.ts';
 
-const deployment = getDeploymentConfig();
+// Le build Docker (Render) n'a ni .env ni variables d'environnement : la
+// configuration doit donc pouvoir être chargée sans origine publique. Toutes
+// les pages sont SSR et `getDeploymentConfig()` relit l'origine au runtime
+// (SITE_URL ou BETTER_AUTH_URL depuis .env.render), donc `site` peut rester
+// absent du build sans conséquence — aucune intégration ne l'utilise ici.
+let site;
+try {
+  site = getDeploymentConfig().publicOrigin;
+} catch {
+  // Build sans environnement : l'origine sera résolue à chaque requête.
+}
 
 export default defineConfig({
-  site: deployment.publicOrigin,
+  site,
 
   adapter: node({ mode: 'standalone' }),
 

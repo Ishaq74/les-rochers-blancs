@@ -95,10 +95,19 @@ export function getDeploymentConfig(env: NodeJS.ProcessEnv = process.env): Deplo
     }
   }
 
+  // Astro loads this module at config/build time — with NODE_ENV=production
+  // during `astro build` — before any database URL is supplied (the Dockerfile
+  // deliberately has no .env). No TLS decision is possible without the URL;
+  // the DB layer still requires it to connect at runtime. Resolving it here
+  // would make every image build fail, so defer entirely until the URL exists.
+  const ssl: false | "require" = env.DATABASE_URL
+    ? resolveSsl(env.DATABASE_URL, env.NODE_ENV, env.PGSSLMODE)
+    : false;
+
   return {
     publicOrigin,
     trustedOrigins,
-    ssl: resolveSsl(env.DATABASE_URL, env.NODE_ENV, env.PGSSLMODE),
+    ssl,
     healthPath: "/api/health",
   };
 }

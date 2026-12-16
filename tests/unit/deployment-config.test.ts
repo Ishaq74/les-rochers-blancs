@@ -51,6 +51,20 @@ describe("deployment config", () => {
     ).toThrow();
   });
 
+  it("allows config resolution without a database URL during the Docker build", () => {
+    // `astro build` sets NODE_ENV=production while loading the config and the
+    // Docker build stage intentionally has no .env or DATABASE_URL.
+    for (const NODE_ENV of [undefined, "production"]) {
+      const config = getDeploymentConfig({
+        SITE_URL: "https://lesrochersblancs.fr",
+        ...(NODE_ENV ? { NODE_ENV } : {}),
+      });
+
+      expect(config.publicOrigin).toBe("https://lesrochersblancs.fr");
+      expect(config.ssl).toBe(false);
+    }
+  });
+
   it("resolves SSL from the database mode", () => {
     const requireConfig = getDeploymentConfig({
       SITE_URL: "https://example.fr",
