@@ -20,7 +20,11 @@ const i18n = {
 };
 ---
 
-<section class="rounded-xl border border-border bg-card p-5 shadow-sm">
+<section
+  class="rounded-xl border border-border bg-card p-5 shadow-sm"
+  data-booking-settings-panel
+  data-config={JSON.stringify({ locales: LOCALES.filter((locale) => locale !== 'fr') })}
+>
   <h2 class="text-lg font-semibold">{i18n.title}</h2>
   <form id="booking-config-form" class="mt-4 space-y-4">
     <div class="space-y-1">
@@ -56,18 +60,45 @@ const i18n = {
   </form>
 </section>
 
-<script is:inline define:vars={{ locales: LOCALES.filter((locale) => locale !== 'fr') }}>
+<script>
   import { actions } from 'astro:actions';
 
-  document.getElementById('booking-config-form')?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const urls = {};
-    for (const locale of locales) {
-      const value = form[`url_${locale}`].value.trim();
-      if (value) urls[locale] = value;
-    }
-    const sections = [...form.querySelectorAll('[name=section]:checked')].map((input) => input.value);
-    await actions.saveBookingConfig({ defaultUrl: form.defaultUrl.value.trim(), urls, sections });
-  });
+  // Un script `define:vars` serait inline : Astro n'y résout pas les imports et
+  // le panneau de réglages resterait mort dans le navigateur. Les locales viennent
+  // donc de l'attribut rendu par le module, jamais du code client.
+  (function initBookingSettingsPanel() {
+    const panel = document.querySelector<HTMLElement>('[data-booking-settings-panel]');
+    if (!panel) return;
+    const { locales }: { locales: string[] } = JSON.parse(panel.dataset.config ?? '{}');
+    const form = panel.querySelector<HTMLFormElement>('#booking-config-form');
+    if (!form) return;
+
+    // Astro génère une signature FormData alors que le contrat runtime est JSON.
+    type JsonAction<I, O> = (input: I) => Promise<{ data?: O; error?: { message?: string } }>;
+    const bookingActions = actions as unknown as {
+      saveBookingConfig: JsonAction<{
+        defaultUrl: string;
+        urls: Record<string, string>;
+        sections: string[];
+      }, { success: boolean }>;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const urls: Record<string, string> = {};
+      for (const locale of locales) {
+        const input = form.elements.namedItem(`url_${locale}`) as HTMLInputElement | null;
+        const value = input?.value.trim() ?? '';
+        if (value) urls[locale] = value;
+      }
+      const sections = [...form.querySelectorAll<HTMLInputElement>('[name=section]:checked')]
+        .map((input) => input.value);
+      const defaultInput = form.elements.namedItem('defaultUrl') as HTMLInputElement | null;
+      await bookingActions.saveBookingConfig({
+        defaultUrl: defaultInput?.value.trim() ?? '',
+        urls,
+        sections,
+      });
+    });
+  })();
 </script>

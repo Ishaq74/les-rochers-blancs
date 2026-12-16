@@ -5,7 +5,7 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import type { Locale } from '@/core/i18n';
-import { resolveEmailVerificationPolicy } from './verification-policy';
+import { assertEmailDeliveryAvailable, resolveEmailVerificationPolicy } from './verification-policy';
 import { isSmtpConfigured, sendEmail } from '@/smtp';
 import { deleteAccountTemplate } from '@/smtp/templates/delete-account';
 import { resetPasswordTemplate } from '@/smtp/templates/reset-password';
@@ -28,6 +28,16 @@ const verificationPolicy = resolveEmailVerificationPolicy(process.env, smtpEnabl
 function localeFromUrl(url: string): Locale {
   const match = url.match(/\/(fr|en|ar|zh)(?:\/|$)/);
   return (match?.[1] as Locale) ?? 'fr';
+}
+
+/**
+ * Called at the start of every email-dependent auth flow. `queueEmail` below
+ * intentionally swallows delivery failures so a transient SMTP outage does not
+ * break an action; the production configuration guard is checked BEFORE that
+ * so a missing provider fails the flow instead of logging a token to the outbox.
+ */
+function requireEmailDelivery(): void {
+  assertEmailDeliveryAvailable(process.env, smtpEnabled);
 }
 
 /** L'envoi ne doit jamais faire échouer l'action d'auth qui l'a déclenché. */
@@ -55,6 +65,7 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
     requireEmailVerification: verificationPolicy.requireEmailVerification,
     sendResetPassword: async ({ user, url }) => {
+      requireEmailDelivery();
       const { subject, html, text } = resetPasswordTemplate({
         locale: localeFromUrl(url),
         userName: user.name,
@@ -67,6 +78,7 @@ export const auth = betterAuth({
     sendOnSignUp: verificationPolicy.sendOnSignUp,
     autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, url }) => {
+      requireEmailDelivery();
       const { subject, html, text } = verifyEmailTemplate({
         locale: localeFromUrl(url),
         userName: user.name,
@@ -79,6 +91,7 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       sendDeleteAccountVerification: async ({ user, url }) => {
+        requireEmailDelivery();
         const { subject, html, text } = deleteAccountTemplate({
           locale: localeFromUrl(url),
           userName: user.name,

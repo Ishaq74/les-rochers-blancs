@@ -18,7 +18,27 @@ function loadProjectEnv(env: NodeJS.ProcessEnv) {
   }
 }
 
-export function resolveSsl(databaseUrl: string | undefined, nodeEnv: string | undefined): false | "require" {
+/** Loopback hosts speak plain TCP even when NODE_ENV=production. */
+function isLoopbackHost(hostname: string): boolean {
+  // WHATWG URL brackets IPv6 literals (e.g. "[::1]").
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "::1";
+}
+
+/**
+ * Resolve the Postgres TLS mode.
+ *
+ * Precedence:
+ *   1. explicit `sslmode` query parameter in DATABASE_URL (most specific);
+ *   2. explicit `PGSSLMODE` environment variable;
+ *   3. otherwise default to disabled for loopback hosts and for the internal
+ *      Docker `db` host, and require TLS for remote hosts in production only.
+ */
+export function resolveSsl(
+  databaseUrl: string | undefined,
+  nodeEnv: string | undefined,
+  pgSslMode?: string | undefined,
+): false | "require" {
   const parsed = z.string().min(1).safeParse(databaseUrl);
   if (!parsed.success) throw new Error("DATABASE_URL is required to resolve SSL mode");
 
@@ -29,12 +49,16 @@ export function resolveSsl(databaseUrl: string | undefined, nodeEnv: string | un
     throw new Error("DATABASE_URL must be a valid absolute URL");
   }
 
-  const mode = url.searchParams.get("sslmode")?.toLowerCase();
-  if (mode === "disable") return false;
-  if (mode === "require" || mode === "verify-ca" || mode === "verify-full") return "require";
-  if (mode !== null && mode !== undefined) throw new Error(`Unknown sslmode "${mode}"`);
+  const urlMode = url.searchParams.get("sslmode")?.toLowerCase();
+  const envMode = pgSslMode?.trim().toLowerCase() || undefined;
+  const mode = urlMode ?? envMode;
+  if (mode !== undefined) {
+    if (mode === "disable") return false;
+    if (mode === "require" || mode === "verify-ca" || mode === "verify-full") return "require";
+    throw new Error(`Unknown SSL mode "${mode}" (set PGSSLMODE or the sslmode query parameter in DATABASE_URL)`);
+  }
 
-  if (url.hostname === "db") return false;
+  if (url.hostname === "db" || isLoopbackHost(url.hostname)) return false;
   return nodeEnv === "production" ? "require" : false;
 }
 
@@ -74,7 +98,7 @@ export function getDeploymentConfig(env: NodeJS.ProcessEnv = process.env): Deplo
   return {
     publicOrigin,
     trustedOrigins,
-    ssl: resolveSsl(env.DATABASE_URL, env.NODE_ENV),
+    ssl: resolveSsl(env.DATABASE_URL, env.NODE_ENV, env.PGSSLMODE),
     healthPath: "/api/health",
   };
 }

@@ -122,20 +122,23 @@ docker compose run --rm seed-admin pnpm seed:admin
 
 ### TLS de la base : `NODE_ENV` et `sslmode`
 
-La résolution est centralisée dans `src/core/deployment-config.ts` (`resolveSsl`) :
+La résolution est centralisée dans `src/core/deployment-config.ts` (`resolveSsl`). L'explicite gagne toujours :
 
-| `sslmode` dans `DATABASE_URL` | Résultat |
+| Source | Résultat |
 | --- | --- |
-| `disable` | TLS toujours désactivé |
-| `require`, `verify-ca`, `verify-full` | TLS toujours activé |
-| absent, hôte `db` | TLS désactivé (base locale embarquée) |
-| absent, tout autre hôte | TLS activé si `NODE_ENV=production`, sinon désactivé |
+| `sslmode=disable` dans `DATABASE_URL` | TLS toujours désactivé |
+| `sslmode=require\|verify-ca\|verify-full` dans `DATABASE_URL` | TLS toujours activé |
+| `PGSSLMODE` (si `sslmode` absent de l'URL) | `disable` → désactivé ; `require\|verify-ca\|verify-full` → activé |
+| aucun explicite, hôte `db`, `localhost`, `127.0.0.1` ou `::1` | TLS désactivé, **même en production** |
+| aucun explicite, tout autre hôte | TLS activé si `NODE_ENV=production`, sinon désactivé |
 
-Toute autre valeur est rejetée au démarrage. En production, utilisez toujours `?sslmode=require` explicitement : `NODE_ENV` seul ne doit pas être votre seul garde-fou. `NODE_ENV=production` impose aussi un `SITE_URL` en `https` (sauf `localhost`), limite les origines de confiance au `SITE_URL` et fait passer les compteurs de rate limiting en PostgreSQL au lieu de la mémoire.
+Le `sslmode` de l'URL prime sur `PGSSLMODE` (convention libpq). Toute autre valeur est rejetée au démarrage. Un run « production-like » local contre `localhost` fonctionne donc sans surcharge de `sslmode`. En production avec base managée, utilisez toujours `?sslmode=require` explicitement : `NODE_ENV` seul ne doit pas être votre seul garde-fou. `NODE_ENV=production` impose aussi un `SITE_URL` en `https` (sauf `localhost`), limite les origines de confiance au `SITE_URL` et fait passer les compteurs de rate limiting en PostgreSQL au lieu de la mémoire.
 
 ### Email en production
 
-`SMTP_PROVIDER` accepte `NODEMAILER`, `RESEND`, `BREVO` ou `LOG`. Sans valeur (ou avec une valeur inconnue), le mode `LOG` est utilisé : les emails sont seulement écrits dans `logs/email-outbox-*.jsonl`, la vérification d'email reste désactivée, et les liens de réinitialisation ou de suppression de compte ne sont jamais délivrés. **En production, configurez un provider réel** (`SMTP_PROVIDER=NODEMAILER` avec `SMTP_HOST`, ou `RESEND` avec `RESEND_API_KEY`, ou `BREVO` avec `BREVO_API_KEY`) ; sinon l'application démarre mais ne peut pas envoyer d'email transactionnel. Vérifiez avec `pnpm smtp:check`.
+`SMTP_PROVIDER` accepte `NODEMAILER`, `RESEND`, `BREVO` ou `LOG`. Sans valeur (ou avec une valeur inconnue), le mode `LOG` est utilisé : les emails sont seulement écrits dans `logs/email-outbox-*.jsonl` et ne sont pas délivrés.
+
+L'application **démarre toujours** sans SMTP : les pages publiques et `/api/health` répondent normalement. En production, la vérification d'email reste **obligatoire** et aucun utilisateur ne peut finaliser son inscription sans email vérifié. En revanche, tout flux qui doit délivrer un email — email de vérification à l'inscription, renvoi de vérification, réinitialisation de mot de passe, suppression de compte — **échoue explicitement** si aucun provider réel n'est configuré. Ainsi, en production, aucun email contenant un jeton n'est jamais journalisé silencieusement dans le mode `LOG`. **En production, configurez un provider réel** (`SMTP_PROVIDER=NODEMAILER` avec `SMTP_HOST`, ou `RESEND` avec `RESEND_API_KEY`, ou `BREVO` avec `BREVO_API_KEY`) avant d'autoriser inscriptions et réinitialisations. Vérifiez avec `pnpm smtp:check`.
 
 L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfile`) gère le TLS public à partir de `SITE_URL` sur les ports 80/443. L'image est séparée en deux cibles : `runtime` (application SSR minimale) et `migrate` (scripts Drizzle/seed). L'application n'embarque pas l'outillage de migration dans son conteneur de prod.
 
@@ -145,7 +148,7 @@ L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfi
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | URL PostgreSQL complète. Locale : `postgresql://postgres:<POSTGRES_PASSWORD>@db:5432/rochers_blancs?sslmode=disable` ; managée : `...?sslmode=require` |
+| `DATABASE_URL` | URL PostgreSQL complète. Locale : `postgresql://postgres:<POSTGRES_PASSWORD>@db:5432/rochers_blancs?sslmode=disable` ; managée : `...?sslmode=require`. Le `sslmode` de l'URL prime sur `PGSSLMODE`. |
 | `BETTER_AUTH_SECRET` | Secret de session, ≥ 32 caractères aléatoires |
 | `SITE_URL` | Origine publique unique : auth, CSP, sitemap, canonical et Caddy (ex. `https://lesrochersblancs.fr`) |
 
@@ -154,7 +157,8 @@ L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfi
 | Variable | Description |
 | --- | --- |
 | `BETTER_AUTH_URL` | Alias déprécié, lu uniquement si `SITE_URL` est absent |
-| `NODE_ENV` | `production` est fixé par l'image Docker `runtime` ; pilote le TLS implicite, l'HTTPS de `SITE_URL`, les origines de confiance et le store de rate limiting |
+| `PGSSLMODE` | Repli TLS si `DATABASE_URL` n'a pas de `sslmode` : `disable` ou `require`/`verify-ca`/`verify-full`. Sans valeur explicite, loopback = désactivé, distant = activé seulement en production |
+| `NODE_ENV` | `production` est fixé par l'image Docker `runtime` ; pilote le TLS implicite des hôtes distants, l'HTTPS de `SITE_URL`, les origines de confiance et le store de rate limiting |
 | `POSTGRES_PASSWORD` | Mot de passe de la PostgreSQL embarquée (obligatoire pour le service `db` par défaut) |
 | `DB_WAIT_MAX_ATTEMPTS` | Nombre maximal de tentatives avant échec du service `migrate` (défaut `30`) |
 | `DB_WAIT_DELAY_MS` | Délai entre deux tentatives de connexion DB (défaut `2000`) |
@@ -171,7 +175,7 @@ L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfi
 
 | Variable | Description |
 | --- | --- |
-| `SMTP_PROVIDER` | `NODEMAILER`, `RESEND`, `BREVO` ou `LOG` (défaut `LOG`, journal local, **aucune délivrance**) |
+| `SMTP_PROVIDER` | `NODEMAILER`, `RESEND`, `BREVO` ou `LOG` (défaut `LOG`, journal local, **aucune délivrance**). En production, l'app démarre mais les flux dépendant d'un email échouent tant qu'un provider réel n'est pas configuré |
 | `SMTP_FROM_EMAIL` / `SMTP_FROM_NAME` | Expéditeur (défauts `noreply@lesrochersblancs.fr` / `Les Rochers Blancs`) |
 | `CONTACT_EMAIL` | Destinataire du formulaire de contact |
 | `SMTP_TEST_TO` | Destinataire utilisé par `pnpm smtp:check` |
@@ -255,6 +259,7 @@ Utilisé par le `HEALTHCHECK` Docker et docker-compose `depends_on`.
 - **Rate limiting** : 10 tentatives / 15 min sur le login ; 5 soumissions / 60 min sur le formulaire de contact ; compteurs PostgreSQL en production
 - **CSP** : Content-Security-Policy stricte, dérivée de `SITE_URL` (pas de CDN externe)
 - **HSTS** : max-age 2 ans avec `includeSubDomains; preload`
-- **TLS base** : dérivé de `sslmode` puis de `NODE_ENV` (voir section dédiée)
+- **TLS base** : `sslmode` de l'URL, puis `PGSSLMODE`, puis `NODE_ENV` pour les hôtes distants (voir section dédiée)
+- **Headers statiques** : Caddy applique les cinq headers de sécurité et un `Cache-Control: public, max-age=31536000, immutable` à `/_astro/*`, `/images/*`, `/videos/*`, `favicon.ico` et `icon-*.png` (les fichiers statiques Astro ne passent pas par le middleware) ; HTML, admin et API restent `private, no-store`
 - **Auth guards** : toutes les actions admin vérifient `adminGuard(ctx)`
 - **SQL** : Drizzle ORM paramétré, `escapeLikePattern()` sur les recherches LIKE

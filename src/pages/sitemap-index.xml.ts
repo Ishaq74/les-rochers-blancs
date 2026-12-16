@@ -44,6 +44,23 @@ export function normalizeLastmod(value: SitemapEntry['lastmod']): string | undef
   return date.toISOString();
 }
 
+/**
+ * Replacing the leading locale segment gives each alternate its own localized
+ * URL (`/fr/blog` -> `/en/blog`). A path without a recognized locale prefix is
+ * prefixed with the target locale instead of being silently reused.
+ * Duplicate slashes are collapsed so two spellings never produce two entries.
+ */
+export function localizedPathForLocale(path: string, locale: Locale): string {
+  const normalized = `/${path.trim().replace(/^\/+/, '').replace(/\/{2,}/g, '/')}`;
+  if (normalized === '/') return `/${locale}/`;
+  const segments = normalized.split('/');
+  if (LOCALES.includes(segments[1] as Locale)) {
+    segments[1] = locale;
+    return segments.join('/');
+  }
+  return `/${locale}${normalized}`;
+}
+
 function urlBlock(
   origin: string,
   path: string,
@@ -51,10 +68,13 @@ function urlBlock(
   lastmod?: SitemapEntry['lastmod'],
 ): string {
   const lines = [`    <loc>${escapeXml(sitemapUrl(origin, path))}</loc>`];
+  const alternates = new Set<string>();
   for (const locale of locales) {
-    lines.push(
-      `    <xhtml:link rel="alternate" hreflang="${escapeXml(locale)}" href="${escapeXml(sitemapUrl(origin, path))}" />`,
-    );
+    const href = sitemapUrl(origin, localizedPathForLocale(path, locale));
+    const link = `    <xhtml:link rel="alternate" hreflang="${escapeXml(locale)}" href="${escapeXml(href)}" />`;
+    if (alternates.has(link)) continue;
+    alternates.add(link);
+    lines.push(link);
   }
   const date = normalizeLastmod(lastmod);
   if (date) lines.push(`    <lastmod>${escapeXml(date)}</lastmod>`);

@@ -77,11 +77,36 @@ describe("sitemap routes", () => {
     expect(xml).toContain(`<loc>${ORIGIN}/fr/blog/semnoz</loc>`);
     for (const locale of ["fr", "en", "ar", "zh"]) {
       expect(xml).toContain(
-        `<xhtml:link rel="alternate" hreflang="${locale}" href="${ORIGIN}/fr/blog/semnoz" />`,
+        `<xhtml:link rel="alternate" hreflang="${locale}" href="${ORIGIN}/${locale}/blog/semnoz" />`,
       );
     }
     expect(xml).toContain("<lastmod>2026-12-01T10:00:00.000Z</lastmod>");
     expect(xml.match(/<url>/g)).toHaveLength(1);
+  });
+
+  it("points every home-page alternate at its own localized URL", () => {
+    const xml = buildUrlSetXml(ORIGIN, [{ path: "/fr/" }]);
+    expect(xml).toContain(`<loc>${ORIGIN}/fr/</loc>`);
+    for (const locale of ["fr", "en", "ar", "zh"]) {
+      expect(xml).toContain(
+        `<xhtml:link rel="alternate" hreflang="${locale}" href="${ORIGIN}/${locale}/" />`,
+      );
+    }
+  });
+
+  it("normalizes locale paths and never emits duplicate alternates", () => {
+    const xml = buildUrlSetXml(
+      ORIGIN,
+      [{ path: "/fr//gallery" }],
+      ["fr", "fr", "en"] as Array<"fr" | "en">,
+    );
+    expect(xml).toContain(
+      `<xhtml:link rel="alternate" hreflang="fr" href="${ORIGIN}/fr/gallery" />`,
+    );
+    expect(xml).toContain(
+      `<xhtml:link rel="alternate" hreflang="en" href="${ORIGIN}/en/gallery" />`,
+    );
+    expect(xml.match(/hreflang="fr"/g)).toHaveLength(1);
   });
 
   it("deduplicates identical paths", () => {

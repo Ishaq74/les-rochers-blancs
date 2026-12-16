@@ -77,12 +77,73 @@ describe("deployment config", () => {
     expect(config.ssl).toBe(false);
   });
 
+  it("defaults to no TLS for loopback hosts in production", () => {
+    for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+      const config = getDeploymentConfig({
+        SITE_URL: "https://example.fr",
+        DATABASE_URL: `postgresql://u:p@${host}:5432/d`,
+        NODE_ENV: "production",
+      });
+      expect(config.ssl).toBe(false);
+    }
+  });
+
+  it("defaults to TLS for remote hosts only in production", () => {
+    const prod = getDeploymentConfig({
+      SITE_URL: "https://example.fr",
+      DATABASE_URL: "postgresql://u:p@db.example:5432/d",
+      NODE_ENV: "production",
+    });
+    const dev = getDeploymentConfig({
+      SITE_URL: "http://localhost:4321",
+      DATABASE_URL: "postgresql://u:p@db.example:5432/d",
+      NODE_ENV: "development",
+    });
+    expect(prod.ssl).toBe("require");
+    expect(dev.ssl).toBe(false);
+  });
+
+  it("honours PGSSLMODE as an explicit fallback", () => {
+    const requireConfig = getDeploymentConfig({
+      SITE_URL: "https://example.fr",
+      DATABASE_URL: "postgresql://u:p@localhost:5432/d",
+      NODE_ENV: "production",
+      PGSSLMODE: "require",
+    });
+    const disableConfig = getDeploymentConfig({
+      SITE_URL: "https://example.fr",
+      DATABASE_URL: "postgresql://u:p@db.example:5432/d",
+      NODE_ENV: "production",
+      PGSSLMODE: "disable",
+    });
+    expect(requireConfig.ssl).toBe("require");
+    expect(disableConfig.ssl).toBe(false);
+  });
+
+  it("lets the sslmode query parameter win over PGSSLMODE", () => {
+    const config = getDeploymentConfig({
+      SITE_URL: "https://example.fr",
+      DATABASE_URL: "postgresql://u:p@localhost:5432/d?sslmode=disable",
+      NODE_ENV: "production",
+      PGSSLMODE: "require",
+    });
+    expect(config.ssl).toBe(false);
+  });
+
   it("rejects an unknown SSL mode instead of guessing", () => {
     expect(() =>
       getDeploymentConfig({
         SITE_URL: "https://example.fr",
         DATABASE_URL: "postgresql://u:p@h:5432/d?sslmode=maybe",
         NODE_ENV: "production",
+      }),
+    ).toThrow();
+    expect(() =>
+      getDeploymentConfig({
+        SITE_URL: "https://example.fr",
+        DATABASE_URL: "postgresql://u:p@h:5432/d",
+        NODE_ENV: "production",
+        PGSSLMODE: "maybe",
       }),
     ).toThrow();
   });

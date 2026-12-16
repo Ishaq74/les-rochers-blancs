@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { resolveEmailVerificationPolicy } from '@/auth/verification-policy';
+import {
+  assertEmailDeliveryAvailable,
+  resolveEmailVerificationPolicy,
+} from '@/auth/verification-policy';
 
 const production = { NODE_ENV: 'production' };
 const development = { NODE_ENV: 'development' };
 
 describe('auth email verification policy', () => {
-  it('requires verification unconditionally in production', () => {
+  it('requires verification unconditionally in production, with or without SMTP', () => {
     expect(resolveEmailVerificationPolicy(production, true)).toEqual({
       requireEmailVerification: true,
       sendOnSignUp: true,
     });
-  });
-
-  it('fails closed in production when no real SMTP provider is configured', () => {
-    expect(() => resolveEmailVerificationPolicy(production, false)).toThrow(/SMTP/);
+    // Boot-safe: no throw at module evaluation. Public pages and /api/health
+    // must still work when no provider is configured.
+    expect(resolveEmailVerificationPolicy(production, false)).toEqual({
+      requireEmailVerification: true,
+      sendOnSignUp: true,
+    });
   });
 
   it('keeps local development working without SMTP', () => {
@@ -28,5 +33,20 @@ describe('auth email verification policy', () => {
       requireEmailVerification: true,
       sendOnSignUp: true,
     });
+  });
+});
+
+describe('email delivery guard for email-dependent flows', () => {
+  it('fails closed in production when no real SMTP provider is configured', () => {
+    expect(() => assertEmailDeliveryAvailable(production, false)).toThrow(/SMTP/);
+  });
+
+  it('allows email flows in production with a real provider', () => {
+    expect(() => assertEmailDeliveryAvailable(production, true)).not.toThrow();
+  });
+
+  it('allows the local LOG outbox in development', () => {
+    expect(() => assertEmailDeliveryAvailable(development, false)).not.toThrow();
+    expect(() => assertEmailDeliveryAvailable(development, true)).not.toThrow();
   });
 });
