@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { EMBEDDED_FONT_BASE64, EMBEDDED_FONT_NAME } from './font-data';
+import { FONT_WIDTHS } from './font-widths';
 import { SRGB_ICC_BASE64 } from './icc-data';
 import {
   ATTACHMENT_FILENAME,
@@ -41,8 +42,20 @@ function pdfDate(iso: string): string {
   return `D:${date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`;
 }
 
+/** The embedded Lato subset has no glyphs beyond basic Latin. The readable
+ *  copy folds those characters; the attached CII XML keeps the exact values. */
+const PDF_TEXT_FOLD: Record<string, string> = {
+  à: 'a', â: 'a', ä: 'a', ç: 'c', é: 'e', è: 'e', ê: 'e', ë: 'e',
+  î: 'i', ï: 'i', ô: 'o', ö: 'o', ù: 'u', û: 'u', ü: 'u', ÿ: 'y',
+  æ: 'ae', œ: 'oe', '’': "'", '‘': "'", '“': '"', '”': '"', '–': '-', '—': '-',
+};
+
+function foldPdfText(value: string): string {
+  return value.replace(/[^\x20-\x7e]/g, (char) => PDF_TEXT_FOLD[char] ?? '?');
+}
+
 function escapePdfText(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  return foldPdfText(value).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 }
 
 function stream(dictionary: string, data: Buffer): Buffer {
@@ -69,7 +82,7 @@ function xmpMetadata(snapshot: InvoiceSnapshotData): Buffer {
 <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
 <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${PDFA_PART}</pdfaid:part><pdfaid:conformance>${PDFA_CONFORMANCE}</pdfaid:conformance></rdf:Description>
 <rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#"><pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource"><pdfaSchema:schema>Factur-X extension schema</pdfaSchema:schema><pdfaSchema:prefix>fx</pdfaSchema:prefix><pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI><pdfaSchema:property><rdf:Seq><rdf:li rdf:parseType="Resource"><pdfaProperty:name>AFRelationship</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>Relationship of the attached XML to this invoice</pdfaProperty:description></rdf:li></rdf:Seq></pdfaSchema:property></rdf:li></rdf:Bag></pdfaExtension:schemas></rdf:Description>
-<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Facture ${escapeXml(snapshot.number)}</dc:title></rdf:Description>
+<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Facture ${escapeXml(snapshot.number)}</rdf:li></rdf:Alt></dc:title></rdf:Description>
 </rdf:RDF>
 </x:xmpmeta>
 <?xpacket end="w"?>
@@ -113,7 +126,7 @@ export function buildPdfA3(snapshot: InvoiceSnapshotData, xml: string, issuer: E
   const font = embeddedFont();
   objects[OBJ.font] = latin1(
     `<</Type /Font /Subtype /TrueType /BaseFont /${EMBEDDED_FONT_NAME} `
-    + `/FirstChar 32 /LastChar 255 /Widths [${'500 '.repeat(224).trim()}] `
+    + `/FirstChar 32 /LastChar 255 /Widths [${FONT_WIDTHS.join(' ')}] `
     + `/Encoding /WinAnsiEncoding /FontDescriptor ${OBJ.fontDescriptor} 0 R>>`,
   );
   objects[OBJ.fontDescriptor] = latin1(

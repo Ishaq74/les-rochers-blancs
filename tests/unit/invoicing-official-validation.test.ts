@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFacturXXml, CII_NAMESPACES, VALIDATION_BLOCKERS } from '@/modules/invoicing/emission';
+import { buildFacturXXml, CII_NAMESPACES, generateInvoiceDocument, VALIDATION_BLOCKERS } from '@/modules/invoicing/emission';
 import { snapshot } from './invoicing-facturx-generation.test';
 import {
   findOfficialResources,
@@ -13,6 +13,13 @@ import {
 import type { EmissionValidationReport } from '@/modules/invoicing/emission';
 
 const hasXmllint = spawnSync('xmllint', ['--version']).status === 0;
+const configuredVeraPdf = process.env.VERAPDF_PATH;
+const hasVeraPdf = Boolean(configuredVeraPdf && existsSync(configuredVeraPdf));
+
+const issuer = {
+  name: 'Les Rochers Blancs', addressLine: 'Semnoz', city: 'Annecy', postalCode: '74000',
+  countryCode: 'FR', vatId: 'FR40303265045', registrationId: '303265045', email: 'contact@exemple.test',
+};
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rsm:CrossIndustryInvoice xmlns:rsm="${CII_NAMESPACES.rsm}">
@@ -86,21 +93,22 @@ describe('official Factur-X validation', () => {
     });
 
     it('accepts a generated Factur-X 1.10 EN 16931 invoice against the official CII schema', () => {
-      const issuer = {
-        name: 'Les Rochers Blancs',
-        addressLine: 'Semnoz',
-        city: 'Annecy',
-        postalCode: '74000',
-        countryCode: 'FR',
-        vatId: 'FR40303265045',
-        registrationId: '303265045',
-        email: 'contact@exemple.test',
-      };
       const dimensions = validateWithOfficialTools(buildFacturXXml(snapshot, issuer), new Uint8Array(), findOfficialResources());
       const dimension = dimensions.find((d) => d.name === 'xsd')!;
       expect(dimension.status).toBe('validated');
       expect(dimension.valid).toBe(true);
       expect(dimension.issues).toEqual([]);
+    });
+  });
+
+  describe.runIf(hasVeraPdf)('with VeraPDF available', () => {
+    it('validates the generated PDF/A-3 document', () => {
+      const document = generateInvoiceDocument(snapshot, issuer);
+      const dimensions = validateWithOfficialTools(document.xml, document.pdf, findOfficialResources());
+      const pdf = dimensions.find((d) => d.name === 'pdfaStructure')!;
+      expect(pdf.status).toBe('validated');
+      expect(pdf.valid).toBe(true);
+      expect(pdf.issues).toEqual([]);
     });
   });
 

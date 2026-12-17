@@ -10,8 +10,9 @@ Les bundles officiels **Factur-X 1.10 / ZUGFeRD 2.6 du 8 décembre 2026** (FR/EN
 
 - La validation **XSD est réellement exécutée** quand `xmllint` est disponible. Un test génère une facture depuis le snapshot de référence et vérifie qu'elle passe le XSD officiel. Le générateur CII a été corrigé à cette occasion : catégorie de TVA avant le taux, attribut `currencyID` sur `TaxTotalAmount`, enveloppe `OccurrenceDateTime` pour la date de livraison, et retrait du paramètre de contexte métier mal ordonné.
 - Le **Schematron est présent mais non exécutable** avec le `xmllint` disponible : l'outil répond « validation generated an internal error ». Ce cas est traité comme un blocage de dimension (`status: unvalidated`), jamais comme un défaut de la facture.
-- **VeraPDF reste absent** : aucun runtime Java n'est disponible. La dimension PDF/A reste `unvalidated`.
-- Aucune conformité n'est revendiquée : `conformanceClaimed` reste `false` et une facture reste `valid: false` tant que toutes les dimensions ne sont pas validées.
+- **VeraPDF est installé** : binaire officiel 1.30.4 installé avec un runtime Temurin 21 portable, signature GPG vérifiée avec la clé publiée par le consortium. La facture d'exemple générée par le dépôt passe la validation **PDF/A-3b** : `isCompliant="true"`, 146 règles réussies, 0 échec. Trois défauts réels ont été corrigés dans le générateur PDF pour y parvenir : repli des caractères absents du sous-ensemble de police, largeurs de glyphes lues dans la police et mises à l'échelle sur 1000 unités par em, et `dc:title` déclaré comme `rdf:Alt` avec `xml:lang="x-default"`. La CI installe désormais Java, xmllint et VeraPDF et exporte `VERAPDF_PATH`.
+- Le **Schematron reste non exécutable** avec `xmllint` ; sa dimension reste `unvalidated`.
+- Aucune conformité globale n'est revendiquée : `conformanceClaimed` reste `false` et une facture reste `valid: false` tant que **toutes** les dimensions ne sont pas validées, y compris le Schematron. Le PDF/A-3b vérifié par VeraPDF n'est qu'une dimension.
 
 ## Liste des sources
 

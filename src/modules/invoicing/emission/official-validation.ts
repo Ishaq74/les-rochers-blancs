@@ -86,12 +86,18 @@ function runVeraPdf(binary: string, pdf: Uint8Array): EmissionValidationIssue[] 
   const file = join(dir, 'invoice.pdf');
   try {
     writeFileSync(file, pdf);
-    const result = spawnSync(binary, ['--format', 'xml', file], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    // Windows exposes the CLI as a .bat wrapper, which Node can only spawn
+    // through the shell. Linux/macOS use the executable directly.
+    const result = spawnSync(binary, ['--format', 'xml', file], {
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+      shell: process.platform === 'win32',
+    });
     const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
     if (result.status !== 0) {
       return [{ layer: 'PDFA', rule: 'official-pdfa', message: output.trim() || `VeraPDF exited with status ${result.status}` }];
     }
-    if (/<validationReport[^>]*\bvalid\s*=\s*['"]false['"]/.test(output)) {
+    if (/<validationReport[^>]*\b(?:valid|isCompliant)\s*=\s*['"]false['"]/.test(output)) {
       return [{ layer: 'PDFA', rule: 'official-pdfa', message: 'VeraPDF reported a non-conforming PDF/A document' }];
     }
     return [];

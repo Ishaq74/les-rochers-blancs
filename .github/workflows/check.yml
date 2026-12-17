@@ -45,8 +45,36 @@ jobs:
           printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' \
             "admin@lesrochersblancs.fr" "ci-admin-password-at-least-32-characters" >> .env
       - run: pnpm install --frozen-lockfile
-      - name: Install xmllint for official CII XSD validation
-        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - name: Install official validation tools
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils default-jre-headless gpg unzip
+      - name: Install VeraPDF for official PDF/A validation
+        run: |
+          curl -fsSL -o /tmp/verapdf-key https://software.verapdf.org/keys/KEY
+          gpg --batch --import /tmp/verapdf-key
+          curl -fsSL -o /tmp/verapdf.zip https://software.verapdf.org/releases/verapdf-installer.zip
+          curl -fsSL -o /tmp/verapdf.zip.asc https://software.verapdf.org/releases/verapdf-installer.zip.asc
+          gpg --batch --verify /tmp/verapdf.zip.asc /tmp/verapdf.zip
+          unzip -q /tmp/verapdf.zip -d /tmp/verapdf-dist
+          cat > /tmp/verapdf-auto-install.xml <<'XML'
+          <AutomatedInstallation langpack="eng">
+              <com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="welcome"/>
+              <com.izforge.izpack.panels.target.TargetPanel id="install_dir">
+                  <installpath>/tmp/verapdf-installed</installpath>
+              </com.izforge.izpack.panels.target.TargetPanel>
+              <com.izforge.izpack.panels.packs.PacksPanel id="sdk_pack_select">
+                  <pack index="0" name="veraPDF GUI" selected="false"/>
+                  <pack index="1" name="veraPDF CLI" selected="true"/>
+                  <pack index="2" name="veraPDF Documentation" selected="false"/>
+                  <pack index="3" name="veraPDF Sample Plugins" selected="false"/>
+              </com.izforge.izpack.panels.packs.PacksPanel>
+              <com.izforge.izpack.panels.install.InstallPanel id="install"/>
+              <com.izforge.izpack.panels.finish.FinishPanel id="finish"/>
+          </AutomatedInstallation>
+          XML
+          java -jar /tmp/verapdf-dist/verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar /tmp/verapdf-auto-install.xml
+          CLI=$(find /tmp/verapdf-installed -maxdepth 3 -type f -name 'verapdf*' -perm -u+x | head -n 1)
+          test -n "$CLI"
+          echo "VERAPDF_PATH=$CLI" >> "$GITHUB_ENV"
       - run: pnpm check:migrations
       - run: pnpm check
       - run: pnpm build
