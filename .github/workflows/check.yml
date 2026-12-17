@@ -45,6 +45,8 @@ jobs:
           printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' \
             "admin@lesrochersblancs.fr" "ci-admin-password-at-least-32-characters" >> .env
       - run: pnpm install --frozen-lockfile
+      - name: Install xmllint for official CII XSD validation
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
       - run: pnpm check:migrations
       - run: pnpm check
       - run: pnpm build

@@ -63,6 +63,11 @@ function dateTime(name: string, date: string): string {
   return node(name, `<udt:DateTimeString format="102">${date102(date)}</udt:DateTimeString>`);
 }
 
+/** CII D25A-1 requires a VAT category code before the rate in each tax node. */
+function vatCategoryCode(taxRate: string): string {
+  return Number(taxRate) === 0 ? 'Z' : 'S';
+}
+
 function linesXml(snapshot: InvoiceSnapshotData): string {
   return [...snapshot.lines]
     .sort((left, right) => left.sortOrder - right.sortOrder)
@@ -73,7 +78,9 @@ function linesXml(snapshot: InvoiceSnapshotData): string {
         node('NetPriceProductTradePrice', leaf('ChargeAmount', money(line.unitPrice)))),
       `<ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="C62">${escapeXml(line.quantity)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>`,
       node('SpecifiedLineTradeSettlement',
-        node('ApplicableTradeTax', leaf('TypeCode', VAT_TYPE_CODE) + leaf('RateApplicablePercent', line.taxRate))
+        node('ApplicableTradeTax', leaf('TypeCode', VAT_TYPE_CODE)
+          + leaf('CategoryCode', vatCategoryCode(line.taxRate))
+          + leaf('RateApplicablePercent', line.taxRate))
         + node('SpecifiedTradeSettlementLineMonetarySummation', leaf('LineTotalAmount', money(line.total)))),
     ].join('')))
     .join('');
@@ -114,6 +121,7 @@ function taxesXml(snapshot: InvoiceSnapshotData): string {
     leaf('CalculatedAmount', entry.taxAmount),
     leaf('TypeCode', VAT_TYPE_CODE),
     leaf('BasisAmount', entry.taxableAmount),
+    leaf('CategoryCode', vatCategoryCode(entry.taxRate)),
     leaf('RateApplicablePercent', entry.taxRate),
   ].join(''))).join('');
 }
@@ -124,7 +132,7 @@ function totalsXml(snapshot: InvoiceSnapshotData): string {
     leaf('ChargeTotalAmount', '0.00'),
     leaf('AllowanceTotalAmount', '0.00'),
     leaf('TaxBasisTotalAmount', snapshot.subtotal),
-    `<ram:TaxTotalAmount currency="${CURRENCY_CODE}">${escapeXml(snapshot.taxAmount)}</ram:TaxTotalAmount>`,
+    `<ram:TaxTotalAmount currencyID="${CURRENCY_CODE}">${escapeXml(snapshot.taxAmount)}</ram:TaxTotalAmount>`,
     leaf('GrandTotalAmount', snapshot.total),
     leaf('DuePayableAmount', snapshot.total),
   ].join(''));
@@ -141,8 +149,7 @@ function paymentTermsXml(snapshot: InvoiceSnapshotData): string {
  */
 export function buildFacturXXml(snapshot: InvoiceSnapshotData, issuer: EmissionIssuer): string {
   const context = documentNode('ExchangedDocumentContext',
-    node('GuidelineSpecifiedDocumentContextParameter', leaf('ID', FACTURX_EN16931_PROFILE_URI))
-    + node('BusinessProcessSpecifiedDocumentContextParameter', leaf('ID', FACTURX_EN16931_PROFILE_URI)));
+    node('GuidelineSpecifiedDocumentContextParameter', leaf('ID', FACTURX_EN16931_PROFILE_URI)));
 
   const document = documentNode('ExchangedDocument', [
     leaf('ID', snapshot.number),
@@ -156,7 +163,7 @@ export function buildFacturXXml(snapshot: InvoiceSnapshotData, issuer: EmissionI
     + partyXml(snapshot.customer, issuer, false));
 
   const delivery = node('ApplicableHeaderTradeDelivery',
-    dateTime('ActualDeliverySupplyChainEvent', snapshot.issueDate));
+    node('ActualDeliverySupplyChainEvent', dateTime('OccurrenceDateTime', snapshot.issueDate)));
 
   const settlement = node('ApplicableHeaderTradeSettlement', [
     leaf('InvoiceCurrencyCode', CURRENCY_CODE),

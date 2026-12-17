@@ -4,6 +4,15 @@ Date : 2026-12-14. Question : pour une application web d'hôtel-restaurant qui �
 
 Sources : textes et pages **primaires** uniquement (Legifrance, Service-Public / DILA, BOFiP-DGFiP, impots.gouv.fr, CNIL, AFNOR Certification, INFOCERT, FNFE-MPE, CEN via AFNOR). Chaque affirmation est rattachée à une source ci-dessous. Legifrance a renvoyé un 403 au téléchargement direct : le texte légal cité provient des extraits indexés sur `legifrance.gouv.fr` et des reproductions officielles (Service-Public, BOFiP, CNIL). Les affirmations de certifications privées (INFOCERT) sont identifiées comme telles et **ne sont pas** des obligations légales.
 
+## Mise à jour du 17 décembre 2026 — artefacts officiels obtenus
+
+Les bundles officiels **Factur-X 1.10 / ZUGFeRD 2.6 du 8 décembre 2026** (FR/EN/DE) ont été fournis par le propriétaire. Le XSD CII `Factur-X_1.10.0_EN16931.xsd` avec ses trois imports, et le Schematron `FACTUR-X_EN16931.sch`, sont désormais vendored dans `src/modules/invoicing/emission/schemas`.
+
+- La validation **XSD est réellement exécutée** quand `xmllint` est disponible. Un test génère une facture depuis le snapshot de référence et vérifie qu'elle passe le XSD officiel. Le générateur CII a été corrigé à cette occasion : catégorie de TVA avant le taux, attribut `currencyID` sur `TaxTotalAmount`, enveloppe `OccurrenceDateTime` pour la date de livraison, et retrait du paramètre de contexte métier mal ordonné.
+- Le **Schematron est présent mais non exécutable** avec le `xmllint` disponible : l'outil répond « validation generated an internal error ». Ce cas est traité comme un blocage de dimension (`status: unvalidated`), jamais comme un défaut de la facture.
+- **VeraPDF reste absent** : aucun runtime Java n'est disponible. La dimension PDF/A reste `unvalidated`.
+- Aucune conformité n'est revendiquée : `conformanceClaimed` reste `false` et une facture reste `valid: false` tant que toutes les dimensions ne sont pas validées.
+
 ## Liste des sources
 
 | Clé | Source primaire | Ce que ça couvre |

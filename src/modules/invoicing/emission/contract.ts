@@ -113,9 +113,9 @@ export type GeneratedInvoiceDocument = {
  * dimension with a blocker is reported `valid: false`, never `valid: true`.
  */
 export const VALIDATION_BLOCKERS = {
-  xsd: 'Official CII XSD could not be obtained: the FNFE-MPE Factur-X 1.10 download at fnfe-mpe.org/factur-x/ is gated behind an email sign-up (2026-12-14). No XSD validator artifact is vendored.',
-  schematron: 'Official EN 16931 Schematron could not be obtained from the same gated FNFE-MPE bundle, and no Schematron/XSLT runner is installed in this project.',
-  pdfaStructure: 'No PDF/A validator is run: VeraPDF requires a Java runtime, which is not available in this environment (java: command not found, 2026-12-14).',
+  xsd: 'No official CII XSD is available in this environment.',
+  schematron: 'The official EN 16931 Schematron is vendored, but the available libxml2 runner reports an internal error and no XSLT 2.0 runner is installed.',
+  pdfaStructure: 'No PDF/A validator is run: VeraPDF requires a Java runtime, which is not available in this environment (java: command not found).',
 } as const;
 
 /** Backward-compatible name for callers that display the blockers as text. */

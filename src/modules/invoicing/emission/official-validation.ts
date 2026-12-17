@@ -3,15 +3,16 @@
  *
  * The deterministic checks in `validate.ts` always run. This module adds REAL
  * validation when the official artifacts are present locally: CII XSD and
- * EN 16931 Schematron through `xmllint`, PDF/A through VeraPDF. A dimension is
- * marked `validated` only when a tool actually ran; otherwise its blocker is
- * reported and the dimension stays `valid: false`. No conformance is claimed by
- * this pipeline itself.
+ * EN 16931 Schematron through `xmllint`, PDF/A through VeraPDF. The XSD and
+ * Schematron are now vendored; VeraPDF is not. A tool that fails internally is
+ * a blocker, never a defect of the invoice. A dimension is marked `validated`
+ * only when a tool actually ran; otherwise its blocker is reported and the
+ * dimension stays `valid: false`. No conformance is claimed by this pipeline.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import {
   VALIDATION_BLOCKERS,
   type EmissionValidationDimension,
@@ -37,10 +38,15 @@ export function findOfficialResources(root: string = schemasDirectory()): Offici
   } catch {
     return resources;
   }
-  for (const file of files) {
-    if (file.endsWith('.xsd') && !resources.xsd) resources.xsd = file;
-    if (file.endsWith('.sch')) resources.schematrons.push(file);
-  }
+  // The EN 16931 main schema is the one this pipeline emits. Companion
+  // schemas are imported by it and must stay beside it; picking the first
+  // XSD alphabetically would select MINIMUM instead.
+  const xsds = files.filter((file) => file.endsWith('.xsd')).sort();
+  resources.xsd = xsds.find((file) => {
+    const name = basename(file);
+    return /en16931/i.test(name) && !/urn_/i.test(name);
+  }) ?? xsds[0];
+  resources.schematrons = files.filter((file) => file.endsWith('.sch')).sort();
   const configured = process.env.VERAPDF_PATH;
   if (configured) resources.verapdf = resolve(configured);
   return resources;
@@ -94,6 +100,11 @@ function runVeraPdf(binary: string, pdf: Uint8Array): EmissionValidationIssue[] 
   }
 }
 
+/** A runner error says nothing about the invoice; keep the dimension unvalidated. */
+function toolFailed(issues: EmissionValidationIssue[]): boolean {
+  return issues.some((item) => /internal error|failed to compile stylesheet|xslt/i.test(item.message));
+}
+
 function dimension(
   name: EmissionValidationDimension['name'],
   issues: EmissionValidationIssue[],
@@ -128,12 +139,11 @@ export function validateWithOfficialTools(
     dimensions.push(dimension('schematron', [], VALIDATION_BLOCKERS.schematron));
   } else {
     for (const schematron of resources.schematrons) {
+      const found = tool ? runXmllint(tool, '--schematron', schematron, xml) : [];
       dimensions.push(
-        dimension(
-          'schematron',
-          tool ? runXmllint(tool, '--schematron', schematron, xml) : [],
-          tool ? undefined : VALIDATION_BLOCKERS.schematron,
-        ),
+        toolFailed(found)
+          ? dimension('schematron', [], VALIDATION_BLOCKERS.schematron)
+          : dimension('schematron', found, tool ? undefined : VALIDATION_BLOCKERS.schematron),
       );
     }
   }

@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CII_NAMESPACES, VALIDATION_BLOCKERS } from '@/modules/invoicing/emission';
+import { buildFacturXXml, CII_NAMESPACES, VALIDATION_BLOCKERS } from '@/modules/invoicing/emission';
+import { snapshot } from './invoicing-facturx-generation.test';
 import {
   findOfficialResources,
   validateWithOfficialTools,
@@ -55,6 +56,12 @@ describe('official Factur-X validation', () => {
     expect(found.schematrons).toEqual([schematron]);
   });
 
+  it('prefers the EN 16931 main schema over companion and other profiles', () => {
+    const resources = findOfficialResources();
+    expect(resources.xsd).toMatch(/Factur-X_1\.10\.0_EN16931\.xsd$/);
+    expect(resources.schematrons.some((file) => /FACTUR-X_EN16931\.sch$/.test(file))).toBe(true);
+  });
+
   describe.runIf(hasXmllint)('with xmllint available', () => {
     it('runs a real XSD check and accepts a conforming document', () => {
       const dimensions = validateWithOfficialTools(xml, new Uint8Array(), {
@@ -76,6 +83,24 @@ describe('official Factur-X validation', () => {
       expect(dimension.status).toBe('validated');
       expect(dimension.valid).toBe(false);
       expect(dimension.issues.length).toBeGreaterThan(0);
+    });
+
+    it('accepts a generated Factur-X 1.10 EN 16931 invoice against the official CII schema', () => {
+      const issuer = {
+        name: 'Les Rochers Blancs',
+        addressLine: 'Semnoz',
+        city: 'Annecy',
+        postalCode: '74000',
+        countryCode: 'FR',
+        vatId: 'FR40303265045',
+        registrationId: '303265045',
+        email: 'contact@exemple.test',
+      };
+      const dimensions = validateWithOfficialTools(buildFacturXXml(snapshot, issuer), new Uint8Array(), findOfficialResources());
+      const dimension = dimensions.find((d) => d.name === 'xsd')!;
+      expect(dimension.status).toBe('validated');
+      expect(dimension.valid).toBe(true);
+      expect(dimension.issues).toEqual([]);
     });
   });
 

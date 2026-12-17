@@ -201,9 +201,8 @@ describe('Factur-X EN 16931 generation', () => {
   it('documents honestly that validation is structural and not a certification', () => {
     const limitations = VALIDATION_LIMITATIONS.join('\n');
 
-    expect(limitations).toMatch(/Official CII XSD could not be obtained/);
-    expect(limitations).toMatch(/fnfe-mpe\.org\/factur-x/);
-    expect(limitations).toMatch(/Official EN 16931 Schematron could not be obtained/);
+    expect(limitations).toMatch(/No official CII XSD is available/);
+    expect(limitations).toMatch(/libxml2 runner reports an internal error/);
     expect(limitations).toMatch(/VeraPDF requires a Java runtime/);
     expect(limitations).toMatch(/plateforme agréée/);
     expect(limitations).toMatch(/no NF525 or NF203 certification is claimed/i);

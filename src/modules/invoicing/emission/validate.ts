@@ -1,11 +1,11 @@
 /**
  * Deterministic validation of the EN 16931 business-term contract.
  *
- * The official FNFE CII XSD and EN 16931 Schematron bundles and VeraPDF are
- * not available in this offline repository. This module therefore implements
- * the structural rules and the mandatory business terms in code instead of
- * invoking third-party tooling. See `VALIDATION_LIMITATIONS` in `contract.ts`:
- * this is not a certification and no document is transmitted anywhere.
+ * This module implements the structural rules and the mandatory business
+ * terms in code. The official CII XSD and EN 16931 Schematron are now vendored
+ * and run by `official-validation.ts` when `xmllint` is available; VeraPDF is
+ * still absent. See `VALIDATION_LIMITATIONS` in `contract.ts`: this is not a
+ * certification and no document is transmitted anywhere.
  */
 
 import {
