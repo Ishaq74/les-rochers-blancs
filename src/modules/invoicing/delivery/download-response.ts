@@ -20,7 +20,7 @@ export type DownloadBytes = {
 };
 
 export function invoiceDownloadResponse(download: DownloadBytes): Response {
-  return new Response(download.bytes, {
+  return new Response(new Uint8Array(download.bytes), {
     status: 200,
     headers: {
       'Content-Type': download.contentType,

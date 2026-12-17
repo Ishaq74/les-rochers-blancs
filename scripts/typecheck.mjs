@@ -5,11 +5,15 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const shim = path.join(root, 'scripts', 'astro-check-ts6.cjs');
+const nodeOptions = [process.env.NODE_OPTIONS, `--require=${JSON.stringify(shim)}`]
+  .filter(Boolean)
+  .join(' ');
 const child = spawn('astro check', process.argv.slice(2), {
   cwd: root,
   stdio: 'inherit',
   shell: true,
-  env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' },
+  env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', NODE_OPTIONS: nodeOptions },
 });
 
 child.on('error', (error) => {

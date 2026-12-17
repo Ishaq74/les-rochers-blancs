@@ -188,7 +188,7 @@ const languages = [
 
   const signOutButton = document.getElementById('navbar-sign-out');
   signOutButton?.addEventListener('click', async () => {
-    await authClient.signOut();
+    await authClient.signOut({});
     const lang = document.documentElement.lang?.split('-')[0] ?? 'fr';
     window.location.href = `/${lang}/`;
   });

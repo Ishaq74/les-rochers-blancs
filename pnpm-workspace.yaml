@@ -5,6 +5,9 @@ updateNotifier: false
 overrides:
   defu: ^6.1.5
   postcss: ^8.5.10
+  # The project uses TypeScript 7; scripts/astro-check-ts6.cjs points the
+  # checker, which still declares a TS 5/6 peer, at its compatibility copy.
+  'typescript:peer': '>=7'
 
 allowBuilds:
   esbuild: true

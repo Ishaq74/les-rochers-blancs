@@ -59,7 +59,7 @@ async function serveUpload(rawPath: string | undefined, url: URL): Promise<Respo
     if (wantsWebp) responseType = 'image/webp';
   }
 
-  return new Response(body, {
+  return new Response(new Uint8Array(body), {
     status: 200,
     headers: {
       'Content-Type': responseType,
