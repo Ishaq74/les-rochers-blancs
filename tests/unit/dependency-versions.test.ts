@@ -46,7 +46,8 @@ const packageJson = JSON.parse(read('package.json')) as {
   devDependencies?: Record<string, string>;
 };
 
-const lockfile = read('pnpm-lock.yaml');
+// pnpm writes CRLF on Windows; normalize before matching line-anchored blocks.
+const lockfile = read('pnpm-lock.yaml').replace(/\r\n/g, '\n');
 
 // The importer block is the one home for declared specifiers and resolved versions.
 const importerEntries = (section: 'dependencies' | 'devDependencies') => {
