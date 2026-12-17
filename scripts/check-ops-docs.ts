@@ -4,6 +4,7 @@ import path from 'node:path';
 const root = process.cwd();
 const opsDir = path.join(root, 'docs', 'operations');
 const refDir = path.join(opsDir, 'reference');
+const docDirs = [opsDir, path.join(root, 'docs', 'deployment'), path.join(root, 'docs', 'onrender')];
 const errors: string[] = [];
 
 /** Every internal markdown link must resolve to a file and, when present, a heading. */
@@ -59,7 +60,7 @@ function headingsFor(file: string): Set<string> {
   return slugs;
 }
 
-const pages = walkMarkdown(opsDir);
+const pages = docDirs.flatMap((dir) => walkMarkdown(dir));
 const linkPattern = /(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 
 for (const file of pages) {
