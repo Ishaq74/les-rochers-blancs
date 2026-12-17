@@ -15,6 +15,17 @@ Le script `check:ops-docs` existe dans [package.json](../../package.json) et fai
 
 L'ordre de la CI est : `pnpm check:migrations`, `pnpm check`, `pnpm build`, migrations appliquées, seed, puis `node scripts/prod-smoke.mjs`. Source : [check.yml](../../.github/workflows/check.yml).
 
+## Cibles de build
+
+Le dépôt produit deux artefacts SSR sans changer de code : la sélection se fait au build via `ASTRO_ADAPTER` ([astro.config.mjs](../../astro.config.mjs)). Le défaut est le serveur Node standalone utilisé par Docker/Render ; la cible Vercel est un second build vérifié en CI. Pour reconstruire l'environnement Render, suis le [guide de A à Z](RENDER-DE-A-Z.md) : ce chapitre ne répète pas la procédure.
+
+| Cible | Commande de vérification | Ce que ça prouve |
+| --- | --- | --- |
+| Node standalone (défaut) | `pnpm build` puis `node scripts/prod-smoke.mjs` | Construit `dist/server/entry.mjs` et vérifie les contrôles publics sur l'artefact construit ([check.yml](../../.github/workflows/check.yml), [prod-smoke.mjs](../../scripts/prod-smoke.mjs)). |
+| Vercel | `ASTRO_ADAPTER=vercel pnpm build` | Construit l'artefact Vercel sélectionné au moment du build ; la CI pose `ASTRO_ADAPTER: vercel` puis lance `pnpm build` ([check.yml](../../.github/workflows/check.yml)). |
+
+Sur la cible Node standalone, le build et `node scripts/prod-smoke.mjs` vérifient le comportement d'exécution de l'artefact construit, la suite navigateur s'exécutant sur le serveur de développement ; sur la cible Vercel, seul le succès du build est vérifié, sans smoke d'exécution ni comportement d'hébergement, ceux-ci nécessitant un déploiement Vercel.
+
 ## Contrôles publics
 
 Ces contrôles sont ceux de [prod-smoke.mjs](../../scripts/prod-smoke.mjs).

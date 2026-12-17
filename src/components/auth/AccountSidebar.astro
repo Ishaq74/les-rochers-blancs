@@ -85,7 +85,7 @@ const links = [
     button.addEventListener('click', async () => {
       button.disabled = true;
       try {
-        await authClient.signOut();
+        await authClient.signOut({});
         window.location.href = button.dataset.homeHref ?? '/';
       } catch {
         button.disabled = false;

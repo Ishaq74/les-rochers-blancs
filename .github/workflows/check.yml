@@ -31,11 +31,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24.24.0
       - name: Enable pnpm
         run: |
           corepack enable
-          corepack prepare pnpm@10.33.2 --activate
+          corepack prepare pnpm@12.29.0 --activate
       - name: Write .env for tests
         run: |
           printf 'DATABASE_URL=%s\nPOSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n' \
@@ -91,3 +91,9 @@ jobs:
             kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
             rm -f dev-server.pid
           fi
+      # The adapters write to separate directories (dist and dist-vercel), so
+      # this build does not touch the Node artifact used by prod-smoke.
+      - name: Build Vercel artifact
+        env:
+          ASTRO_ADAPTER: vercel
+        run: pnpm build

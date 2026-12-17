@@ -1,7 +1,7 @@
 # =============================================
 # Build stage
 # =============================================
-FROM node:22-alpine AS build
+FROM node:24.24.0-alpine AS build
 
 # Aucune origine ni URL de base n'est écrite en dur : le build n'en a pas
 # besoin (les pages sont SSR) et le runtime lit .env.render / les variables
@@ -9,7 +9,7 @@ FROM node:22-alpine AS build
 ENV ASTRO_TELEMETRY_DISABLED=1
 ENV npm_config_update_notifier=false
 
-RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 
 WORKDIR /app
 
@@ -28,9 +28,9 @@ RUN pnpm prune --prod
 # =============================================
 # Migration stage
 # =============================================
-FROM node:22-alpine AS migrate
+FROM node:24.24.0-alpine AS migrate
 
-RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 RUN addgroup -S app && adduser -S app -G app
 
 WORKDIR /app
@@ -48,9 +48,9 @@ USER app
 # =============================================
 # Runtime stage
 # =============================================
-FROM node:22-alpine AS runtime
+FROM node:24.24.0-alpine AS runtime
 
-RUN corepack enable && corepack prepare pnpm@10.33.2 --activate
+RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 RUN addgroup -S app && adduser -S app -G app
 
 WORKDIR /app

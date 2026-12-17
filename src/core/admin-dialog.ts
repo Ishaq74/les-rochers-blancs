@@ -60,7 +60,7 @@ export function enhanceAdminDialog(element: HTMLElement): () => void {
   }
 
   let trigger: HTMLElement | null = null;
-  let open = isDialogOpen(element.classList.contains('hidden'), element.hidden);
+  let open = isDialogOpen(element.classList.contains('hidden'), Boolean(element.hidden));
 
   const close = () => element.classList.add('hidden');
 
@@ -74,7 +74,7 @@ export function enhanceAdminDialog(element: HTMLElement): () => void {
   };
 
   const onKeydown = (event: KeyboardEvent) => {
-    if (!isDialogOpen(element.classList.contains('hidden'), element.hidden)) return;
+    if (!isDialogOpen(element.classList.contains('hidden'), Boolean(element.hidden))) return;
 
     if (isEscapeKey(event.key)) {
       event.preventDefault();
@@ -98,7 +98,7 @@ export function enhanceAdminDialog(element: HTMLElement): () => void {
   document.addEventListener('keydown', onKeydown);
 
   const observer = new MutationObserver(() => {
-    const nowOpen = isDialogOpen(element.classList.contains('hidden'), element.hidden);
+    const nowOpen = isDialogOpen(element.classList.contains('hidden'), Boolean(element.hidden));
     if (nowOpen === open) return;
     open = nowOpen;
     if (open) {

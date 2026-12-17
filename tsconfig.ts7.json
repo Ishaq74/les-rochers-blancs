@@ -1,0 +1,12 @@
+{
+  // `astro check` keeps its TypeScript 6 compatibility shim to understand
+  // `.astro` templates. This config is the separate, real TypeScript 7
+  // `tsc --noEmit` pass over the project's TypeScript sources.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": null,
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src/**/*", "scripts/**/*", "types/astro-modules.d.ts"],
+  "exclude": ["dist", "dist-vercel"]
+}

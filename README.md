@@ -6,7 +6,7 @@ Site web + back-office du **Les Rochers Blancs**, hôtel-restaurant au sommet du
 
 | Couche | Technologie |
 | --- | --- |
-| Framework | Astro 6.1.9 (SSR + `@astrojs/node` standalone) |
+| Framework | Astro 7.5.2 (SSR ; `@astrojs/node` standalone par défaut ou `@astrojs/vercel` via `ASTRO_ADAPTER`) |
 | Styles | Tailwind CSS 4.2 (config CSS-first) + Starwind UI |
 | Auth | better-auth 1.5.6 |
 | Base de données | PostgreSQL 17 via Drizzle ORM 0.45 |
@@ -15,9 +15,22 @@ Site web + back-office du **Les Rochers Blancs**, hôtel-restaurant au sommet du
 
 ## Prérequis
 
-- Node.js 22+
-- pnpm 10+
+- Node.js 24.24.0
+- pnpm 12.29.0
 - PostgreSQL 17 (ou Docker avec Compose v2)
+
+## Cibles de build
+
+Un seul dépôt produit deux artefacts SSR ; le choix se fait au moment du build via `ASTRO_ADAPTER` ([astro.config.mjs](astro.config.mjs)) :
+
+| Cible | Sélection | Usage |
+| --- | --- | --- |
+| Node standalone | défaut (variable absente) | Image Docker / Render et smoke test de production |
+| Vercel | `ASTRO_ADAPTER=vercel` | Second build vérifié en CI |
+
+Astro 6 et Node 22 ne sont plus des versions prises en charge : cette montée est obligatoire, pas un choix entre alternatives.
+
+Les commandes exactes utilisées pour vérifier chaque cible sont dans [Vérification](docs/deployment/verification.md#cibles-de-build). La reconstruction de l'environnement Render est décrite dans le [guide de A à Z](docs/deployment/RENDER-DE-A-Z.md) ; les faits et les choix de déploiement vivent dans [docs/operations/index.md](docs/operations/index.md) et [docs/research/reference-repos-astro.md](docs/research/reference-repos-astro.md).
 
 ## Démarrage local (sans Docker)
 
@@ -228,7 +241,7 @@ curl -I https://<SITE_URL>/fr/              # headers présents, HTML non mis en
 
 ```bash
 pnpm dev           # Serveur de développement
-pnpm build         # Build production
+pnpm build         # Build production (Node standalone ; ASTRO_ADAPTER=vercel pour Vercel)
 pnpm start         # Démarrer le build de production
 
 pnpm db:check      # Vérifier la connexion et le schéma
