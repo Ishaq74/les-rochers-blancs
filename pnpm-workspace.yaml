@@ -1,3 +1,12 @@
-ignoredBuiltDependencies:
-  - esbuild
-  - sharp
+autoInstallPeers: false
+strictPeerDependencies: false
+updateNotifier: false
+
+overrides:
+  defu: ^6.1.5
+  postcss: ^8.5.10
+  vite: ^7.3.2
+
+allowBuilds:
+  esbuild: true
+  sharp: true

@@ -15,7 +15,7 @@ Site web + back-office du **Les Rochers Blancs**, hôtel-restaurant au sommet du
 
 ## Prérequis
 
-- Node.js 22+
+- Node.js 24.24.0
 - pnpm 10+
 - PostgreSQL 17 (ou Docker avec Compose v2)
 
