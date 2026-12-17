@@ -1,29 +1,29 @@
 {$SITE_URL} {
-    encode zstd gzip
+	encode zstd gzip
 
-    # Astro's static files are served without running the middleware, so the
-    # five security headers below are applied here at the proxy for EVERY
-    # response (HTML, admin, API and static assets alike). `>` defers the write
-    # until the upstream headers are in place so they cannot be overwritten.
-    header {
-        -Server
-        >Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-        >X-Content-Type-Options "nosniff"
-        >X-Frame-Options "DENY"
-        >Referrer-Policy "strict-origin-when-cross-origin"
-        >Permissions-Policy "camera=(), microphone=(), geolocation=()"
-        >Content-Security-Policy "default-src 'self' {$SITE_URL}; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src 'self' {$SITE_URL} ws:; frame-src https://www.youtube-nocookie.com https://www.google.com; frame-ancestors 'none'; base-uri 'self' {$SITE_URL}; form-action 'self' {$SITE_URL}"
-    }
+	# Astro's static files are served without running the middleware, so the
+	# five security headers below are applied here at the proxy for EVERY
+	# response (HTML, admin, API and static assets alike). `>` defers the write
+	# until the upstream headers are in place so they cannot be overwritten.
+	header {
+		-Server
+		>Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		>X-Content-Type-Options "nosniff"
+		>X-Frame-Options "DENY"
+		>Referrer-Policy "strict-origin-when-cross-origin"
+		>Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		>Content-Security-Policy "default-src 'self' {$SITE_URL}; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self'; connect-src 'self' {$SITE_URL} ws:; frame-src https://www.youtube-nocookie.com https://www.google.com; frame-ancestors 'none'; base-uri 'self' {$SITE_URL}; form-action 'self' {$SITE_URL}"
+	}
 
-    # Build-time / public files never change at runtime: long-lived immutable.
-    @immutableAsset path /_astro/* /images/* /videos/* /favicon.ico /icon-*.png
-    header @immutableAsset >Cache-Control "public, max-age=31536000, immutable"
+	# Build-time / public files never change at runtime: long-lived immutable.
+	@immutableAsset path /_astro/* /images/* /videos/* /favicon.ico /icon-*.png
+	header @immutableAsset >Cache-Control "public, max-age=31536000, immutable"
 
-    # Everything else (HTML pages, admin, API, auth) must never be cached.
-    @dynamicResponse {
-        not path /_astro/* /images/* /videos/* /favicon.ico /icon-*.png
-    }
-    header @dynamicResponse >Cache-Control "private, no-store"
+	# Everything else (HTML pages, admin, API, auth) must never be cached.
+	@dynamicResponse {
+		not path /_astro/* /images/* /videos/* /favicon.ico /icon-*.png
+	}
+	header @dynamicResponse >Cache-Control "private, no-store"
 
-    reverse_proxy app:4321
+	reverse_proxy app:4321
 }
