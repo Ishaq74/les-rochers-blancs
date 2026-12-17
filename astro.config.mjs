@@ -21,6 +21,10 @@ try {
 export default defineConfig({
   site,
 
+  // Astro 7 fait passer le défaut de compression HTML de true à 'jsx' ; on
+  // explicite true pour conserver le rendu actuel du texte (mots non collés).
+  compressHTML: true,
+
   adapter: node({ mode: 'standalone' }),
 
   integrations: [
