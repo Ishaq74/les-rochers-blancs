@@ -28,6 +28,8 @@ Un seul dépôt produit deux artefacts SSR ; le choix se fait au moment du build
 | Node standalone | défaut (variable absente) | Image Docker / Render et smoke test de production |
 | Vercel | `ASTRO_ADAPTER=vercel` | Second build vérifié en CI |
 
+Astro 6 et Node 22 ne sont plus des versions prises en charge : cette montée est obligatoire, pas un choix entre alternatives.
+
 Les commandes exactes utilisées pour vérifier chaque cible sont dans [Vérification](docs/deployment/verification.md#cibles-de-build). La reconstruction de l'environnement Render est décrite dans le [guide de A à Z](docs/deployment/RENDER-DE-A-Z.md) ; les faits et les choix de déploiement vivent dans [docs/operations/index.md](docs/operations/index.md) et [docs/research/reference-repos-astro.md](docs/research/reference-repos-astro.md).
 
 ## Démarrage local (sans Docker)

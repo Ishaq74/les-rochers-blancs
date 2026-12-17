@@ -24,7 +24,7 @@ Le dépôt produit deux artefacts SSR sans changer de code : la sélection se fa
 | Node standalone (défaut) | `pnpm build` puis `node scripts/prod-smoke.mjs` | Construit `dist/server/entry.mjs` et vérifie les contrôles publics sur l'artefact construit ([check.yml](../../.github/workflows/check.yml), [prod-smoke.mjs](../../scripts/prod-smoke.mjs)). |
 | Vercel | `ASTRO_ADAPTER=vercel pnpm build` | Construit l'artefact Vercel sélectionné au moment du build ; la CI pose `ASTRO_ADAPTER: vercel` puis lance `pnpm build` ([check.yml](../../.github/workflows/check.yml)). |
 
-Aucun comportement d'hébergement Vercel n'est vérifié ici : seul le succès du build est contrôlé.
+Sur la cible Node standalone, le build et `node scripts/prod-smoke.mjs` vérifient le comportement d'exécution de l'artefact construit, la suite navigateur s'exécutant sur le serveur de développement ; sur la cible Vercel, seul le succès du build est vérifié, sans smoke d'exécution ni comportement d'hébergement, ceux-ci nécessitant un déploiement Vercel.
 
 ## Contrôles publics
 

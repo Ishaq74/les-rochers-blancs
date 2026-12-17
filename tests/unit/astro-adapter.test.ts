@@ -7,7 +7,7 @@ const originalAdapter = process.env.ASTRO_ADAPTER;
 const loadConfig = async () => {
   vi.resetModules();
   const module = await import('../../astro.config.mjs');
-  return module.default as { adapter?: { name?: string } };
+  return module.default as { adapter?: { name?: string }; outDir?: string };
 };
 
 afterEach(() => {
@@ -23,6 +23,7 @@ describe('build adapter selection', () => {
     const config = await loadConfig();
 
     expect(config.adapter?.name).toBe('@astrojs/node');
+    expect(config.outDir).toBe('dist');
   });
 
   it('builds with the Vercel adapter when ASTRO_ADAPTER=vercel', async () => {
@@ -31,5 +32,6 @@ describe('build adapter selection', () => {
     const config = await loadConfig();
 
     expect(config.adapter?.name).toBe('@astrojs/vercel');
+    expect(config.outDir).toBe('dist-vercel');
   });
 });

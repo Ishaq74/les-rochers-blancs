@@ -29,7 +29,7 @@
     "test:unit": "node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/unit",
     "test:integration": "node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/integration",
     "i18n:check": "tsx scripts/check-i18n.ts",
-    "typecheck": "node scripts/typecheck.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.ts7.json && node scripts/typecheck.mjs",
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx --env-file=.env scripts/check-migrations.ts",
     "check:ops-docs": "tsx scripts/check-ops-docs.ts",

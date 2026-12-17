@@ -10,7 +10,7 @@ const read = (relative: string) => readFileSync(resolve(root, relative), 'utf8')
 const NODE_VERSION = '24.24.0';
 const PNPM_VERSION = '12.29.0';
 const ASTRO_VERSION = '7.5.2';
-const SWITCH = 'ASTRO_ADAPTER';
+const ADAPTER_ENV_VAR = 'ASTRO_ADAPTER';
 
 const readme = read('README.md');
 const verification = read('docs/deployment/verification.md');
@@ -74,8 +74,8 @@ describe('documented toolchain and build targets', () => {
 
   it('documents the ASTRO_ADAPTER switch and its two targets in the README', () => {
     const builds = section(readme, 'Cibles de build');
-    expect(builds).toContain(SWITCH);
-    expect(builds).toContain(`${SWITCH}=vercel`);
+    expect(builds).toContain(ADAPTER_ENV_VAR);
+    expect(builds).toContain(`${ADAPTER_ENV_VAR}=vercel`);
     expect(builds).toMatch(/standalone/);
     expect(builds).toMatch(/Vercel/);
     expectLinksResolve(builds, 'README.md');
@@ -84,7 +84,7 @@ describe('documented toolchain and build targets', () => {
   it('lists both verified build commands in the deployment verification', () => {
     const builds = section(verification, 'Cibles de build');
     expect(builds).toContain('pnpm build');
-    expect(builds).toContain(`${SWITCH}=vercel pnpm build`);
+    expect(builds).toContain(`${ADAPTER_ENV_VAR}=vercel pnpm build`);
     expect(builds).toContain('node scripts/prod-smoke.mjs');
     expect(builds).not.toContain('TODO');
     expectLinksResolve(builds, 'docs/deployment/verification.md');
