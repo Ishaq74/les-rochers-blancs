@@ -33,6 +33,9 @@ dist-ssr
 .astro/
 .astro/*
 
+# Vercel build output
+.vercel/
+
 # Uploaded user files (stored on server, not in git)
 public/uploads/
 storage/uploads/

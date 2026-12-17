@@ -91,3 +91,9 @@ jobs:
             kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
             rm -f dev-server.pid
           fi
+      # Runs last on purpose: the Vercel build cleans the Astro output directory,
+      # so the Node artifact used by prod-smoke must be built and consumed first.
+      - name: Build Vercel artifact
+        env:
+          ASTRO_ADAPTER: vercel
+        run: pnpm build

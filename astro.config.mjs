@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
+import vercel from '@astrojs/vercel';
 import icon from 'astro-icon';
 import tailwindcss from '@tailwindcss/vite';
 import { fontProviders } from 'astro/config';
@@ -18,6 +19,14 @@ try {
   // Build sans environnement : l'origine sera résolue à chaque requête.
 }
 
+// Le même dépôt produit deux artefacts : le serveur Node standalone (défaut,
+// utilisé par Docker/Render et les tests de smoke) et le build Vercel. Le choix
+// se fait au moment du build, sans toucher au code source, via `ASTRO_ADAPTER`.
+// L'adaptateur Vercel n'est instancié que lorsqu'il est explicitement sélectionné.
+const adapter = process.env.ASTRO_ADAPTER === 'vercel'
+  ? vercel()
+  : node({ mode: 'standalone' });
+
 export default defineConfig({
   site,
 
@@ -25,7 +34,7 @@ export default defineConfig({
   // explicite true pour conserver le rendu actuel du texte (mots non collés).
   compressHTML: true,
 
-  adapter: node({ mode: 'standalone' }),
+  adapter,
 
   integrations: [
     icon({

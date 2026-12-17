@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 const read = (relative: string) => readFileSync(resolve(process.cwd(), relative), 'utf8');
 
-// Independent source of truth: the latest compatible versions agreed in ticket #76.
+// Independent source of truth: the latest compatible versions agreed in tickets #76 and #80.
 const FRAMEWORK_VERSIONS = {
   astro: '^7.5.2',
   '@astrojs/node': '^11.2.1',
   '@astrojs/sitemap': '^3.7.8',
+  '@astrojs/vercel': '^12.0.2',
   'astro-icon': '^1.2.0',
 } as const;
 
