@@ -182,7 +182,7 @@ curl -I https://<SITE_URL>/images/<asset>   # idem (asset servi hors middleware)
 curl -I https://<SITE_URL>/fr/              # headers présents, HTML non mis en cache (no-store)
 ```
 
-Le `Caddyfile` a été validé localement avec `caddy 2.11.9` (`caddy validate --config Caddyfile` → `Valid configuration`) et formaté avec `caddy fmt --overwrite`. Le binaire n'était pas installé sur la machine : il a été téléchargé depuis la release officielle `caddyserver/caddy` dans un répertoire temporaire. Cette validation prouve la syntaxe ; elle ne remplace pas le contrôle `curl -I` sur l'hôte de déploiement, qui reste à faire.
+Le `Caddyfile` a été validé localement avec `caddy 2.11.9` (`caddy validate --config Caddyfile` → `Valid configuration`) et formaté avec `caddy fmt --overwrite`. La CI télécharge le même binaire officiel, vérifie son checksum, puis exécute `validate` et `fmt --diff` à chaque push. Le binaire n'était pas installé sur la machine de développement : il a été téléchargé depuis la release officielle `caddyserver/caddy` dans un répertoire temporaire. Cette validation prouve la syntaxe ; elle ne remplace pas le contrôle `curl -I` sur l'hôte de déploiement, qui reste à faire.
 
 ## Variables d'environnement
 
