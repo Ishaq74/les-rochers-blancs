@@ -28,6 +28,15 @@ docs/deployment/from-zero.md#8-verifier
 docs/deployment/from-zero.md#reconstruire-depuis-zero
 docs/deployment/known-limits.md
 docs/deployment/known-limits.md#limites-connues
+docs/deployment/pre-prod-audit.md
+docs/deployment/pre-prod-audit.md#1-securite
+docs/deployment/pre-prod-audit.md#2-donnees-et-facturation
+docs/deployment/pre-prod-audit.md#3-ci-build-deploiement-et-docs
+docs/deployment/pre-prod-audit.md#4-i18n-accessibilite-seo-contenu-legal
+docs/deployment/pre-prod-audit.md#5-standards-architecture-dette
+docs/deployment/pre-prod-audit.md#6-tests-et-seams
+docs/deployment/pre-prod-audit.md#audit-integral-avant-mise-en-production
+docs/deployment/pre-prod-audit.md#decision
 docs/deployment/verification.md
 docs/deployment/verification.md#cibles-de-build
 docs/deployment/verification.md#commandes-locales
