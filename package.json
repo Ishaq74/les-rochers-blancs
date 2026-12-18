@@ -36,6 +36,7 @@
     "check:contrast": "tsx scripts/check-contrast.ts",
     "qa:smoke": "node --env-file=.env scripts/qa-smoke.mjs",
     "qa:browser": "node --env-file=.env scripts/browser-smoke.mjs",
+    "facturx:sample": "tsx scripts/facturx-sample.ts",
     "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test && pnpm check:ops-docs"
   },
   "dependencies": {

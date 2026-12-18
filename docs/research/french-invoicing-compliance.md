@@ -6,6 +6,8 @@ Sources : textes et pages **primaires** uniquement (Legifrance, Service-Public /
 
 ## Mise à jour du 17 décembre 2026 — artefacts officiels obtenus
 
+Le script `pnpm facturx:sample <dossier>` régénère `invoice.pdf` et `factur-x.xml` depuis un snapshot déterministe, sans base de données ni réseau.
+
 Les bundles officiels **Factur-X 1.10 / ZUGFeRD 2.6 du 8 décembre 2026** (FR/EN/DE) ont été fournis par le propriétaire. Le XSD CII `Factur-X_1.10.0_EN16931.xsd` avec ses trois imports, et le Schematron `FACTUR-X_EN16931.sch`, sont désormais vendored dans `src/modules/invoicing/emission/schemas`.
 
 - La validation **XSD est réellement exécutée** quand `xmllint` est disponible. Un test génère une facture depuis le snapshot de référence et vérifie qu'elle passe le XSD officiel. Le générateur CII a été corrigé à cette occasion : catégorie de TVA avant le taux, attribut `currencyID` sur `TaxTotalAmount`, enveloppe `OccurrenceDateTime` pour la date de livraison, et retrait du paramètre de contexte métier mal ordonné.
