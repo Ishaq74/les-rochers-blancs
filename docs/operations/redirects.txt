@@ -1,0 +1,3 @@
+# Anciennes URL -> nouvelle URL ou ancre.
+# Format : ancien -> nouveau
+# Ces lignes restent définitivement ; une page supprimée renvoie à son parent.

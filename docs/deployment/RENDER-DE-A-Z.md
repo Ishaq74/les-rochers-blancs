@@ -79,7 +79,7 @@ La doc recommande, en cas de perte de données, d'utiliser le PITR plutôt qu'un
 
 La forme documentée est :
 
-```
+```text
 postgresql://USER:PASSWORD@HOST:PORT/DATABASE
 ```
 

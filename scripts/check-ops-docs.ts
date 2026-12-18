@@ -4,7 +4,7 @@ import path from 'node:path';
 const root = process.cwd();
 const opsDir = path.join(root, 'docs', 'operations');
 const refDir = path.join(opsDir, 'reference');
-const docDirs = [opsDir, path.join(root, 'docs', 'deployment'), path.join(root, 'docs', 'onrender')];
+const publishedDirs = [opsDir, path.join(root, 'docs', 'deployment'), path.join(root, 'docs', 'onrender')];
 const errors: string[] = [];
 
 /** Every internal markdown link must resolve to a file and, when present, a heading. */
@@ -60,7 +60,7 @@ function headingsFor(file: string): Set<string> {
   return slugs;
 }
 
-const pages = docDirs.flatMap((dir) => walkMarkdown(dir));
+const pages = publishedDirs.flatMap((dir) => walkMarkdown(dir));
 const linkPattern = /(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 
 for (const file of pages) {
@@ -76,7 +76,7 @@ for (const file of pages) {
       errors.push(`${path.relative(root, file)} : lien introuvable « ${target} »`);
       continue;
     }
-    if (anchor && !headingsFor(resolved).has(slugify(anchor))) {
+    if (anchor && !headingsFor(resolved).has(slugify(decodeURIComponent(anchor)))) {
       errors.push(`${path.relative(root, file)} : ancre introuvable « ${target} »`);
     }
   }
@@ -90,10 +90,16 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 const scripts = packageJson.scripts ?? {};
 const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
 
+function mentionFor(entry: string): string {
+  return entry.startsWith('pnpm-')
+    ? `pnpm ${entry.slice('pnpm-'.length).replace('-', ':')}`
+    : entry;
+}
+
 for (const file of refFiles) {
   const name = file.replace(/\.md$/, '');
   if (name.startsWith('pnpm-')) {
-    const script = name.slice('pnpm-'.length).replace('-', ':');
+    const script = mentionFor(name).slice('pnpm '.length);
     if (!Object.prototype.hasOwnProperty.call(scripts, script)) {
       errors.push(`reference/${file} : script package.json introuvable « ${script} »`);
     }
@@ -110,15 +116,11 @@ const envVars = ['DATABASE_URL', 'SITE_URL', 'PGSSLMODE', 'DB_WAIT_MAX_ATTEMPTS'
 const entries = new Set(refFiles);
 for (const command of commands) {
   const expected = `pnpm-${command.replace(':', '-')}.md`;
-  if (!entries.has(expected)) {
-    errors.push(`commande « ${command} » sans entrée dans reference/${expected}`);
-  }
+  if (!entries.has(expected)) errors.push(`commande « ${command} » sans entrée dans reference/${expected}`);
 }
 for (const variable of envVars) {
   const expected = `${variable}.md`;
-  if (!entries.has(expected)) {
-    errors.push(`variable « ${variable} » sans entrée dans reference/${expected}`);
-  }
+  if (!entries.has(expected)) errors.push(`variable « ${variable} » sans entrée dans reference/${expected}`);
 }
 
 /** Every Guide and every Reference entry points back to a concept in Learn. */
@@ -134,9 +136,71 @@ for (const file of guidesAndEntries) {
   }
 }
 
+/** Cross-links: every inline-code mention of an export links to its entry. */
+const learnAndGuides = pages.filter((file) =>
+  file === path.join(opsDir, 'learn.md') || file.split(path.sep).includes('guides'));
+for (const file of learnAndGuides) {
+  const source = stripFences(fs.readFileSync(file, 'utf8'));
+  for (const match of source.matchAll(/`([^`\n]+)`/g)) {
+    const mention = match[1].trim();
+    const entry = refFiles.map((name) => name.replace(/\.md$/, ''))
+      .find((name) => mentionFor(name) === mention);
+    if (!entry) continue;
+    const start = source.lastIndexOf('\n', match.index ?? 0) + 1;
+    const end = source.indexOf('\n', match.index ?? 0);
+    const line = source.slice(start, end < 0 ? source.length : end);
+    const linked = new RegExp(`\\]\\([^)]*${escapeRegExp(entry)}\\.md(?:#[^)]*)?\\)`).test(line);
+    if (!linked) {
+      errors.push(`${path.relative(root, file)} : mention « ${mention} » sans lien vers reference/${entry}.md`);
+    }
+  }
+}
+
+/** Examples: every fenced block is explicitly marked as not compiled code. */
+const NOT_CODE = new Set(['text', 'bash', 'ini', 'dotenv', 'yaml']);
+for (const file of pages) {
+  let open = false;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const fence = /^\s*```([^\s`]*)\s*$/.exec(line);
+    if (!fence) continue;
+    if (!open && !NOT_CODE.has(fence[1])) {
+      errors.push(`${path.relative(root, file)} : bloc de code sans marqueur « non code » (${fence[1] || 'aucun'})`);
+    }
+    open = !open;
+  }
+  if (open) errors.push(`${path.relative(root, file)} : bloc de code non fermé`);
+}
+
+/** URL list and redirects: a rename must leave a permanent alias. */
+function relativeUrl(file: string): string {
+  return path.relative(root, file).replace(/\\/g, '/');
+}
+const generatedUrls = [...new Set(pages.flatMap((file) => [
+  relativeUrl(file),
+  ...[...headingsFor(file)].map((anchor) => `${relativeUrl(file)}#${anchor}`),
+]))].sort();
+const committedUrls = fs.readFileSync(path.join(opsDir, 'urls.txt'), 'utf8')
+  .split(/\r?\n/).map((line) => line.trim()).filter(Boolean).sort();
+if (generatedUrls.join('\n') !== committedUrls.join('\n')) {
+  errors.push('liste d’URL obsolète : régénérer docs/operations/urls.txt');
+}
+const aliases = new Map<string, string>();
+for (const line of fs.readFileSync(path.join(opsDir, 'redirects.txt'), 'utf8').split(/\r?\n/)) {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith('#')) continue;
+  const parts = trimmed.split(/\s*->\s*/);
+  if (parts.length === 2) aliases.set(parts[0], parts[1]);
+}
+const current = new Set(generatedUrls);
+for (const oldUrl of committedUrls) {
+  if (!current.has(oldUrl) && !aliases.has(oldUrl)) {
+    errors.push(`URL supprimée sans redirection : ${oldUrl}`);
+  }
+}
+
 if (errors.length > 0) {
   for (const error of errors) console.error(error);
   process.exit(1);
 }
 
-console.log(`check-ops-docs: ${pages.length} pages, ${refFiles.length} entries, OK`);
+console.log(`check-ops-docs: ${pages.length} pages, ${refFiles.length} entries, ${generatedUrls.length} urls, OK`);

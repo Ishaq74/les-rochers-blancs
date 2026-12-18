@@ -8,7 +8,7 @@ Le même dépôt produit un artefact Vercel sans toucher au code. Les variables 
 
 Aucune section Learn n'est requise pour commencer. Les concepts sont liés au fil des étapes : [Cible de build](../learn.md#cible-de-build), [Configuration du runtime](../learn.md#configuration-du-runtime), [Plateforme sans serveur](../learn.md#plateforme-sans-serveur), [Stockage persistant](../learn.md#stockage-persistant), [Origine publique](../learn.md#origine-publique) et [Santé et observation](../learn.md#sante-et-observation).
 
-Les libellés Vercel cités ici sont ceux publiés dans `vercel.com/docs`. Le mécanisme exact pour définir `ASTRO_ADAPTER` au build n'est pas documenté dans ces pages ; il n'est pas inventé ici et renvoie à [vercel-primary.md](../../research/vercel-primary.md).
+Les libellés Vercel cités ici sont ceux publiés dans `vercel.com/docs`. Le mécanisme exact pour définir [`ASTRO_ADAPTER`](../reference/ASTRO_ADAPTER.md) au build n'est pas documenté dans ces pages ; il n'est pas inventé ici et renvoie à [vercel-primary.md](../../research/vercel-primary.md).
 
 ## Étapes
 
@@ -42,7 +42,7 @@ Les libellés Vercel cités ici sont ceux publiés dans `vercel.com/docs`. Le m�
    SITE_URL=https://<DOMAINE_PUBLIC>
    ```
 
-   `SITE_URL` doit être l'origine publique absolue, en `https` en production, sans chemin ni identifiants. Un changement de variable ne s'applique qu'aux nouveaux déploiements. Le SMTP réel reste obligatoire pour les flux d'email ; sa configuration est décrite dans `.env.example`.
+   [`SITE_URL`](../reference/SITE_URL.md) doit être l'origine publique absolue, en `https` en production, sans chemin ni identifiants. Un changement de variable ne s'applique qu'aux nouveaux déploiements. Le SMTP réel reste obligatoire pour les flux d'email ; sa configuration est décrite dans `.env.example`.
 
 5. **Ajouter le domaine.** Vercel documente **Settings** puis **Domains**, le bouton **Add Existing**, un enregistrement **A** pour un domaine apex, **CNAME** pour un sous-domaine, et un enregistrement **TXT** created at `_vercel`. La valeur CNAME précise est générée par le tableau de bord et n'est pas publiée statiquement. Voir [Origine publique](../learn.md#origine-publique).
 
@@ -74,4 +74,4 @@ git push origin main
 ASTRO_ADAPTER=vercel pnpm build
 ```
 
-Le déploiement est prêt. Les points non documentés sont listés dans [vercel-primary.md](../../research/vercel-primary.md) : valeurs par défaut du preset Astro, injection de `ASTRO_ADAPTER`, persistance des fichiers, exécution des migrations et choix de version Node dans le tableau de bord.
+Le déploiement est prêt. Les points non documentés sont listés dans [vercel-primary.md](../../research/vercel-primary.md) : valeurs par défaut du preset Astro, injection de [`ASTRO_ADAPTER`](../reference/ASTRO_ADAPTER.md), persistance des fichiers, exécution des migrations et choix de version Node dans le tableau de bord.

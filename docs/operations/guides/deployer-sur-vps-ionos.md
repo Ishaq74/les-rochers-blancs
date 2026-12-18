@@ -49,7 +49,7 @@ Aucune section Learn n'est requise pour commencer. Les concepts sont liés au fi
    UPLOADS_DIR=/srv/les-rochers-blancs/uploads
    ```
 
-   En production, `SITE_URL` doit être en `https`, sans chemin ni identifiants. Pour une base distante, `?sslmode=require` est exigé. Le SMTP réel reste obligatoire pour les flux d'email ; voir `.env.example`.
+   En production, [`SITE_URL`](../reference/SITE_URL.md) doit être en `https`, sans chemin ni identifiants. Pour une base distante, `?sslmode=require` est exigé. Le SMTP réel reste obligatoire pour les flux d'email ; voir `.env.example`.
 
 5. **Appliquer les migrations.** La séquence est celle du dépôt ; elle s'exécute avant le démarrage du service. Voir [Migration Drizzle](../learn.md#migration-drizzle).
 
@@ -102,4 +102,4 @@ journalctl -f -u les-rochers-blancs
 curl -I https://<DOMAINE_PUBLIC>/api/health
 ```
 
-Le service redémarre seul après une panne. Les fichiers restent dans `UPLOADS_DIR` ; la base reste dans le PostgreSQL choisi. Les libellés d'interface non documentés sont listés dans [vps-ionos-primary.md](../../research/vps-ionos-primary.md).
+Le service redémarre seul après une panne. Les fichiers restent dans [`UPLOADS_DIR`](../reference/UPLOADS_DIR.md) ; la base reste dans le PostgreSQL choisi. Les libellés d'interface non documentés sont listés dans [vps-ionos-primary.md](../../research/vps-ionos-primary.md).
