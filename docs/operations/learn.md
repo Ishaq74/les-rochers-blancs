@@ -123,3 +123,68 @@ Ces contenus se corrigent dans `/admin`. Les changements de schéma passent par 
 ```
 
 La procédure complète est dans le guide [Renseigner les mentions légales](guides/renseigner-les-mentions-legales.md).
+
+## Cible de build
+
+Un dépôt ne produit pas un artefact universel : chaque hôte attend sa forme de sortie.
+
+Le projet choisit son adaptateur au moment du build avec [`ASTRO_ADAPTER`](reference/ASTRO_ADAPTER.md). Sans variable, le build Node standalone produit un serveur exécutable sur un VPS, Docker ou Render. Avec `vercel`, le build produit l'artefact attendu par Vercel. Les deux chemins sont vérifiés en CI.
+
+```text
+pnpm build                        # cible Node
+ASTRO_ADAPTER=vercel pnpm build   # cible Vercel
+```
+
+Ce choix ouvre les guides [Déployer sur un VPS IONOS](guides/deployer-sur-vps-ionos.md) et [Déployer sur Vercel](guides/deployer-sur-vercel.md).
+
+## Configuration du runtime
+
+Le même code tourne avec des valeurs différentes selon l'hôte.
+
+Les valeurs sensibles et l'origine publique sont lues à l'exécution, pas écrites dans l'image. L'origine publique est décrite dans [Origine publique](#origine-publique). Le port, l'hôte d'écoute et le dossier d'upload ont leur foyer dans [`PORT`](reference/PORT.md), [`HOST`](reference/HOST.md) et [`UPLOADS_DIR`](reference/UPLOADS_DIR.md).
+
+```text
+# Valeurs à fournir à l'hôte, jamais dans l'image.
+DATABASE_URL=...
+BETTER_AUTH_SECRET=...
+SITE_URL=https://<ORIGINE_PUBLIQUE>
+```
+
+Le guide [Déployer sur un VPS IONOS](guides/deployer-sur-vps-ionos.md) montre où ces valeurs sont lues.
+
+## Supervision d'un serveur
+
+Sur un VPS, un processus qui meurt doit redémarrer sans intervention.
+
+Un service systemd porte la commande de démarrage, le répertoire de travail et les variables du runtime. Le redémarrage automatique et les journaux sont examinés dans [Santé et observation](#sante-et-observation).
+
+```text
+# Dans l'unité systemd : ExecStart, WorkingDirectory, Environment, Restart.
+# Lecture des journaux : journalctl -u <SERVICE>
+```
+
+Le guide [Déployer sur un VPS IONOS](guides/deployer-sur-vps-ionos.md) donne l'unité complète.
+
+## Stockage persistant
+
+Les fichiers envoyés depuis l'administration doivent survivre à un redéploiement.
+
+Le dossier est défini par [`UPLOADS_DIR`](reference/UPLOADS_DIR.md). Sur un VPS, il pointe vers un répertoire du serveur ; sur une plateforme sans serveur, le stockage local est éphémère et un stockage externe est nécessaire.
+
+```text
+UPLOADS_DIR=/srv/les-rochers-blancs/uploads
+```
+
+Voir la [cible de build](#cible-de-build) pour le lien entre plateforme et stockage.
+
+## Plateforme sans serveur
+
+Certaines plateformes n'ont pas de processus à superviser.
+
+Sur Vercel, l'adaptateur prépare la sortie et la plateforme exécute les fonctions à la demande. Les variables sont définies au niveau du projet, le health check reste un contrôle public et le stockage local n'est pas persistant.
+
+```text
+ASTRO_ADAPTER=vercel pnpm build
+```
+
+Ce concept est mis en pratique dans le guide [Déployer sur Vercel](guides/deployer-sur-vercel.md).
