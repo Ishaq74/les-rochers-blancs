@@ -139,10 +139,10 @@ jobs:
       - name: Validate Caddyfile
         run: |
           cd /tmp
-          curl -fsSL -o caddy.tar.gz https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
+          curl -fsSL -o caddy_2.11.9_linux_amd64.tar.gz https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz
           curl -fsSL -o caddy-checksums.txt https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_checksums.txt
           grep 'caddy_2.11.9_linux_amd64.tar.gz' caddy-checksums.txt | sha512sum -c -
-          tar -xzf caddy.tar.gz caddy
+          tar -xzf caddy_2.11.9_linux_amd64.tar.gz caddy
           cd "$GITHUB_WORKSPACE"
           SITE_URL=https://example.invalid /tmp/caddy validate --config Caddyfile
           /tmp/caddy fmt --diff Caddyfile
