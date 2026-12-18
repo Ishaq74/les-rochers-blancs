@@ -12,6 +12,7 @@ Date : 2026-12-17. Périmètre : vérifier, à partir de sources publiques, les 
 | S2 | https://pappers.fr/entreprise/hotel-les-rochers-blancs-331676205 | Registre sociétés privé |
 | S3 | https://www.lesrochersblancs.com/mentions-legales/ | Site officiel de l'établissement |
 | S4 | https://lespme.com/entreprises/hotel-les-rochers-blancs-331676205 | Registre sociétés privé |
+| S5 | https://www.infogreffe.fr/entreprise/331676205 | Réseau officiel des greffes du tribunal de commerce (Infogreffe/CNGT) |
 
 ## Valeurs confirmées par une source publique
 
@@ -26,7 +27,7 @@ Date : 2026-12-17. Périmètre : vérifier, à partir de sources publiques, les 
 
 ## Points non tranchés
 
-- **`legal_rcs`** : le seed contient `331 676 205 R.C.S. Annecy`. S1 et S2 parlent du greffe d'Annecy ; S4 écrit « R.C.S. Viuz-La-Chiesaz ». Les sources consultées ne s'accordent pas sur la mention exacte. Le propriétaire doit confirmer avant mise en ligne.
+- **`legal_rcs`** : le seed contient `331 676 205 R.C.S. Annecy`. S5 (Infogreffe, réseau officiel des greffes) indique « Greffe Annecy » pour le SIREN 331 676 205. La mention « R.C.S. Viuz-La-Chiesaz » de S4 est donc écartée : elle utilise la commune du siège, pas le greffe compétent. La valeur du seed est cohérente avec la source officielle ; la confirmation du propriétaire reste utile pour la formulation exacte.
 - **`legal_publishing_director`** : le seed contient `Clarisse Perrier`, gérante selon S1. Le titre de « directeur de la publication » est une affirmation éditoriale, pas une donnée du registre. Le propriétaire doit confirmer.
 - **`legal_host_*`** : les valeurs viennent de S3 (1&1 / IONOS, 7 Place de la Gare – 57200 Sarreguemines, +33 9 70 80 89 11). L'hébergeur peut avoir changé depuis la rédaction de cette page.
 - **`legal_mediator`** : AME CONSO et son adresse viennent de S3. À confirmer.
