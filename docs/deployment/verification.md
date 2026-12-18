@@ -6,6 +6,7 @@ Ces commandes sont celles du dépôt, telles qu'écrites dans [package.json](../
 
 | Commande | Ce que ça prouve | Source |
 | --- | --- | --- |
+| `pnpm audit --audit-level moderate` | Aucune vulnérabilité connue de niveau modéré ou supérieur dans l'arbre des dépendances. Exécuté en CI. | [check.yml](../../.github/workflows/check.yml) |
 | `pnpm check:migrations` | Applique chaque fichier `drizzle/*.sql` sur une base jetable, puis la supprime. Vérifie que les migrations sont applicables. | [package.json](../../package.json), [learn.md](../operations/learn.md#migration-drizzle), [check.yml](../../.github/workflows/check.yml) |
 | `pnpm check` | Chaîne complète : `typecheck`, `i18n:check`, `check:contrast`, `check:module-contracts`, `test` et `check:ops-docs`. | [package.json](../../package.json) |
 | `pnpm build` | Construit le serveur de production avec Astro (`astro build`). Produit `dist/server/entry.mjs`, requis par le smoke test. | [package.json](../../package.json), [prod-smoke.mjs](../../scripts/prod-smoke.mjs) |
