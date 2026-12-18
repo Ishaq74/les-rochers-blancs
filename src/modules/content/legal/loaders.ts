@@ -20,7 +20,8 @@ export function createLegalLoaders(getCms: LegalCmsSource, getSite?: LegalSettin
         try {
           settings = new Map(await getSite());
         } catch {
-          // Réglages indisponibles : les jetons non résolus deviennent vides.
+          // Ne pas journaliser l'erreur brute : elle peut contenir des identifiants de connexion.
+          console.warn('[legal] Site settings unavailable; unresolved setting tokens will be omitted.');
         }
       }
       try {

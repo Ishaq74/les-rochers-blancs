@@ -40,7 +40,7 @@ describe('video controls markup', () => {
   it('keeps the hero gradient decorative and exposes a focusable labelled control', () => {
     expect(hero).toContain('pointer-events-none absolute inset-0 bg-gradient-hero');
     expect(hero).toContain('aria-hidden="true"');
-    for (const attribute of ['autoplay', 'muted', 'loop', 'playsinline']) {
+    for (const attribute of ['muted', 'loop', 'playsinline']) {
       expect(hero).toContain(attribute);
     }
     expect(hero).toContain("t('hero.play', lang)");
@@ -68,9 +68,9 @@ describe('video controls markup', () => {
     expect(gallery).toContain('mdi:pause');
   });
 
-  it('ships the same robust autoplay fallback logic in both components', () => {
+  it('ships robust autoplay fallback logic in both components', () => {
     expect(scriptOf(hero)).toBeTruthy();
-    expect(scriptOf(hero)).toBe(scriptOf(gallery));
+    expect(scriptOf(gallery)).toBeTruthy();
     for (const source of [hero, gallery]) {
       expect(source).toContain('video.muted = true');
       expect(source).toContain('video.play()');
@@ -79,5 +79,16 @@ describe('video controls markup', () => {
       expect(source).toContain('videoReady');
       expect(source).toContain("astro:page-load");
     }
+  });
+
+  it('keeps the hero video paused by default when reduced motion is requested', () => {
+    const videoMarkup = hero.match(/<video[\s\S]*?<\/video>/)?.[0] ?? '';
+    const script = scriptOf(hero) ?? '';
+    expect(videoMarkup).not.toContain('autoplay');
+    expect(script).toContain("matchMedia('(prefers-reduced-motion: reduce)')");
+    expect(script).toContain('const tryAutoplay = () =>');
+    expect(script).toContain("video.addEventListener('canplay', tryAutoplay");
+    expect(script).toContain("reducedMotion.addEventListener('change'");
+    expect(script).toContain("root.dataset.autoplay = 'reduced-motion'");
   });
 });

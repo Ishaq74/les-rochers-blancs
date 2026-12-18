@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildLegalSections,
   createLegalLoaders,
@@ -154,11 +154,21 @@ describe('legalSections loader', () => {
     expect(direct.sections[0].intro).toBe('123 456 789 00011 / ');
   });
 
-  it('dégrade proprement un accès aux réglages en échec', async () => {
-    const loaders = createLegalLoaders(async () => cmsRows({}), async () => {
-      throw new Error('settings indisponibles');
-    });
-    const view = await loaders.legalSections('fr');
-    expect(view).toEqual(resolvedFallback('fr'));
+  it('journalise un accès aux réglages en échec sans divulguer son erreur', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const loaders = createLegalLoaders(async () => cmsRows({}), async () => {
+        throw new Error('postgres://utilisateur:mot-de-passe-secret@localhost/db');
+      });
+      const view = await loaders.legalSections('fr');
+      expect(view).toEqual(resolvedFallback('fr'));
+      expect(warn).toHaveBeenCalledTimes(1);
+      const logs = warn.mock.calls.flat().join('\n');
+      expect(logs).toContain('Site settings unavailable');
+      expect(logs).not.toContain('mot-de-passe-secret');
+      expect(logs).not.toContain('postgres://');
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

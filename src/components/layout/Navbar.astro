@@ -1,6 +1,7 @@
 ---
 import { t } from '@/core/i18n';
 import type { Locale } from '@/core/i18n';
+import { switchLocaleHref } from '@/core/catalogue';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/starwind/sheet';
 import { Dropdown, DropdownTrigger, DropdownContent, DropdownItem } from '@/components/starwind/dropdown';
 import { ThemeToggle } from '@/components/starwind/theme-toggle';
@@ -40,7 +41,7 @@ const navItems = [
   { label: t('blog.title', lang), href: `/${lang}/blog` },
 ];
 
-const languages = [
+const languages: Array<{ code: Locale; name: string; flag: string }> = [
   { code: 'fr', name: 'Français', flag: 'circle-flags:fr' },
   { code: 'en', name: 'English', flag: 'circle-flags:uk' },
   { code: 'ar', name: 'العربية', flag: 'circle-flags:sa' },
@@ -91,7 +92,7 @@ const languages = [
             {languages.map((l) => (
               <DropdownItem
                 as="a"
-                href={`/${l.code}/`}
+                href={switchLocaleHref(Astro.url, l.code)}
                 class:list={['gap-2 text-sm', { 'bg-accent/10': lang === l.code }]}
               >
                 <Icon name={l.flag} />
@@ -153,7 +154,7 @@ const languages = [
           <SheetTrigger class="lg:hidden navbar-action-btn text-snow hover:bg-snow/10 rounded-md size-11 inline-flex items-center justify-center" aria-label={t('nav.menuToggle', lang)}>
             <Icon name="mdi:menu" />
           </SheetTrigger>
-          <SheetContent side="right">
+          <SheetContent side="right" locale={lang}>
             <SheetHeader>
               <SheetTitle>{brandName}</SheetTitle>
             </SheetHeader>

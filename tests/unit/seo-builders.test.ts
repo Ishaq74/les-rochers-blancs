@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 // L'origine est possédée par getDeploymentConfig (ADR 0001) : le mock garde
@@ -46,12 +48,57 @@ describe("module SEO builders", () => {
     ]);
   });
 
-  it("produit les deux objets de la page d'accueil", () => {
+  it("produit les deux objets de la page d'accueil avec la véritable adresse", () => {
     const json = homeJsonLd({
       title: "Les Rochers Blancs", description: "Hôtel", lang: "fr",
-      address: "Route du Semnoz", phone: "+33 4 50", email: "contact@example.test",
+      address: "Semnoz", phone: "+33 4 50 01 23 60", email: "contact@example.test",
     });
     expect(json.map((item) => item['@type'])).toEqual(["WebSite", "Hotel"]);
-    expect(json[1]).toMatchObject({ url: `${origin}/fr/`, email: "contact@example.test" });
+    expect(json[1]).toMatchObject({
+      url: `${origin}/fr/`,
+      email: "contact@example.test",
+      telephone: "+33 4 50 01 23 60",
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: "Semnoz",
+        addressLocality: "Viuz-la-Chiesaz",
+        addressRegion: "Haute-Savoie",
+        postalCode: "74540",
+        addressCountry: "FR",
+      },
+      hasMap: "https://maps.google.com/?q=Les+Rochers+Blancs+Semnoz",
+    });
+    expect(JSON.stringify(json)).not.toContain("Bourg-Saint-Maurice");
+    expect(JSON.stringify(json)).not.toContain("+33 4 50 XX XX XX");
+  });
+
+  it("omet les coordonnées absentes et journalise leur clé de réglage", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const json = homeJsonLd({
+        title: "Les Rochers Blancs", description: "Hôtel", lang: "fr",
+        address: " ", phone: "", email: "",
+      });
+      const hotel = json[1];
+      expect(hotel).not.toHaveProperty("telephone");
+      expect(hotel).not.toHaveProperty("email");
+      expect(hotel?.address).not.toHaveProperty("streetAddress");
+      expect(JSON.stringify(json)).not.toContain("+33 4 50 XX XX XX");
+      const logs = warn.mock.calls.flat().join("\n");
+      expect(logs).toContain("contact_address");
+      expect(logs).toContain("contact_phone");
+      expect(logs).toContain("contact_email");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("lit les clés de contact seedées sans repli de téléphone fictif", () => {
+    const page = readFileSync(resolve(process.cwd(), "src/pages/[lang]/index.astro"), "utf8");
+    expect(page).toContain("contentLoaders.setting('contact_address', '', lang)");
+    expect(page).toContain("contentLoaders.setting('contact_phone', '', lang)");
+    expect(page).toContain("contentLoaders.setting('contact_email', '', lang)");
+    expect(page).not.toContain("contentLoaders.setting('phone'");
+    expect(page).not.toContain("+33 4 50 XX XX XX");
   });
 });

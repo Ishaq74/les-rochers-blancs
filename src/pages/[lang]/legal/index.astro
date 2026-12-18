@@ -19,15 +19,21 @@ const firstTab = sections.length > 0 ? `section-0` : '';
 
 const settings = await contentLoaders.site();
 const companyName = settings.get('brand_name') || t('footer.brandName', lang);
+const requiredSetting = (key: string): string | undefined => {
+  const value = settings.get(key)?.trim();
+  if (value) return value;
+  console.warn(`[legal] Missing site setting "${key}"; omitting it from the legal identity.`);
+  return undefined;
+};
 const legalIdentity = {
-  companyForm: settings.get('legal_company_form') || 'A definir',
-  siret: settings.get('legal_siret') || 'A definir',
-  vat: settings.get('legal_vat') || 'A definir',
-  rcs: settings.get('legal_rcs') || 'A definir',
-  publishingDirector: settings.get('legal_publishing_director') || companyName,
-  address: settings.get('contact_address') || 'A definir',
-  phone: settings.get('contact_phone') || 'A definir',
-  email: settings.get('contact_email') || 'A definir',
+  companyForm: requiredSetting('legal_company_form'),
+  siret: requiredSetting('legal_siret'),
+  vat: requiredSetting('legal_vat'),
+  rcs: requiredSetting('legal_rcs'),
+  publishingDirector: requiredSetting('legal_publishing_director'),
+  address: requiredSetting('contact_address'),
+  phone: requiredSetting('contact_phone'),
+  email: requiredSetting('contact_email'),
 };
 
 const pageTitle = `${legal.heading} — ${t('footer.brandName', lang)}`;
@@ -49,14 +55,30 @@ const description = legal.eyebrow;
         <h2 class="text-lg font-semibold">{t('legal.identity.title', lang)}</h2>
         <div class="mt-4 grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
           <p><span class="font-medium">{t('legal.identity.companyName', lang)}:</span> {companyName}</p>
-          <p><span class="font-medium">{t('legal.identity.companyForm', lang)}:</span> {legalIdentity.companyForm}</p>
-          <p><span class="font-medium">{t('legal.identity.siret', lang)}:</span> {legalIdentity.siret}</p>
-          <p><span class="font-medium">{t('legal.identity.vat', lang)}:</span> {legalIdentity.vat}</p>
-          <p><span class="font-medium">{t('legal.identity.rcs', lang)}:</span> {legalIdentity.rcs}</p>
-          <p><span class="font-medium">{t('legal.identity.publishingDirector', lang)}:</span> {legalIdentity.publishingDirector}</p>
-          <p class="md:col-span-2"><span class="font-medium">{t('legal.identity.address', lang)}:</span> {legalIdentity.address}</p>
-          <p><span class="font-medium">{t('legal.identity.phone', lang)}:</span> {legalIdentity.phone}</p>
-          <p><span class="font-medium">{t('legal.identity.email', lang)}:</span> {legalIdentity.email}</p>
+          {legalIdentity.companyForm && (
+            <p><span class="font-medium">{t('legal.identity.companyForm', lang)}:</span> {legalIdentity.companyForm}</p>
+          )}
+          {legalIdentity.siret && (
+            <p><span class="font-medium">{t('legal.identity.siret', lang)}:</span> {legalIdentity.siret}</p>
+          )}
+          {legalIdentity.vat && (
+            <p><span class="font-medium">{t('legal.identity.vat', lang)}:</span> {legalIdentity.vat}</p>
+          )}
+          {legalIdentity.rcs && (
+            <p><span class="font-medium">{t('legal.identity.rcs', lang)}:</span> {legalIdentity.rcs}</p>
+          )}
+          {legalIdentity.publishingDirector && (
+            <p><span class="font-medium">{t('legal.identity.publishingDirector', lang)}:</span> {legalIdentity.publishingDirector}</p>
+          )}
+          {legalIdentity.address && (
+            <p class="md:col-span-2"><span class="font-medium">{t('legal.identity.address', lang)}:</span> {legalIdentity.address}</p>
+          )}
+          {legalIdentity.phone && (
+            <p><span class="font-medium">{t('legal.identity.phone', lang)}:</span> {legalIdentity.phone}</p>
+          )}
+          {legalIdentity.email && (
+            <p><span class="font-medium">{t('legal.identity.email', lang)}:</span> {legalIdentity.email}</p>
+          )}
         </div>
       </div>
 

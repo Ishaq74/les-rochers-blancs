@@ -4,8 +4,9 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { emailField, localeField } from '@/core/action-contract';
 import { intake } from '@/core/intake-policy';
-import { sendEmail } from '@/smtp';
+import { isSmtpConfigured, sendEmail } from '@/smtp';
 import { contactFormTemplate } from '@/smtp/templates/contact-form';
+import { assertEmailDeliveryAvailable } from '@/auth/verification-policy';
 
 export const contactActions = {
   sendContact: defineAction({
@@ -32,6 +33,7 @@ export const contactActions = {
 
       const recipient = process.env.CONTACT_EMAIL;
       if (recipient) {
+        assertEmailDeliveryAvailable(process.env, isSmtpConfigured());
         const { subject, html, text } = contactFormTemplate({
           locale: input.locale as 'fr' | 'en' | 'ar' | 'zh',
           name: input.name,

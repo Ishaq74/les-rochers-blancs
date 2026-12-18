@@ -1,6 +1,8 @@
 {
   "a11y": {
-    "skipToMainContent": "Aller au contenu principal"
+    "skipToMainContent": "Aller au contenu principal",
+    "closeDialog": "Fermer la boîte de dialogue",
+    "close": "Fermer"
   },
   "nav": {
     "home": "Accueil",
@@ -1356,7 +1358,7 @@
           },
           {
             "question": "Destinataires des données",
-            "answer": "Vos données peuvent être transmises aux destinataires suivants :\n\n• Notre personnel habilité (réception, restauration, direction)\n• Nos prestataires techniques (hébergement web, maintenance)\n• Les autorités compétentes en cas d'obligation légale\n\nVos données ne sont jamais vendues à des tiers. Aucun transfert hors de l'Union Européenne n'est effectué."
+            "answer": "Vos données peuvent être transmises aux destinataires suivants :\n\n• Notre personnel habilité (réception, restauration, direction)\n• Nos prestataires techniques (hébergement web, maintenance)\n• Les autorités compétentes en cas d'obligation légale\n\nVos données ne sont jamais vendues à des tiers. Les contenus et services tiers intégrés à ce site (comme Google Maps et les vidéos) peuvent collecter et traiter des données selon leurs propres politiques de confidentialité ; ces traitements peuvent impliquer des transferts hors de l'Union européenne."
           },
           {
             "question": "Vos droits",

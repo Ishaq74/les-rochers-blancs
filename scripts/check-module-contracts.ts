@@ -40,31 +40,6 @@ const jsonBody = (source: string, marker: string): string => {
   return '';
 };
 
-const words = (value: string): string[] => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-
-const REMOVAL_PHRASE = /(?:n['’]a\s+(?:pas|aucun)\s+appelant|aucun appelant|pas d['’]appelant|no caller|without a caller|no\s+[^.]{0,100}?\s+renderer|removed|retired|retir\w*|supprim\w*|not declared|pas de\s+[^.]{0,40}?\s+distincte)/gi;
-const COMMENT_TOKEN = /[`'“"]([^`'“"]+)[`'”"]|«([^»]+)»|\b[A-Z][A-Za-z]+\b/g;
-
-const documentedRemovals = (source: string): Set<string> => {
-  const comments = source
-    .split('\n')
-    .filter((line) => /^\s*\/\//.test(line))
-    .map((line) => line.replace(/^\s*\/\/\s?/, ''))
-    .join(' ');
-  const tokens = new Set<string>();
-  for (const phrase of comments.matchAll(REMOVAL_PHRASE)) {
-    const from = Math.max(0, phrase.index - 90);
-    const window = comments.slice(from, phrase.index + phrase[0].length + 90);
-    for (const token of window.matchAll(COMMENT_TOKEN)) {
-      for (const word of words(token[1] ?? token[2] ?? token[0])) tokens.add(word);
-    }
-  }
-  return tokens;
-};
-
-const isDocumented = (variant: string, removals: Set<string>): boolean =>
-  words(variant).every((word) => [...removals].some((token) => token.includes(word)));
-
 const modulesDir = path.join(root, 'src/modules');
 for (const entry of fs.readdirSync(modulesDir, { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
@@ -74,32 +49,27 @@ for (const entry of fs.readdirSync(modulesDir, { withFileTypes: true })) {
 }
 
 const monolith = fs.readFileSync(path.join(root, 'src/actions/index.ts'), 'utf8');
-for (const name of [
-  'listBlogPosts', 'saveBlogPost', 'deleteBlogPost',
-  'listBlogCategories', 'saveBlogCategory', 'deleteBlogCategory',
-  'getPublicBlogPosts', 'getPublicBlogPost', 'listPublicBlogCategories',
-  'approveComment', 'rejectComment', 'deleteComment', 'submitComment',
-  'saveBookingConfig',
-  'submitReview', 'voteHelpful', 'deleteHelpfulVote', 'approveReview', 'rejectReview',
-  'listGallery', 'saveGalleryImage', 'deleteGalleryImage',
-  'listCmsContent', 'upsertCmsContent', 'deleteCmsContent', 'bulkUpsertCms',
-  'saveSiteSetting', 'saveThemeSetting', 'listPageSections', 'savePageSections',
-  'listClients', 'saveClient', 'deleteClient', 'saveReservation',
-  'deleteReservation', 'saveInvoice', 'deleteInvoice',
-  'saveQuote', 'deleteQuote', 'convertQuoteToInvoice',
-  'markMessageRead', 'deleteContactMessage',
-]) {
-  if (new RegExp(`${name}\\s*:\\s*defineAction`).test(monolith)) {
-    errors.push(`${name} is still defined in src/actions/index.ts`);
-  }
-}
-
 const actionFiles: SourceFile[] = [];
 walkFiles(modulesDir, (full, name) => {
   if (name === 'index.ts' && full.includes(`${path.sep}actions${path.sep}`)) {
     actionFiles.push({ path: path.relative(root, full), source: fs.readFileSync(full, 'utf8') });
   }
 });
+
+// Les barrels d'actions sont la source de vérité : un nom retiré d'un module
+// ne doit pas rester ici comme garde inopérante, et toute nouvelle action est
+// immédiatement couverte sans devoir compléter une liste parallèle.
+const moduleActionNames = new Set<string>();
+for (const { source } of actionFiles) {
+  for (const match of source.matchAll(/^\s{2}(\w+):\s*defineAction/gm)) {
+    moduleActionNames.add(match[1]);
+  }
+}
+for (const name of moduleActionNames) {
+  if (new RegExp(`^\\s{2}${name}\\s*:\\s*defineAction\\b`, 'm').test(monolith)) {
+    errors.push(`${name} is still defined in src/actions/index.ts`);
+  }
+}
 errors.push(...findMissingActionRegistrations(monolith, actionFiles));
 
 const componentModules = fs.readdirSync(modulesDir, { withFileTypes: true })
@@ -236,9 +206,9 @@ if (fs.existsSync(sharedBarrel)) {
   }
 }
 
-// Variantes sans composant dédié : leur rendu est porté par une vue existante
-// ou par un composant partagé dont le nom ne contient pas la variante. Elles
-// sont documentées ici comme les suppressions le sont dans les module.ts.
+// Variantes composites sans composant dédié : leur rendu est porté par une
+// vue existante ou par un composant partagé dont le nom ne contient pas tous
+// les mots de la variante. Aucun commentaire de module ne sert d'autorisation.
 const documentedRenderings: Readonly<Record<string, readonly string[]>> = {
   blog: ['reader-toggle'],
   booking: ['admin-panel'],
@@ -257,7 +227,7 @@ for (const name of moduleNames) {
       ? [...match[1].matchAll(/['"`]([^'"`]+)['"`]/g)].map((value) => value[1])
       : [];
   }
-  const removals = documentedRemovals(source);
+  const declaredVariantValues = new Set(presentationKinds.flatMap((kind) => declared[kind]));
 
   const renderers = new Set<string>();
   const variantValues = new Set<string>();
@@ -281,22 +251,25 @@ for (const name of moduleNames) {
         if (!component) continue;
         const astro = fs.readFileSync(component, 'utf8');
         for (const type of astro.matchAll(/\btype\s+\w+Variant\s*=\s*([^;]+);/g)) {
-          for (const value of type[1].matchAll(/['"]([^'"]+)['"]/g)) variantValues.add(value[1]);
+          for (const value of type[1].matchAll(/['"]([^'"]+)['"]/g)) {
+            // Un type peut conserver une capacité interne non déclarée. Seules
+            // les variantes déclarées sont des présentations à auditer.
+            if (declaredVariantValues.has(value[1])) variantValues.add(value[1]);
+          }
         }
       }
     }
   }
 
-  // Chaque variante déclarée, quel que soit son kind, a un rendu ou une
-  // suppression documentée (commentaire du module ou exception ci-dessus).
+  // Chaque variante déclarée, quel que soit son kind, a un rendu dérivé des
+  // barrels ou appartient à l'ensemble explicite des rendus composites.
   errors.push(...findUnrenderedPresentations({
     module: name,
     declared,
     renderers,
     renderedVariants: variantValues,
     sharedRenderers,
-    isDocumented: (variant) => isDocumented(variant, removals)
-      || (documentedRenderings[name] ?? []).includes(variant),
+    isDocumented: (variant) => (documentedRenderings[name] ?? []).includes(variant),
   }));
 }
 

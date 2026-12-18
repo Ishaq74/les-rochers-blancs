@@ -112,6 +112,7 @@ function startServer() {
       PORT: String(PORT),
       SITE_URL: PROD_ORIGIN,
       NODE_ENV: 'production',
+      TRUSTED_PROXY_IPS: process.env.TRUSTED_PROXY_IPS ?? '127.0.0.1',
       DATABASE_URL,
       BETTER_AUTH_SECRET,
     },
@@ -478,9 +479,13 @@ async function main() {
   check('/fr/legal has no unresolved {{variable}} token', !/\{\{[\s\S]*?\}\}/.test(legal));
   check('/fr/legal has no [To be completed] placeholder', !/to be completed/i.test(legal));
   const identityFallback = /A definir/i.test(legal);
-  note(!identityFallback, identityFallback
-    ? '/fr/legal still renders "A definir" fallbacks (legal site settings are empty in the seed)'
-    : '/fr/legal identity values are filled in');
+  check(
+    '/fr/legal has no "A definir" fallback',
+    !identityFallback,
+    identityFallback
+      ? 'legal site settings are empty in the seed'
+      : 'identity values are filled in',
+  );
 
   check(
     'security headers on every probed response',

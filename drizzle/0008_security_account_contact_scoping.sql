@@ -1,8 +1,7 @@
 ALTER TABLE "invoices" ALTER COLUMN "status" SET DATA TYPE text;--> statement-breakpoint
 ALTER TABLE "invoices" ALTER COLUMN "status" SET DEFAULT 'draft'::text;--> statement-breakpoint
--- 'cancelled' was never a writable status: a cancellation is a separate credit
--- note derived from the journal. Normalise legacy rows before narrowing the enum.
-UPDATE "invoices" SET "status" = 'sent' WHERE "status" = 'cancelled';--> statement-breakpoint
+-- 'cancelled' was never a writable status; issued-invoice corrections are
+-- separate credit-note or cancellation documents, never in-place rewrites.
 DROP TYPE "public"."invoice_status";--> statement-breakpoint
 CREATE TYPE "public"."invoice_status" AS ENUM('draft', 'sent', 'paid', 'overdue');--> statement-breakpoint
 ALTER TABLE "invoices" ALTER COLUMN "status" SET DEFAULT 'draft'::"public"."invoice_status";--> statement-breakpoint

@@ -37,9 +37,9 @@ const [heroTitle, brandName, tagline, address, phone, email] = await Promise.all
   contentLoaders.text('hero', 'title', lang, 'hero.title'),
   contentLoaders.setting('brand_name', 'footer.brandName', lang),
   contentLoaders.text('hero', 'tagline', lang, 'hero.tagline'),
-  contentLoaders.setting('address', 'contact.addressValue', lang),
-  contentLoaders.setting('phone', 'contact.phoneValue', lang),
-  contentLoaders.setting('email', 'contact.emailValue', lang),
+  contentLoaders.setting('contact_address', '', lang),
+  contentLoaders.setting('contact_phone', '', lang),
+  contentLoaders.setting('contact_email', '', lang),
 ]);
 
 const title = `${heroTitle} — ${brandName}`;

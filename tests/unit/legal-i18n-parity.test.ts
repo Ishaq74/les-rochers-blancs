@@ -18,6 +18,13 @@ const editorSource = fs.readFileSync(
   'utf8',
 );
 
+function legalAnswer(locale: (typeof locales)[number], sectionIndex: number, itemIndex: number): string {
+  const sections = catalogues[locale].legal.sections as Array<{
+    items: Array<{ answer: string }>;
+  }>;
+  return sections[sectionIndex].items[itemIndex].answer;
+}
+
 function leafKeys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [prefix];
   return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
@@ -63,6 +70,22 @@ describe('i18n légale', () => {
       } else {
         expect(legal.eyebrow).not.toBe(reference.eyebrow);
       }
+    }
+  });
+
+  it('décrit honnêtement les traitements possibles par les services tiers', () => {
+    for (const locale of locales) {
+      const answer = legalAnswer(locale, 1, 5);
+      expect(answer).toContain('Google');
+      expect(answer).not.toMatch(
+        /Aucun transfert hors|No transfers outside|لا يتم إجراء أي نقل خارج|不会将数据转移到欧盟以外/,
+      );
+    }
+  });
+
+  it('utilise le médiateur configuré dans les quatre langues', () => {
+    for (const locale of locales) {
+      expect(legalAnswer(locale, 2, 7)).toContain('{{legal_mediator}}');
     }
   });
 });

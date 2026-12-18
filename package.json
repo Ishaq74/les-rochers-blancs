@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@12.29.0",
+  "//": "Keep @opentelemetry/api installed: astro, drizzle-orm and better-auth require it as a peer; removing it breaks pnpm peer resolution even without a source import.",
   "engines": {
     "node": ">=22.23.4 <25"
   },

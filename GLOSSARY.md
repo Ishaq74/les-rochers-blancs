@@ -28,6 +28,10 @@ _Avoid_: utilisateur, user, membre
 Un message laissé par un **Account** sur un **Post**, soumis à un **ModerationState**.
 _Avoid_: message, remarque, feedback
 
+**Reaction**:
+Le choix d'un **Account** sur un **Post**, parmi les types `LIKE`, `LOVE`, `FIRE` et `CLAP` définis par `REACTION_TYPES` et stocké dans `postReactions`. Un Account n'a qu'une Reaction par Post : `toggleBlogReaction` ajoute la réaction, la retire si le même type est choisi à nouveau, ou remplace l'ancien type sinon.
+_Avoid_: like, émoji, vote
+
 **Invoice**:
 Un document adressé à un **Customer** qui constate une vente, son montant et sa TVA. Son contenu et sa numérotation sont figés dès l'émission.
 _Avoid_: facture

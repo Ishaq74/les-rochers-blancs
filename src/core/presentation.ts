@@ -43,7 +43,6 @@ export interface PresentationPreference<T extends string = string> {
 const VIEW_OPTIONS = {
   grid: { value: 'grid', labelKey: 'common.gridView', icon: 'mdi:view-grid' },
   horizontal: { value: 'horizontal', labelKey: 'common.listView', icon: 'mdi:view-headline' },
-  list: { value: 'list', labelKey: 'common.listView', icon: 'mdi:view-headline' },
   standard: { value: 'standard', labelKey: 'common.standardView', icon: 'mdi:file-document-outline' },
   reader: { value: 'reader', labelKey: 'common.readerView', icon: 'mdi:book-open-outline' },
 } as const;

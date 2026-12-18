@@ -1,6 +1,8 @@
 {
   "a11y": {
-    "skipToMainContent": "Skip to main content"
+    "skipToMainContent": "Skip to main content",
+    "closeDialog": "Close dialog",
+    "close": "Close"
   },
   "nav": {
     "home": "Home",
@@ -1356,7 +1358,7 @@
           },
           {
             "question": "Data recipients",
-            "answer": "Your data may be shared with the following recipients:\n\n• Our authorised staff (reception, restaurant, management)\n• Our technical service providers (web hosting, maintenance)\n• Competent authorities where required by law\n\nYour data is never sold to third parties. No transfers outside the European Union are carried out."
+            "answer": "Your data may be shared with the following recipients:\n\n• Our authorised staff (reception, restaurant, management)\n• Our technical service providers (web hosting, maintenance)\n• Competent authorities where required by law\n\nYour data is never sold to third parties. Third-party content and services embedded in this site (such as Google Maps and videos) may collect and process data under their own privacy policies; this processing may involve transfers outside the European Union."
           },
           {
             "question": "Your rights",

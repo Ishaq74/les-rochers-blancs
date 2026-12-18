@@ -8,7 +8,8 @@
  */
 
 import { t, type Locale } from '@/core/i18n';
-import { sendEmail as defaultSendEmail, type EmailAttachment, type EmailPayload } from '@/smtp';
+import { isSmtpConfigured, sendEmail as defaultSendEmail, type EmailAttachment, type EmailPayload } from '@/smtp';
+import { assertEmailDeliveryAvailable } from '@/auth/verification-policy';
 import type { InvoiceSnapshotData } from '../domain';
 import {
   buildReadableRepresentation,
@@ -197,6 +198,7 @@ export function createInvoiceDelivery(options: InvoiceDeliveryOptions = {}) {
         throw new InvoiceDeliveryError('NO_JOURNAL', 'Sent journal writer is unavailable');
       }
 
+      assertEmailDeliveryAvailable(process.env, isSmtpConfigured());
       const readable = buildReadableRepresentation(snapshot, issuer);
       const attachments: EmailAttachment[] = [
         { filename: `${safeFilename(snapshot.number)}.pdf`, contentType: 'application/pdf', content: files.pdf },

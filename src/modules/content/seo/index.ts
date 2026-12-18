@@ -2,10 +2,21 @@ import { contentJsonLd, type JsonLd, type SeoContent } from '@/core/seo';
 
 export function homeJsonLd(options: SeoContent & {
   description: string;
-  address: string;
-  phone: string;
-  email: string;
+  address?: string;
+  phone?: string;
+  email?: string;
 }): JsonLd[] {
+  const address = options.address?.trim();
+  const phone = options.phone?.trim();
+  const email = options.email?.trim();
+  for (const [key, value] of Object.entries({
+    contact_address: address,
+    contact_phone: phone,
+    contact_email: email,
+  })) {
+    if (!value) console.warn(`[seo] Missing site setting "${key}"; omitting it from Hotel JSON-LD.`);
+  }
+
   return [
     contentJsonLd(options, {
       type: 'WebSite',
@@ -22,15 +33,15 @@ export function homeJsonLd(options: SeoContent & {
         description: options.description,
         address: {
           '@type': 'PostalAddress',
-          streetAddress: options.address,
-          addressLocality: 'Bourg-Saint-Maurice',
-          addressRegion: 'Savoie',
-          postalCode: '73700',
+          ...(address ? { streetAddress: address } : {}),
+          addressLocality: 'Viuz-la-Chiesaz',
+          addressRegion: 'Haute-Savoie',
+          postalCode: '74540',
           addressCountry: 'FR',
         },
-        telephone: options.phone,
-        email: options.email,
-        hasMap: 'https://maps.google.com/?q=Les+Rochers+Blancs+Bourg-Saint-Maurice',
+        ...(phone ? { telephone: phone } : {}),
+        ...(email ? { email } : {}),
+        hasMap: 'https://maps.google.com/?q=Les+Rochers+Blancs+Semnoz',
       },
     }),
   ];

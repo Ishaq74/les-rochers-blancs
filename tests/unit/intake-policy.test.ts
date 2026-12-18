@@ -86,12 +86,27 @@ describe("intake policy", () => {
     }))).toBe("203.0.113.10");
   });
 
-  it("reads trusted proxies from the environment only when configured", () => {
-    expect(resolveTrustedProxies({})).toEqual([]);
-    expect(resolveTrustedProxies({ TRUSTED_PROXY_IPS: "10.0.0.1, ::ffff:10.0.0.2" })).toEqual([
+  it("fails fast in production when no trusted proxy allowlist is configured", () => {
+    expect(() => resolveTrustedProxies({ NODE_ENV: "production" })).toThrow(
+      /TRUSTED_PROXY_IPS.*required in production.*real client/,
+    );
+  });
+
+  it("resolves the configured trusted proxy allowlist in production", () => {
+    expect(resolveTrustedProxies({
+      NODE_ENV: "production",
+      TRUSTED_PROXY_IPS: "10.0.0.1, ::ffff:10.0.0.2",
+    })).toEqual([
       "10.0.0.1",
       "10.0.0.2",
     ]);
+  });
+
+  it("trusts loopback by default outside production", () => {
+    const env = { NODE_ENV: "development" };
+
+    expect(() => resolveTrustedProxies(env)).not.toThrow();
+    expect(resolveTrustedProxies(env)).toEqual(["127.0.0.1"]);
   });
 
   it("rejects a filled honeypot", () => {

@@ -63,6 +63,14 @@ describe("presentation preferences", () => {
     }
   });
 
+  it("rejette l'ancien alias list au lieu de dupliquer la vue horizontale", () => {
+    expect(PRESENTATIONS["blog-list"].options.map((option) => option.value)).toEqual([
+      "grid",
+      "horizontal",
+    ]);
+    expect(resolvePresentation("blog-list", { read: () => "list" })).toBe("grid");
+  });
+
   it("tire les options, icônes, clés i18n et espacements de la config partagée", () => {
     const expected: Record<PresentationKind, {
       options: ReadonlyArray<{ value: string; labelKey: string; icon: string }>;

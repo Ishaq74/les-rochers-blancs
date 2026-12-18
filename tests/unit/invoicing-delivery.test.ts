@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createInvoiceDelivery, InvoiceDeliveryError } from '@/modules/invoicing/delivery';
 import type { InvoiceSnapshotData } from '@/modules/invoicing/domain';
@@ -49,6 +49,10 @@ const snapshot: InvoiceSnapshotData = {
 
 const pdfBytes = Uint8Array.from(Buffer.from('%PDF-1.7 factur-x envelope'));
 const xmlBytes = Uint8Array.from(Buffer.from('<?xml version="1.0"?><CrossIndustryInvoice/>'));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 function setup(overrides: {
   snapshot?: InvoiceSnapshotData | null;
@@ -148,6 +152,17 @@ describe('invoice document delivery', () => {
       await delivery.sendByEmail('invoice-1', locale);
       expect(sendEmail.mock.calls[0][0].subject).toBe(subject);
     }
+  });
+
+  it('fails closed in production without a real SMTP provider instead of using the LOG outbox', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('SMTP_PROVIDER', 'LOG');
+    const { delivery, sendEmail, recordSent } = setup();
+
+    await expect(delivery.sendByEmail('invoice-1')).rejects.toThrow(/SMTP/);
+
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(recordSent).not.toHaveBeenCalled();
   });
 
   it('journals a failed send as send_failed and never as a successful send', async () => {

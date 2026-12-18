@@ -1,4 +1,8 @@
-// Le contrat des réactions vit dans src/core : le blog ne fait que le réutiliser.
+/**
+ * La définition canonique est [`REACTION_TYPES`](../../../core/engagement/index.ts) :
+ * elle possède les types autorisés et la règle d'une réaction par cible.
+ * Ces alias conservent la seam publique du blog sans dupliquer ce contrat.
+ */
 export { REACTION_TYPES as BLOG_REACTION_TYPES, type ReactionType as BlogReactionType } from '@/core/engagement';
 
 /** Forme publique d'un Post partagée par les cartes, listes et pages. */

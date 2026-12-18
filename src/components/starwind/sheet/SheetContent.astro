@@ -2,15 +2,20 @@
 import X from "@tabler/icons/outline/x.svg";
 import type { HTMLAttributes } from "astro/types";
 import { tv } from "tailwind-variants";
+import { DEFAULT_LOCALE, t, type Locale } from "@/core/i18n";
 
 type Props = HTMLAttributes<"dialog"> & {
   /**
    * Side of the page the sheet opens from
    */
   side?: "top" | "right" | "bottom" | "left";
+  locale?: Locale;
 };
 
-const { side = "right", class: className, ...rest } = Astro.props;
+const { side = "right", locale, class: className, ...rest } = Astro.props;
+const currentLocale = locale ?? Astro.currentLocale ?? DEFAULT_LOCALE;
+const closeDialogLabel = t("a11y.closeDialog", currentLocale);
+const closeLabel = t("a11y.close", currentLocale);
 
 export const dialogBackdrop = tv({
   base: [
@@ -82,11 +87,11 @@ export const sheetCloseButton = tv({
     type="button"
     class={sheetCloseButton()}
     data-slot="sheet-close"
-    aria-label="Close dialog"
+    aria-label={closeDialogLabel}
   >
     <slot name="icon">
       <X class="size-5 transition-opacity" />
     </slot>
-    <span class="sr-only">Close</span>
+    <span class="sr-only">{closeLabel}</span>
   </button>
 </dialog>

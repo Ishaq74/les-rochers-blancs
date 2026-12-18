@@ -2,18 +2,11 @@
 
 ## État actuel
 
-`src/` contient (hors `node_modules`) : `core` 33 fichiers, `modules` 209 (14 modules), `components` 261 (dont les primitives Starwind), `pages` 38, `actions` 1, `database/data` 32, plus `auth`, `db`, `i18n`, `layouts`, `smtp`, `styles`, `assets`. Il n'existe **plus** de dossier `src/lib` : ses anciens fichiers (`settings.ts`, `uploads.ts`, `i18n.ts`) ont été déplacés dans `src/core/` et sont référencés sous ce chemin partout dans le dépôt.
+`src/` contient (hors `node_modules`) : `core` 34 fichiers, `modules` 222 (14 modules), `components` 261 (dont les primitives Starwind), `pages` 41, `actions` 1, `database/data` 32, plus `auth`, `db`, `i18n`, `layouts`, `smtp`, `styles`, `assets`. Il n'existe **plus** de dossier `src/lib` : ses anciens fichiers (`settings.ts`, `uploads.ts`, `i18n.ts`) ont été déplacés dans `src/core/` et sont référencés sous ce chemin partout dans le dépôt.
 
 Les quatorze modules de domaine sont `account`, `blog`, `booking`, `contact`, `content`, `dashboard`, `gallery`, `guest-records`, `hotel`, `invoicing`, `media`, `restaurant`, `reviews`, `settings`. Les contrats partagés vivent dans `src/core`. Le registre d'actions est un adapter unique dans `src/actions/index.ts`. L'ADR 0006 décrit le pattern cible et précède l'ajout des modules `account`, `invoicing` et `settings`.
 
-Le désordre ressenti vient de six doublures de propriété, pas du nombre de modules :
-
-1. des présentations de domaine dans `src/components/sections` (`AboutSection` résiduel) alors que le module propriétaire n'a pas de dossier de présentation ;
-2. un `Tableau d'administration` dont le cœur était un helper d'URL et dont les 19 pages portaient le modèle — corrigé par le descripteur de domaine ;
-3. un concept « admin » décrit quatre fois (`admin/resource.ts`, `components/admin`, `admin/index`, registre d'actions) ;
-4. des wrappers de présentation qui ne transmettent qu'un `kind`, et des seams admin sans appelant ;
-5. deux présentations admin pour un seul **Gallery**, dont une dans le dossier neutre ;
-6. deux sources d'ordre (page d'accueil et layout admin) alors que `core/modules.ts` définit un contrat sans consommateur.
+La migration des sections de page est aboutie : elles vivent sous `src/modules/<domain>/components/sections/`. Par exemple, `AboutSection.astro` appartient au module `content`, dans `src/modules/content/components/sections/`. Les composants partagés ne contiennent donc aucun dossier transversal de sections de domaine.
 
 ## Pattern final
 
@@ -44,8 +37,7 @@ src/
 ├── components/
 │   ├── starwind/               # primitives neutres uniquement (aucun domaine)
 │   ├── engagement/             # coquilles neutres : partage, réactions, tableau, recherche, lecture
-│   ├── layout/ seo/            # adaptateurs de mise en page et de métadonnées
-│   └── sections/               # disparaît : chaque section rentre dans son module
+│   └── layout/ seo/            # adaptateurs de mise en page et de métadonnées
 ├── pages/
 │   ├── [lang]/                 # adaptateurs publics : loader de domaine + composant de module
 │   └── admin/                  # adaptateurs admin : loader admin + descripteur + AdminTable
@@ -73,7 +65,7 @@ Chaque phase garde `pnpm check` vert ; l'ancienne forme reste disponible jusqu'�
 
 | Phase | Expansion | Migration | Contraction |
 | --- | --- | --- | --- |
-| 1 — Présentations | créer `components/sections/` dans chaque module | déplacer huit sections, les alimenter par les loaders du domaine | supprimer `src/components/sections` (reste `AboutSection` → `content`) |
+| 1 — Présentations | `components/sections/` dans chaque module propriétaire | sections alimentées par les loaders du domaine | aucune section de domaine dans les composants partagés |
 | 2 — Tableau admin | descripteur `admin/columns.ts` par domaine + modèle complet dans `core/admin-table` | 19 pages importent le descripteur, `AdminTable` ne reçoit que `model` | supprimer les helpers `window.render…` et les anciens composants de liste |
 | 3 — Descripteurs admin | un `admin/` unique par domaine | faire consommer ce descripteur par le registre et le tableau | supprimer les descripteurs morts et les listes de chaînes cross-module |
 | 4 — Wrappers | registry des `kind` dans `core/presentation` | appels directs aux kinds publics | supprimer les forwarders et les seams admin sans appelant |

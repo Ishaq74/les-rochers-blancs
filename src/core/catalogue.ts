@@ -10,6 +10,18 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE = "fr";
 export const RTL_LOCALES: Locale[] = ["ar"];
 
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+/** Preserve the current page, query string and hash when changing language. */
+export function switchLocaleHref(currentUrl: URL, targetLocale: Locale): string {
+  const pathname = currentUrl.pathname === "/"
+    ? `/${targetLocale}/`
+    : currentUrl.pathname.replace(/^\/[^/]+(?=\/|$)/, `/${targetLocale}`);
+  return `${pathname}${currentUrl.search}${currentUrl.hash}`;
+}
+
 export type Catalogues = Record<string, Record<string, unknown>>;
 
 export const translations: Catalogues = {

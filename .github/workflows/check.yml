@@ -120,6 +120,21 @@ jobs:
           QA_BASE_URL: http://127.0.0.1:4321
           BETTER_AUTH_URL: http://127.0.0.1:4321
         run: node --env-file=.env scripts/browser-deep.mjs
+      - name: QA smoke suite
+        env:
+          QA_BASE_URL: http://127.0.0.1:4321
+          BETTER_AUTH_URL: http://127.0.0.1:4321
+          ADMIN_EMAIL: admin@lesrochersblancs.fr
+          ADMIN_PASSWORD: ci-admin-password-at-least-32-characters
+        run: pnpm qa:smoke
+      - name: Browser smoke suite
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          QA_BASE_URL: http://127.0.0.1:4321
+          BETTER_AUTH_URL: http://127.0.0.1:4321
+          ADMIN_EMAIL: admin@lesrochersblancs.fr
+          ADMIN_PASSWORD: ci-admin-password-at-least-32-characters
+        run: pnpm qa:browser
       - name: Stop dev server
         if: always()
         run: |

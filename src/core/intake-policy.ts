@@ -90,11 +90,22 @@ function normalizeAddress(value: string | null | undefined): string {
 }
 
 /**
- * Trusted reverse proxies are opt-in. Without an explicit, comma-separated
- * list, forwarding headers are pure attacker input and must be ignored.
+ * Forwarding headers are trusted only from an explicit, comma-separated
+ * proxy allowlist. Local development trusts loopback by default; production
+ * must name its proxies so every visitor does not share the proxy's bucket.
  */
 export function resolveTrustedProxies(env: NodeJS.ProcessEnv = process.env): readonly string[] {
   const raw = env.TRUSTED_PROXY_IPS ?? env.TRUSTED_PROXIES ?? "";
+  if (!raw.trim()) {
+    if (env.NODE_ENV === "production") {
+      throw new Error(
+        "TRUSTED_PROXY_IPS (or TRUSTED_PROXIES) is required in production. "
+        + "Set it to a comma-separated allowlist of reverse proxy IPs (for example, Caddy) "
+        + "so rate limiting can identify the real client; X-Forwarded-For is not trusted automatically.",
+      );
+    }
+    return ["127.0.0.1"];
+  }
   return raw.split(",").map((part) => normalizeAddress(part)).filter(Boolean);
 }
 

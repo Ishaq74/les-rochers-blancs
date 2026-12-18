@@ -30,7 +30,6 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
   <div class="absolute inset-0">
     <video
       class="w-full h-full object-cover"
-      autoplay
       muted
       loop
       playsinline
@@ -114,7 +113,7 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
 </section>
 
 <script>
-  // Shared autoplay fallback and play/pause control for decorative videos.
+  // Reduced-motion-aware autoplay fallback and play/pause control.
   // Astro bundles this once per page; the data-video-ready guard keeps
   // repeated inits harmless.
   function syncVideoControl(video: HTMLVideoElement, button: HTMLButtonElement) {
@@ -156,12 +155,30 @@ const [location, heroTitle, subtitle, tagline, cta, booking] = await Promise.all
       sync();
     };
 
-    tryPlay();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const tryAutoplay = () => {
+      if (reducedMotion.matches) {
+        video.pause();
+        root.dataset.autoplay = 'reduced-motion';
+        sync();
+        return;
+      }
+      tryPlay();
+    };
+
+    tryAutoplay();
     // Retry once the media has enough data: a first play() on an empty video can
     // be refused before `canplay`, which is common on mobile connections.
     if (video.readyState < 3) {
-      video.addEventListener('canplay', tryPlay, { once: true });
+      video.addEventListener('canplay', tryAutoplay, { once: true });
     }
+    reducedMotion.addEventListener('change', () => {
+      if (reducedMotion.matches) {
+        video.pause();
+        root.dataset.autoplay = 'reduced-motion';
+        sync();
+      }
+    });
     video.addEventListener('play', sync);
     video.addEventListener('pause', sync);
     video.addEventListener('ended', sync);

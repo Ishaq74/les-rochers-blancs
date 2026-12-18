@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ inserts: [] as Record<string, unknown>[] }));
 
@@ -28,12 +28,16 @@ vi.mock('@/db', () => ({
 }));
 
 vi.mock('@/core/intake-policy', () => ({ intake: { isHoneypot: () => false } }));
-vi.mock('@/smtp', () => ({ sendEmail: vi.fn(async () => {}) }));
+vi.mock('@/smtp', () => ({
+  isSmtpConfigured: () => false,
+  sendEmail: vi.fn(async () => {}),
+}));
 vi.mock('@/smtp/templates/contact-form', () => ({
   contactFormTemplate: () => ({ subject: 'Contact', html: '<p>Contact</p>', text: 'Contact' }),
 }));
 
 import { contactActions } from '@/modules/contact/actions';
+import { sendEmail } from '@/smtp';
 
 type Action = { handler: (input: Record<string, unknown>, ctx: unknown) => Promise<unknown> };
 const sendContact = contactActions.sendContact as unknown as Action;
@@ -47,7 +51,12 @@ const input = {
 
 beforeEach(() => {
   state.inserts.length = 0;
+  vi.mocked(sendEmail).mockClear();
   delete process.env.CONTACT_EMAIL;
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('contact message account attribution', () => {
@@ -65,5 +74,15 @@ describe('contact message account attribution', () => {
     await sendContact.handler(input, { locals: { user: null } });
 
     expect(state.inserts[0].userId).toBeNull();
+  });
+
+  it('fails closed in production without a real SMTP provider instead of using the LOG outbox', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('SMTP_PROVIDER', 'LOG');
+    vi.stubEnv('CONTACT_EMAIL', 'owner@example.test');
+
+    await expect(sendContact.handler(input, { locals: { user: null } })).rejects.toThrow(/SMTP/);
+
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 });
