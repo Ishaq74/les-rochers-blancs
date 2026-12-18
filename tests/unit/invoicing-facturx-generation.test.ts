@@ -62,7 +62,7 @@ describe('Factur-X EN 16931 generation', () => {
   it('generates a CII XML declaring the EN 16931 profile and the mandatory business terms', () => {
     const { xml } = generateInvoiceDocument(snapshot, issuer);
 
-    expect(xml).toContain('<ram:ID>urn:factur-x.eu:1p0:en16931</ram:ID>');
+    expect(xml).toContain('<ram:ID>urn:cen.eu:en16931:2017</ram:ID>');
     expect(xml).toContain(FACTURX_EN16931_PROFILE_URI);
     expect(xml).toContain('<ram:ID>F-2026-001</ram:ID>');
     expect(xml).toContain('<ram:TypeCode>380</ram:TypeCode>');
@@ -202,7 +202,7 @@ describe('Factur-X EN 16931 generation', () => {
     const limitations = VALIDATION_LIMITATIONS.join('\n');
 
     expect(limitations).toMatch(/No official CII XSD is available/);
-    expect(limitations).toMatch(/libxml2 runner reports an internal error/);
+    expect(limitations).toMatch(/XSLT 2\.0 runner/);
     expect(limitations).toMatch(/VeraPDF requires a Java runtime/);
     expect(limitations).toMatch(/plateforme agréée/);
     expect(limitations).toMatch(/no NF525 or NF203 certification is claimed/i);

@@ -4,6 +4,10 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+// The official Schematron requires the seller's VAT and registration ids.
+process.env.INVOICE_ISSUER_VAT_ID ??= 'FR40303265045';
+process.env.INVOICE_ISSUER_SIREN ??= '303265045';
+
 vi.mock('astro:actions', () => ({
   ActionError: class ActionError extends Error {
     code: string;

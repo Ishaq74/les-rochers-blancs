@@ -10,7 +10,7 @@
  * dimension stays `valid: false`. No conformance is claimed by this pipeline.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import {
@@ -22,6 +22,8 @@ import {
 export type OfficialResources = {
   xsd?: string;
   schematrons: string[];
+  /** Precompiled EN 16931 Schematron stylesheet (XSLT 2.0, needs Saxon). */
+  schematronXslt?: string;
   verapdf?: string;
 };
 
@@ -47,6 +49,8 @@ export function findOfficialResources(root: string = schemasDirectory()): Offici
     return /en16931/i.test(name) && !/urn_/i.test(name);
   }) ?? xsds[0];
   resources.schematrons = files.filter((file) => file.endsWith('.sch')).sort();
+  resources.schematronXslt = files.find((file) =>
+    file.endsWith('.xslt') && /en16931/i.test(basename(file)));
   const configured = process.env.VERAPDF_PATH;
   if (configured) resources.verapdf = resolve(configured);
   return resources;
@@ -106,6 +110,48 @@ function runVeraPdf(binary: string, pdf: Uint8Array): EmissionValidationIssue[] 
   }
 }
 
+/** Saxon HE classpath and a Java runtime are required for XSLT 2.0 Schematron. */
+function saxon(): { classpath: string } | undefined {
+  const classpath = process.env.SAXON_CP?.trim();
+  if (!classpath) return undefined;
+  const probe = spawnSync('java', ['-version'], { encoding: 'utf8' });
+  return probe.status === 0 ? { classpath } : undefined;
+}
+
+function runSchematronSaxon(
+  stylesheet: string,
+  xml: string,
+  classpath: string,
+): EmissionValidationIssue[] {
+  const dir = mkdtempSync(join(tmpdir(), 'facturx-schematron-'));
+  const input = join(dir, 'invoice.xml');
+  const output = join(dir, 'svrl.xml');
+  try {
+    writeFileSync(input, xml, 'utf8');
+    const result = spawnSync('java', [
+      '-cp', classpath, 'net.sf.saxon.Transform',
+      `-s:${input}`, `-xsl:${stylesheet}`, `-o:${output}`,
+    ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    const log = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim();
+    if (result.status !== 0 || !existsSync(output)) {
+      return [{ layer: 'SCHEMATRON', rule: 'official-schematron-saxon', message: log || `Saxon exited with status ${result.status}` }];
+    }
+    const svrl = readFileSync(output, 'utf8');
+    const issues: EmissionValidationIssue[] = [];
+    const pattern = /<svrl:(failed-assert|successful-report)\b[\s\S]*?<svrl:text>([\s\S]*?)<\/svrl:text>/g;
+    for (const match of svrl.matchAll(pattern)) {
+      issues.push({
+        layer: 'SCHEMATRON',
+        rule: `official-schematron-${match[1]}`,
+        message: match[2].replace(/<[^>]+>/g, '').trim(),
+      });
+    }
+    return issues;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** A runner error says nothing about the invoice; keep the dimension unvalidated. */
 function toolFailed(issues: EmissionValidationIssue[]): boolean {
   return issues.some((item) => /internal error|failed to compile stylesheet|xslt/i.test(item.message));
@@ -141,7 +187,13 @@ export function validateWithOfficialTools(
     ),
   );
 
-  if (resources.schematrons.length === 0) {
+  const saxonRunner = saxon();
+  if (saxonRunner && resources.schematronXslt) {
+    dimensions.push(dimension(
+      'schematron',
+      runSchematronSaxon(resources.schematronXslt, xml, saxonRunner.classpath),
+    ));
+  } else if (resources.schematrons.length === 0) {
     dimensions.push(dimension('schematron', [], VALIDATION_BLOCKERS.schematron));
   } else {
     for (const schematron of resources.schematrons) {

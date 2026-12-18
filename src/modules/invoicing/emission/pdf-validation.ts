@@ -126,7 +126,7 @@ export function validatePdfA3(pdf: Uint8Array, xml: string): EmissionValidationR
       { name: 'outputIntent', status: 'validated', valid: intentIssues.length === 0, issues: intentIssues },
     ],
     checked: {
-      profileUri: 'urn:factur-x.eu:1p0:en16931',
+      profileUri: 'urn:cen.eu:en16931:2017',
       formatVersion: FACTURX_FORMAT_VERSION,
       businessTerms: true,
       pdfaStructure: false,

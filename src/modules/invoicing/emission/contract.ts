@@ -7,7 +7,7 @@
  */
 
 /** Factur-X 1.10 / ZUGFeRD 2.6, EN 16931 (Comfort) profile. */
-export const FACTURX_EN16931_PROFILE_URI = 'urn:factur-x.eu:1p0:en16931';
+export const FACTURX_EN16931_PROFILE_URI = 'urn:cen.eu:en16931:2017';
 export const FACTURX_FORMAT_VERSION = '1.10';
 export const ZUGFERD_FORMAT_VERSION = '2.6';
 
@@ -114,7 +114,7 @@ export type GeneratedInvoiceDocument = {
  */
 export const VALIDATION_BLOCKERS = {
   xsd: 'No official CII XSD is available in this environment.',
-  schematron: 'The official EN 16931 Schematron is vendored, but the available libxml2 runner reports an internal error and no XSLT 2.0 runner is installed.',
+  schematron: 'No XSLT 2.0 runner (Saxon) is configured for the vendored EN 16931 Schematron stylesheet.',
   pdfaStructure: 'No PDF/A validator is run: VeraPDF requires a Java runtime, which is not available in this environment (java: command not found).',
 } as const;
 

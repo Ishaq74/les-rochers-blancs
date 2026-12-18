@@ -5,6 +5,9 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+// Official validators (xmllint, Saxon, VeraPDF) run in emission tests.
+vi.setConfig({ testTimeout: 30000 });
+
 vi.mock('astro:actions', () => ({
   ActionError: class ActionError extends Error {
     code: string;
@@ -52,8 +55,8 @@ const issuer: EmissionIssuer = {
   city: 'Annecy',
   postalCode: '74000',
   countryCode: 'FR',
-  vatId: null,
-  registrationId: null,
+  vatId: 'FR40303265045',
+  registrationId: '303265045',
   email: null,
 };
 
@@ -102,25 +105,28 @@ describe('Factur-X emission on a real database', () => {
     expect(emitted).toMatchObject({
       invoiceId: id,
       number: 'F-2026-001',
-      profileUri: 'urn:factur-x.eu:1p0:en16931',
+      profileUri: 'urn:cen.eu:en16931:2017',
       formatVersion: '1.10',
     });
 
     const record = await loaders.getInvoiceDocument(id);
     expect(record).toMatchObject({
-      profile: 'urn:factur-x.eu:1p0:en16931',
+      profile: 'urn:cen.eu:en16931:2017',
       pdfSha256: emitted.pdfSha256,
       xmlSha256: emitted.xmlSha256,
       schemaVersion: 1,
     });
-    expect(record?.validationReport).toMatchObject({ valid: false, conformanceClaimed: false });
+    const report = record!.validationReport;
+    expect(report.conformanceClaimed).toBe(false);
+    expect(report.dimensions.every((d) => d.status === 'validated' || Boolean(d.blocker))).toBe(true);
+    expect(report.valid).toBe(report.dimensions.every((d) => d.status === 'validated' && d.valid));
     expect(fs.existsSync(path.join(storageRoot, emitted.pdfStorageKey))).toBe(true);
     expect(fs.existsSync(path.join(storageRoot, emitted.xmlStorageKey))).toBe(true);
 
     const files = await loaders.getInvoiceDocumentFiles(id);
     expect(Buffer.from(files!.pdf).toString('latin1')).toContain('%PDF-1.7');
     expect(Buffer.from(files!.pdf).toString('latin1')).toContain('/AFRelationship /Alternative');
-    expect(Buffer.from(files!.xml).toString('utf8')).toContain('urn:factur-x.eu:1p0:en16931');
+    expect(Buffer.from(files!.xml).toString('utf8')).toContain('urn:cen.eu:en16931:2017');
 
     const events = await loaders.getInvoiceEvents(id);
     expect(events.map((event) => event.eventType)).toEqual(['issued']);

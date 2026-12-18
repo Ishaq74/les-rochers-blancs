@@ -75,6 +75,13 @@ jobs:
           CLI=$(find /tmp/verapdf-installed -maxdepth 3 -type f -name 'verapdf*' -perm -u+x | head -n 1)
           test -n "$CLI"
           echo "VERAPDF_PATH=$CLI" >> "$GITHUB_ENV"
+      - name: Install Saxon HE for official Schematron validation
+        run: |
+          mkdir -p /opt/saxon
+          curl -fsSL -o /opt/saxon/Saxon-HE-13.1.jar https://repo1.maven.org/maven2/net/sf/saxon/Saxon-HE/13.1/Saxon-HE-13.1.jar
+          curl -fsSL -o /opt/saxon/xmlresolver-6.1.0.jar https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/6.1.0/xmlresolver-6.1.0.jar
+          curl -fsSL -o /opt/saxon/xmlresolver-6.1.0-data.jar https://repo1.maven.org/maven2/org/xmlresolver/xmlresolver/6.1.0/xmlresolver-6.1.0-data.jar
+          echo "SAXON_CP=/opt/saxon/Saxon-HE-13.1.jar:/opt/saxon/xmlresolver-6.1.0.jar:/opt/saxon/xmlresolver-6.1.0-data.jar" >> "$GITHUB_ENV"
       - run: pnpm check:migrations
       - run: pnpm check
       - run: pnpm build

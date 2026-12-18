@@ -32,8 +32,9 @@ export function generateInvoiceDocument(
   const pdfReport = validatePdfA3(pdf, xml);
   const issues = [...xmlReport.issues, ...pdfReport.issues];
   const validation: EmissionValidationReport = {
-    // Conformance is never claimed: the XSD, Schematron and PDF/A dimensions
-    // carry explicit blockers (see VALIDATION_BLOCKERS and ADR 0008).
+    // Conformance is never claimed. Official dimensions are validated only
+    // when their tools are available; otherwise they carry blockers (see
+    // VALIDATION_BLOCKERS and ADR 0008).
     valid: false,
     conformanceClaimed: false as const,
     issues,

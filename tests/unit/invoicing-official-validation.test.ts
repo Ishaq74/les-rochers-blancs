@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { buildFacturXXml, CII_NAMESPACES, generateInvoiceDocument, VALIDATION_BLOCKERS } from '@/modules/invoicing/emission';
 import { snapshot } from './invoicing-facturx-generation.test';
 import {
@@ -15,6 +15,9 @@ import type { EmissionValidationReport } from '@/modules/invoicing/emission';
 const hasXmllint = spawnSync('xmllint', ['--version']).status === 0;
 const configuredVeraPdf = process.env.VERAPDF_PATH;
 const hasVeraPdf = Boolean(configuredVeraPdf && existsSync(configuredVeraPdf));
+const configuredSaxon = process.env.SAXON_CP;
+const saxonFirstJar = configuredSaxon?.split(process.platform === 'win32' ? ';' : ':')[0];
+const hasSaxon = Boolean(saxonFirstJar && existsSync(resolve(saxonFirstJar)));
 
 const issuer = {
   name: 'Les Rochers Blancs', addressLine: 'Semnoz', city: 'Annecy', postalCode: '74000',
@@ -98,7 +101,20 @@ describe('official Factur-X validation', () => {
       expect(dimension.status).toBe('validated');
       expect(dimension.valid).toBe(true);
       expect(dimension.issues).toEqual([]);
-    });
+    }, 30000);
+  });
+
+  describe.runIf(hasSaxon)('with Saxon available', () => {
+    it('validates the generated XML against the official EN 16931 Schematron', () => {
+      const resources = findOfficialResources();
+      expect(resources.schematronXslt).toBeDefined();
+      const dimensions = validateWithOfficialTools(buildFacturXXml(snapshot, issuer), new Uint8Array(), resources);
+      const schematrons = dimensions.filter((d) => d.name === 'schematron');
+      expect(schematrons.length).toBe(1);
+      expect(schematrons[0].status).toBe('validated');
+      expect(schematrons[0].valid).toBe(true);
+      expect(schematrons[0].issues).toEqual([]);
+    }, 30000);
   });
 
   describe.runIf(hasVeraPdf)('with VeraPDF available', () => {
@@ -109,7 +125,7 @@ describe('official Factur-X validation', () => {
       expect(pdf.status).toBe('validated');
       expect(pdf.valid).toBe(true);
       expect(pdf.issues).toEqual([]);
-    });
+    }, 30000);
   });
 
   it('merges official dimensions and only claims valid when everything was validated', () => {

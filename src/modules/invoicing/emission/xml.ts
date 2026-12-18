@@ -46,11 +46,16 @@ export function partyName(customer: CustomerIdentity): string {
 
 /** Leaf element: the value is text and must be escaped. */
 function leaf(name: string, value: string | number, attributes = ''): string {
-  return `<ram:${name}${attributes}>${escapeXml(String(value))}</ram:${name}>`;
+  const text = String(value);
+  // Schematron rejects empty elements; optional data absent from a snapshot
+  // is omitted instead of emitted as an empty tag.
+  if (text.trim() === '') return '';
+  return `<ram:${name}${attributes}>${escapeXml(text)}</ram:${name}>`;
 }
 
 /** Container element: the children are already-built XML and must not be escaped. */
 function node(name: string, children: string, attributes = ''): string {
+  if (!children) return '';
   return `<ram:${name}${attributes}>${children}</ram:${name}>`;
 }
 
