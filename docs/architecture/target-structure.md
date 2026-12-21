@@ -37,10 +37,11 @@ src/
 ├── components/
 │   ├── starwind/               # primitives neutres uniquement (aucun domaine)
 │   ├── engagement/             # coquilles neutres : partage, réactions, tableau, recherche, lecture
+│   ├── admin/                  # DataView partagé + adaptateurs AdminTable
 │   └── layout/ seo/            # adaptateurs de mise en page et de métadonnées
 ├── pages/
 │   ├── [lang]/                 # adaptateurs publics : loader de domaine + composant de module
-│   └── admin/                  # adaptateurs admin : loader admin + descripteur + AdminTable
+│   └── admin/                  # adaptateurs admin : loader + descripteur + AdminTable/DataView
 ├── actions/index.ts            # registre d'actions uniquement, zéro implémentation
 ├── db/schema.ts                # unique source de schéma
 ├── database/data/              # données de seed numérotées, ordre dans manifest.ts
@@ -51,8 +52,8 @@ Règles du pattern :
 
 - **Aucun SQL hors des loaders du domaine propriétaire.** Une présentation ne fait pas de `db.select`.
 - **Aucun markup de domaine dans une page.** La page orchestre, elle ne construit ni lignes ni cellules.
-- **Un seul descripteur admin par domaine**, dans `admin/` ; il alimente le module `core/admin-table`.
-- **Une seule présentation admin par concept.** Le Gallery possède la sienne ; hôtel et restaurant ne la dupliquent pas.
+- **Un seul descripteur admin par domaine**, dans `admin/` ; il alimente le module `core/admin-table`, puis `AdminTable` adapte ce modèle à `DataView`.
+- **Une seule présentation admin par concept**, composée avec `DataView`. Le Gallery possède la sienne ; hôtel et restaurant ne la dupliquent pas.
 - **Pas de wrapper purement transmetteur.** Si un composant ne fait que passer un `kind`, le passage se fait à l'appelant.
 - **Un seul propriétaire de l'ordre** des sections publiques et des ressources admin : le registre de `core`.
 - **Le test passe par le même seam que l'appelant.** Un test de module n'atteint pas l'implémentation privée.
@@ -66,7 +67,7 @@ Chaque phase garde `pnpm check` vert ; l'ancienne forme reste disponible jusqu'�
 | Phase | Expansion | Migration | Contraction |
 | --- | --- | --- | --- |
 | 1 — Présentations | `components/sections/` dans chaque module propriétaire | sections alimentées par les loaders du domaine | aucune section de domaine dans les composants partagés |
-| 2 — Tableau admin | descripteur `admin/columns.ts` par domaine + modèle complet dans `core/admin-table` | 19 pages importent le descripteur, `AdminTable` ne reçoit que `model` | supprimer les helpers `window.render…` et les anciens composants de liste |
+| 2 — Tableau admin | descripteur `admin/columns.ts` par domaine + modèle complet dans `core/admin-table` + `DataView` partagé | les pages importent le descripteur, `AdminTable` adapte `model` à `DataView` et les listes spécifiques composent `DataView` | supprimer les helpers `window.render…` et les anciens composants de liste |
 | 3 — Descripteurs admin | un `admin/` unique par domaine | faire consommer ce descripteur par le registre et le tableau | supprimer les descripteurs morts et les listes de chaînes cross-module |
 | 4 — Wrappers | registry des `kind` dans `core/presentation` | appels directs aux kinds publics | supprimer les forwarders et les seams admin sans appelant |
 | 5 — Gallery | un module admin Gallery paramétré par `sectionKey` | hôtel, restaurant et chambres passent par lui | supprimer `AdminGalleryPanel` et les payloads dupliqués |

@@ -1,18 +1,45 @@
 ---
+import { Icon } from 'astro-icon/components';
+import DataView from '@/components/admin/DataView.astro';
 import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { NativeSelect, NativeSelectOption } from '@/components/starwind/native-select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/starwind/table';
 import { t, LOCALES, type Locale } from '@/core/i18n';
 import type { GalleryImage } from '@/modules/gallery/domain';
 
-interface Props {
-  sectionKey: string;
-  images: GalleryImage[];
-  rooms: Array<{ id: string; slug: string }>;
-  lang: Locale;
+interface AdminGalleryImage extends GalleryImage {
+  translations?: ReadonlyArray<{
+    locale: string;
+    altText?: string | null;
+    caption?: string | null;
+  }>;
 }
 
-const { sectionKey, images, rooms, lang } = Astro.props;
+interface Props {
+  sectionKey: string;
+  images: ReadonlyArray<AdminGalleryImage>;
+  rooms: Array<{ id: string; slug: string }>;
+  lang: Locale;
+  entityId?: string;
+  query?: { q: string; page: string; sort: string };
+}
+
+const {
+  sectionKey,
+  images,
+  rooms,
+  lang,
+  entityId = '',
+  query = { q: '', page: '1', sort: 'name:asc' },
+} = Astro.props;
 const deleteLabel = t('common.delete', lang);
 const editLabel = t('common.edit', lang);
 const labels = {
@@ -22,32 +49,133 @@ const labels = {
   create: t('common.create', lang),
   update: t('common.update', lang),
   cancel: t('common.cancel', lang),
+  empty: t('gallery.empty', lang),
+  photo: t('adminGallery.photo', lang),
+  of: t('adminGallery.of', lang),
+  moveUp: t('adminGallery.moveUp', lang),
+  moveDown: t('adminGallery.moveDown', lang),
 };
+const editorImages = images.map((image) => ({
+  id: image.id,
+  sectionKey: image.sectionKey,
+  entityId: image.entityId,
+  imageUrl: image.imageUrl,
+  altText: image.altText,
+  caption: image.caption,
+  sortOrder: image.sortOrder,
+  isActive: image.isActive,
+  translations: (image.translations ?? []).map((item) => ({
+    locale: item.locale,
+    altText: item.altText,
+    caption: item.caption,
+  })),
+}));
+const emptyClass = 'rounded-xl border-2 border-dashed border-border p-12 text-center text-sm text-muted-foreground';
 ---
 
 <section
   class="rounded-xl border border-border bg-card p-5 shadow-sm"
   data-gallery-room-editor
-  data-config={JSON.stringify({ sectionKey, deleteLabel, editLabel, locales: LOCALES, labels })}
+  data-config={JSON.stringify({ sectionKey, entityId, deleteLabel, editLabel, locales: LOCALES, labels, images: editorImages })}
 >
   <h2 class="text-lg font-semibold">{t('gallery.rooms', lang)}</h2>
-  <NativeSelect id="gallery-room" aria-label={t('rooms.title', lang)} class="mt-4">
-    <NativeSelectOption value="">{t('gallery.rooms', lang)}</NativeSelectOption>
-    {rooms.map((room) => <NativeSelectOption value={room.id}>{room.slug}</NativeSelectOption>)}
-  </NativeSelect>
 
-  <div id="room-gallery-list" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    {images.map((image) => (
-      <div class="space-y-2 rounded-lg border border-border p-2">
-        <img src={image.imageUrl} alt={image.altText || ''} loading="lazy" class="h-32 w-full rounded object-cover" />
-        <p class="truncate text-xs text-muted-foreground">{image.imageUrl}</p>
-        <div class="flex gap-2">
-          <Button type="button" variant="ghost" size="sm" data-gallery-edit={JSON.stringify(image)}>{editLabel}</Button>
-          <Button type="button" variant="ghost" size="sm" data-gallery-delete={image.id}>{deleteLabel}</Button>
-        </div>
+  <form method="get" action="/admin/rooms" class="mt-4 flex flex-wrap items-center gap-2">
+    <input type="hidden" name="q" value={query.q} />
+    <input type="hidden" name="page" value={query.page} />
+    <input type="hidden" name="sort" value={query.sort} />
+    <NativeSelect id="gallery-room" name="entityId" aria-label={t('rooms.title', lang)} onchange="this.form.submit()">
+      <NativeSelectOption value="" selected={!entityId}>{t('gallery.rooms', lang)}</NativeSelectOption>
+      {rooms.map((room) => <NativeSelectOption value={room.id} selected={room.id === entityId}>{room.slug}</NativeSelectOption>)}
+    </NativeSelect>
+    <noscript><Button type="submit" size="sm">{t('common.view', lang)}</Button></noscript>
+  </form>
+
+  <DataView
+    tableLabel={t('common.tableView', lang)}
+    cardsLabel={t('common.cardsView', lang)}
+    listLabel={t('common.listView', lang)}
+    selectorLabel={t('common.displayMode', lang)}
+    showModeSelector={true}
+    class="mt-4"
+  >
+    <div slot="list" class="space-y-2">
+      {images.map((image, index) => (
+        <article class="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+          <img src={image.imageUrl} alt={image.altText || ''} loading="lazy" class="h-16 w-24 rounded border border-border object-cover" />
+          <div class="min-w-40 flex-1">
+            {image.caption && <p class="truncate text-sm font-medium">{image.caption}</p>}
+            <p class="truncate text-xs text-muted-foreground">{image.imageUrl}</p>
+            <p class="mt-1 text-[11px] text-muted-foreground">{labels.photo} {index + 1} {labels.of} {images.length}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            <Button type="button" variant="ghost" size="icon-sm" data-gallery-move="up" data-gallery-id={image.id} aria-label={labels.moveUp} disabled={index === 0}><Icon name="mdi:chevron-up" class="size-4" aria-hidden="true" /></Button>
+            <Button type="button" variant="ghost" size="icon-sm" data-gallery-move="down" data-gallery-id={image.id} aria-label={labels.moveDown} disabled={index === images.length - 1}><Icon name="mdi:chevron-down" class="size-4" aria-hidden="true" /></Button>
+            <Button type="button" variant="ghost" size="sm" data-gallery-edit={JSON.stringify(image)}>{editLabel}</Button>
+            <Button type="button" variant="ghost" size="sm" data-gallery-delete={image.id} class="text-destructive">{deleteLabel}</Button>
+          </div>
+        </article>
+      ))}
+      {images.length === 0 && <p class={emptyClass}>{labels.empty}</p>}
+    </div>
+
+    <div slot="table" class="overflow-hidden rounded-lg border border-border">
+      <Table aria-label={t('gallery.rooms', lang)}>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col" class="px-4 py-3">{labels.photo}</TableHead>
+            <TableHead scope="col" class="px-4 py-3">{labels.caption}</TableHead>
+            <TableHead scope="col" class="px-4 py-3">{t('common.imageUrl', lang)}</TableHead>
+            <TableHead scope="col" class="px-4 py-3">{t('common.sortOrder', lang)}</TableHead>
+            <TableHead scope="col" class="px-4 py-3">{t('common.actions', lang)}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {images.map((image, index) => (
+            <TableRow>
+              <TableCell class="px-4 py-3">
+                <img src={image.imageUrl} alt={image.altText || ''} loading="lazy" class="h-16 w-24 rounded border border-border object-cover" />
+              </TableCell>
+              <TableCell class="max-w-48 px-4 py-3">{image.caption || '—'}</TableCell>
+              <TableCell class="max-w-64 truncate px-4 py-3 text-xs text-muted-foreground">{image.imageUrl}</TableCell>
+              <TableCell class="px-4 py-3">{index + 1} {labels.of} {images.length}</TableCell>
+              <TableCell class="px-4 py-3">
+                <div class="flex items-center gap-1">
+                  <Button type="button" variant="ghost" size="icon-sm" data-gallery-move="up" data-gallery-id={image.id} aria-label={labels.moveUp} disabled={index === 0}><Icon name="mdi:chevron-up" class="size-4" aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" data-gallery-move="down" data-gallery-id={image.id} aria-label={labels.moveDown} disabled={index === images.length - 1}><Icon name="mdi:chevron-down" class="size-4" aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" data-gallery-edit={JSON.stringify(image)} aria-label={editLabel}><Icon name="mdi:pencil-outline" class="size-4" aria-hidden="true" /></Button>
+                  <Button type="button" variant="ghost" size="icon-sm" data-gallery-delete={image.id} aria-label={deleteLabel} class="text-destructive"><Icon name="mdi:delete-outline" class="size-4" aria-hidden="true" /></Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+          {images.length === 0 && (
+            <TableRow><TableCell colspan={5} class="p-12 text-center text-muted-foreground">{labels.empty}</TableCell></TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+
+    <div slot="cards">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {images.map((image, index) => (
+          <article class="space-y-2 rounded-lg border border-border p-2">
+            <img src={image.imageUrl} alt={image.altText || ''} loading="lazy" class="h-32 w-full rounded object-cover" />
+            <p class="text-xs text-muted-foreground">{labels.photo} {index + 1} {labels.of} {images.length}</p>
+            {image.caption && <p class="truncate text-sm font-medium">{image.caption}</p>}
+            <p class="truncate text-xs text-muted-foreground">{image.imageUrl}</p>
+            <div class="flex flex-wrap items-center gap-1">
+              <Button type="button" variant="ghost" size="icon-sm" data-gallery-move="up" data-gallery-id={image.id} aria-label={labels.moveUp} disabled={index === 0}><Icon name="mdi:chevron-up" class="size-4" aria-hidden="true" /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" data-gallery-move="down" data-gallery-id={image.id} aria-label={labels.moveDown} disabled={index === images.length - 1}><Icon name="mdi:chevron-down" class="size-4" aria-hidden="true" /></Button>
+              <Button type="button" variant="ghost" size="sm" data-gallery-edit={JSON.stringify(image)}>{editLabel}</Button>
+              <Button type="button" variant="ghost" size="sm" data-gallery-delete={image.id} class="text-destructive">{deleteLabel}</Button>
+            </div>
+          </article>
+        ))}
       </div>
-    ))}
-  </div>
+      {images.length === 0 && <p class={emptyClass}>{labels.empty}</p>}
+    </div>
+  </DataView>
 
   <form id="room-gallery-form" class="mt-4 space-y-3">
     <div class="flex flex-wrap gap-2">
@@ -77,34 +205,34 @@ const labels = {
 
   // Un script `define:vars` serait inline : Astro n'y résout pas les imports et
   // les boutons Créer/Modifier/Supprimer resteraient morts dans le navigateur.
-  // La configuration vient donc de l'attribut rendu par le module, jamais du code client.
+  // La configuration et les images SSR viennent donc de l'attribut du module.
   (function initGalleryRoomEditor() {
     const editor = document.querySelector<HTMLElement>('[data-gallery-room-editor]');
     if (!editor) return;
     const {
       sectionKey,
-      deleteLabel,
-      editLabel,
+      entityId,
       locales,
       labels,
+      images,
     }: {
       sectionKey: string;
-      deleteLabel: string;
-      editLabel: string;
+      entityId?: string;
       locales: string[];
       labels: { create: string; update: string; cancel: string; altText: string; caption: string; translations: string };
+      images: EditorImage[];
     } = JSON.parse(editor.dataset.config ?? '{}');
 
-    const roomSelect = editor.querySelector<HTMLSelectElement>('#gallery-room');
-    const list = editor.querySelector<HTMLElement>('#room-gallery-list');
     const form = editor.querySelector<HTMLFormElement>('#room-gallery-form');
     const submit = editor.querySelector<HTMLButtonElement>('#room-gallery-submit');
     const cancel = editor.querySelector<HTMLButtonElement>('#room-gallery-cancel');
-    if (!list || !form || !submit) return;
+    if (!form || !submit) return;
 
     type Translation = { locale: string; altText?: string | null; caption?: string | null };
     type EditorImage = {
       id: string;
+      sectionKey: string;
+      entityId?: string | null;
       imageUrl: string;
       altText?: string | null;
       caption?: string | null;
@@ -128,30 +256,12 @@ const labels = {
     // runtime est JSON : on conserve les mêmes appels qu'avant le correctif.
     type JsonAction<I, O> = (input: I) => Promise<{ data?: O; error?: { message?: string } }>;
     const galleryActions = actions as unknown as {
-      listGallery: JsonAction<{ sectionKey: string; entityId?: string }, EditorImage[]>;
       deleteGalleryImage: JsonAction<{ id: string }, { success: boolean }>;
       saveGalleryImage: JsonAction<SavePayload, { id: string }>;
     };
 
     const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-    const entityId = () => roomSelect?.value || undefined;
     let editing: EditorImage | null = null;
-
-    const escapeAttr = (value: unknown) => String(value ?? '')
-      .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#039;').replace(/</g, '&lt;');
-
-    function card(image: EditorImage) {
-      const byLocale = Object.fromEntries((image.translations || []).map((item) => [item.locale, item]));
-      const alt = byLocale[locales[0]]?.altText || image.altText || '';
-      return `<div class="space-y-2 rounded-lg border border-border p-2">
-        <img src="${escapeAttr(image.imageUrl)}" alt="${escapeAttr(alt)}" loading="lazy" class="h-32 w-full rounded object-cover" />
-        <p class="truncate text-xs text-muted-foreground">${escapeAttr(image.imageUrl)}</p>
-        <div class="flex gap-2">
-          <button type="button" data-gallery-edit='${escapeAttr(JSON.stringify(image))}' class="text-xs hover:underline">${editLabel}</button>
-          <button type="button" data-gallery-delete="${escapeAttr(image.id)}" class="text-xs text-destructive hover:underline">${deleteLabel}</button>
-        </div>
-      </div>`;
-    }
 
     function fill(image: EditorImage) {
       editing = image;
@@ -175,40 +285,69 @@ const labels = {
       if (cancel) cancel.hidden = true;
     }
 
-    function bindCards() {
-      list.querySelectorAll<HTMLButtonElement>('[data-gallery-edit]').forEach((button) => {
-        button.addEventListener('click', () => {
-          try { fill(JSON.parse(button.dataset.galleryEdit ?? '{}')); } catch { /* données invalides */ }
-        });
-      });
-      list.querySelectorAll<HTMLButtonElement>('[data-gallery-delete]').forEach((button) => {
-        button.addEventListener('click', async () => {
-          const id = button.dataset.galleryDelete;
-          if (!id) return;
-          await galleryActions.deleteGalleryImage({ id });
-          if (editing?.id === id) resetForm();
-          await reloadGallery();
-        });
-      });
+    function imagePayload(image: EditorImage, sortOrder = image.sortOrder ?? 0): SavePayload {
+      return {
+        id: image.id,
+        sectionKey: image.sectionKey || sectionKey,
+        entityId: image.entityId || entityId || undefined,
+        imageUrl: image.imageUrl,
+        altText: image.altText || undefined,
+        caption: image.caption || undefined,
+        sortOrder,
+        isActive: image.isActive ?? true,
+        translations: (image.translations ?? []).map((item) => ({
+          locale: item.locale,
+          altText: item.altText ?? '',
+          caption: item.caption ?? '',
+        })),
+      };
     }
 
-    async function reloadGallery() {
-      const response = await galleryActions.listGallery({ sectionKey, entityId: entityId() });
-      list.innerHTML = (response.data ?? []).map(card).join('');
-      bindCards();
+    async function moveImage(id: string, direction: string) {
+      const index = images.findIndex((image) => image.id === id);
+      const offset = direction === 'up' ? -1 : 1;
+      const current = images[index];
+      const neighbour = images[index + offset];
+      if (!current || !neighbour) return;
+      await galleryActions.saveGalleryImage(imagePayload(current, neighbour.sortOrder ?? index + offset));
+      await galleryActions.saveGalleryImage(imagePayload(neighbour, current.sortOrder ?? index));
+      window.location.reload();
     }
 
-    roomSelect?.addEventListener('change', () => { resetForm(); void reloadGallery(); });
+    editor.addEventListener('click', async (event) => {
+      const target = event.target as HTMLElement | null;
+      const editButton = target?.closest<HTMLButtonElement>('[data-gallery-edit]');
+      if (editButton) {
+        try { fill(JSON.parse(editButton.dataset.galleryEdit ?? '{}')); } catch { /* données invalides */ }
+        return;
+      }
+
+      const deleteButton = target?.closest<HTMLButtonElement>('[data-gallery-delete]');
+      if (deleteButton) {
+        const id = deleteButton.dataset.galleryDelete;
+        if (!id) return;
+        await galleryActions.deleteGalleryImage({ id });
+        if (editing?.id === id) resetForm();
+        window.location.reload();
+        return;
+      }
+
+      const moveButton = target?.closest<HTMLButtonElement>('[data-gallery-move]');
+      if (moveButton?.dataset.galleryId && moveButton.dataset.galleryMove) {
+        await moveImage(moveButton.dataset.galleryId, moveButton.dataset.galleryMove);
+      }
+    });
+
     cancel?.addEventListener('click', resetForm);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const payload: SavePayload = {
         sectionKey,
-        entityId: entityId(),
+        entityId: entityId || undefined,
         imageUrl: field('imageUrl').value.trim(),
         altText: field('altText').value.trim() || undefined,
         caption: field('caption').value.trim() || undefined,
-        sortOrder: editing?.sortOrder ?? 99,
+        sortOrder: editing?.sortOrder ?? Math.max(-1, ...images.map((image) => image.sortOrder ?? 0)) + 1,
         isActive: editing?.isActive ?? true,
         translations: locales.map((locale) => ({
           locale,
@@ -219,9 +358,7 @@ const labels = {
       if (editing?.id) payload.id = editing.id;
       await galleryActions.saveGalleryImage(payload);
       resetForm();
-      await reloadGallery();
+      window.location.reload();
     });
-
-    bindCards();
   })();
 </script>

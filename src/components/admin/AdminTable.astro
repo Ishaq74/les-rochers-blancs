@@ -14,6 +14,8 @@ import {
 import type { AdminTableModel } from '@/core/admin-table';
 import { t, type Locale } from '@/core/i18n';
 import { resolveSearchSurface } from '@/core/search';
+import DataView from './DataView.astro';
+import AdminTableRecord from './AdminTableRecord.astro';
 
 interface Props {
   lang: Locale;
@@ -34,86 +36,112 @@ const extraParams: Record<string, string> = {};
 for (const [key, value] of Object.entries(activeFilters)) {
   if (value && key !== 'page' && key !== 'q') extraParams[key] = value;
 }
+const listLabel = t('common.listView', lang);
+const tableLabel = t('common.tableView', lang);
+const cardsLabel = t('common.cardsView', lang);
 ---
 
-<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between" data-admin-table-scope={tableId}>
-  <form
-    method="get"
-    action={basePath}
-    class="flex w-full max-w-md flex-wrap gap-2"
-    role="search"
-    data-live-search-form
-    data-surface={surface}
-    data-base-path={basePath}
-    data-lang={lang}
-    data-page={String(page)}
-    data-extra={JSON.stringify(extraParams)}
-    data-results-label={t('common.results', lang)}
-  >
-    <div class="relative min-w-40 flex-1">
-      <Icon name="mdi:magnify" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} aria-label={t('common.search', lang)} class="ps-9" data-live-search-input />
-    </div>
-    {filters.map((filter) => (
-      <NativeSelect name={filter.param} aria-label={filter.label} class="w-auto">
-        {filter.options.map((option) => (
-          <NativeSelectOption value={option.value} selected={activeFilters[filter.param] === option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    ))}
-    <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
-      <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
-    </Button>
-    {hasQuery && (
-      <Button href={basePath} variant="outline" size="icon" aria-label={t('common.reset', lang)}>
-        <Icon name="mdi:close" class="size-4" aria-hidden="true" />
+<DataView
+  listLabel={listLabel}
+  tableLabel={tableLabel}
+  cardsLabel={cardsLabel}
+  selectorLabel={`${listLabel} / ${tableLabel} / ${cardsLabel}`}
+  showModeSelector={model.hasRows}
+>
+  <div slot="toolbar-start" data-admin-table-scope={tableId}>
+    <form
+      method="get"
+      action={basePath}
+      class="flex w-full max-w-md flex-wrap gap-2"
+      role="search"
+      data-live-search-form
+      data-surface={surface}
+      data-base-path={basePath}
+      data-lang={lang}
+      data-page={String(page)}
+      data-extra={JSON.stringify(extraParams)}
+      data-results-label={t('common.results', lang)}
+    >
+      <div class="relative min-w-40 flex-1">
+        <Icon name="mdi:magnify" class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input type="search" name="q" value={search} placeholder={t('common.searchPlaceholder', lang)} aria-label={t('common.search', lang)} class="ps-9" data-live-search-input />
+      </div>
+      {Object.entries(extraParams)
+        .filter(([key]) => !filters.some((filter) => filter.param === key))
+        .map(([key, value]) => <input type="hidden" name={key} value={value} />)}
+      {filters.map((filter) => (
+        <NativeSelect name={filter.param} aria-label={filter.label} class="w-auto">
+          {filter.options.map((option) => (
+            <NativeSelectOption value={option.value} selected={activeFilters[filter.param] === option.value}>
+              {option.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      ))}
+      <Button type="submit" size="icon" aria-label={t('common.search', lang)}>
+        <Icon name="mdi:magnify" class="size-4" aria-hidden="true" />
       </Button>
-    )}
-  </form>
-  <p class="text-sm text-muted-foreground" data-admin-count data-results-label={t('common.results', lang)}>{rowCount} {t('common.results', lang)}</p>
-</div>
+      {hasQuery && (
+        <Button href={basePath} variant="outline" size="icon" aria-label={t('common.reset', lang)}>
+          <Icon name="mdi:close" class="size-4" aria-hidden="true" />
+        </Button>
+      )}
+    </form>
+  </div>
+  <p slot="toolbar-end" class="text-sm text-muted-foreground" data-admin-table-scope={tableId} data-admin-count data-results-label={t('common.results', lang)}>{rowCount} {t('common.results', lang)}</p>
 
-<div class="mt-4 rounded-xl border border-border bg-card shadow-sm overflow-x-auto" data-admin-table-scope={tableId} data-admin-columns={JSON.stringify(columns.map((column) => column.key))} data-admin-actions={JSON.stringify(rowActions.map((action) => ({ kind: action.kind, label: action.label })))} data-admin-empty={labels.empty}>
-  <Table>
-    <TableHeader>
-      <TableRow>
-        {columns.map((column) => <TableHead class="px-4 py-3">{column.label}</TableHead>)}
-        {rowActions.length > 0 && <TableHead class="px-4 py-3">{labels.actions}</TableHead>}
-      </TableRow>
-    </TableHeader>
-    <TableBody data-admin-rows>
-      {model.hasRows
-        ? rows.map((row) => (
-            <TableRow class="border-b border-border hover:bg-muted/50">
-              {columns.map((column) => <TableCell class="px-4 py-3">{row[column.key] ?? '—'}</TableCell>)}
-              {rowActions.length > 0 && (
-                <TableCell class="px-4 py-3 space-x-2">
-                  {rowActions.map((action) => (
-                    <button
-                      type="button"
-                      data-admin-action={action.kind}
-                      data-id={row.id ?? ''}
-                      class={action.kind === 'delete'
-                        ? 'text-xs text-destructive hover:underline'
-                        : 'text-xs text-primary hover:underline'}
-                    >{action.label}</button>
-                  ))}
+  <div slot="list" class="flex flex-col gap-2" data-admin-rows data-admin-variant="list">
+    {model.hasRows
+      ? rows.map((row) => <AdminTableRecord row={row} columns={columns} actions={rowActions} variant="list" />)
+      : <p class="rounded-lg border border-border p-8 text-center text-muted-foreground">{labels.empty}</p>}
+  </div>
+
+  <div slot="table" class="rounded-xl border border-border bg-card shadow-sm overflow-x-auto" data-admin-table-scope={tableId} data-admin-columns={JSON.stringify(columns.map((column) => column.key))} data-admin-actions={JSON.stringify(rowActions.map((action) => ({ kind: action.kind, label: action.label })))} data-admin-empty={labels.empty}>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {columns.map((column) => <TableHead class="px-4 py-3">{column.label}</TableHead>)}
+          {rowActions.length > 0 && <TableHead class="px-4 py-3">{labels.actions}</TableHead>}
+        </TableRow>
+      </TableHeader>
+      <TableBody data-admin-rows data-admin-variant="table">
+        {model.hasRows
+          ? rows.map((row) => (
+              <TableRow class="border-b border-border hover:bg-muted/50">
+                {columns.map((column) => <TableCell class="px-4 py-3">{row[column.key] ?? '—'}</TableCell>)}
+                {rowActions.length > 0 && (
+                  <TableCell class="px-4 py-3 space-x-2">
+                    {rowActions.map((action) => (
+                      <button
+                        type="button"
+                        data-admin-action={action.kind}
+                        data-id={row.id ?? ''}
+                        class={action.kind === 'delete'
+                          ? 'text-xs text-destructive hover:underline'
+                          : 'text-xs text-primary hover:underline'}
+                      >{action.label}</button>
+                    ))}
+                  </TableCell>
+                )}
+              </TableRow>
+            ))
+          : (
+              <TableRow>
+                <TableCell colspan={columns.length + (rowActions.length > 0 ? 1 : 0)} class="p-8 text-center text-muted-foreground">
+                  {labels.empty}
                 </TableCell>
-              )}
-            </TableRow>
-          ))
-        : (
-            <TableRow>
-              <TableCell colspan={columns.length} class="p-8 text-center text-muted-foreground">
-                {labels.empty}
-              </TableCell>
-            </TableRow>
-          )}
-    </TableBody>
-  </Table>
-</div>
+              </TableRow>
+            )}
+      </TableBody>
+    </Table>
+  </div>
+
+  <div slot="cards" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-admin-rows data-admin-variant="cards">
+    {model.hasRows
+      ? rows.map((row) => <AdminTableRecord row={row} columns={columns} actions={rowActions} variant="cards" />)
+      : <p class="rounded-xl border border-border p-8 text-center text-muted-foreground sm:col-span-2 xl:col-span-3">{labels.empty}</p>}
+  </div>
+</DataView>
 
 {totalPages > 1 && (
   <nav class="mt-4 flex items-center justify-between text-sm text-muted-foreground" aria-label={t('common.results', lang)} data-admin-pagination data-admin-table-scope={tableId} data-admin-previous={t('common.previous', lang)} data-admin-next={t('common.next', lang)}>
@@ -149,14 +177,67 @@ for (const [key, value] of Object.entries(activeFilters)) {
     extraParams: Record<string, string>;
   }
 
-  function paint(payload: LivePayload, deps: LiveDeps, table: HTMLElement) {
+  interface LiveColumn {
+    key: string;
+    label: string;
+  }
+
+  function actionButton(action: { kind: string; label: string }, item: Record<string, unknown>) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.adminAction = action.kind;
+    button.dataset.id = String(item.id ?? '');
+    button.className = action.kind === 'delete'
+      ? 'text-xs text-destructive hover:underline'
+      : 'text-xs text-primary hover:underline';
+    button.textContent = action.label;
+    return button;
+  }
+
+  function recordFor(
+    item: Record<string, unknown>,
+    columns: LiveColumn[],
+    actions: Array<{ kind: string; label: string }>,
+    variant: 'list' | 'cards',
+  ) {
+    const article = document.createElement('article');
+    article.className = variant === 'list'
+      ? 'border border-border bg-card text-card-foreground shadow-sm rounded-lg px-4 py-3'
+      : 'border border-border bg-card text-card-foreground shadow-sm rounded-xl p-4';
+    const grid = document.createElement('div');
+    grid.className = variant === 'list' ? 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3' : 'grid gap-2';
+    columns.forEach((column, index) => {
+      const field = document.createElement('div');
+      field.className = 'min-w-0 text-sm';
+      const label = document.createElement('span');
+      label.className = 'me-2 text-muted-foreground';
+      label.textContent = column.label;
+      const value = document.createElement('span');
+      if (index === 0) value.className = 'font-medium text-foreground';
+      value.textContent = String(item[column.key] ?? '—');
+      field.append(label, value);
+      grid.append(field);
+    });
+    article.append(grid);
+    if (actions.length > 0) {
+      const footer = document.createElement('div');
+      footer.className = 'mt-3 flex flex-wrap gap-x-3 gap-y-2 border-t border-border pt-3';
+      footer.append(...actions.map((action) => actionButton(action, item)));
+      article.append(footer);
+    }
+    return article;
+  }
+
+  function paint(payload: LivePayload, deps: LiveDeps, source: HTMLElement) {
     const items = Array.isArray(payload.items) ? payload.items : [];
-    const scope = table.dataset.adminTableScope ?? '';
+    const scope = source.dataset.adminTableScope ?? '';
     const nodes = Array.from(document.querySelectorAll<HTMLElement>(`[data-admin-table-scope="${scope}"]`));
-    const tbody = nodes.flatMap((node) => Array.from(node.querySelectorAll<HTMLTableSectionElement>('[data-admin-rows]')))[0];
-    const count = nodes.flatMap((node) => Array.from(node.querySelectorAll<HTMLElement>('[data-admin-count]')))[0];
+    const table = nodes.find((node) => node.dataset.adminColumns !== undefined);
+    const dataView = table?.closest<HTMLElement>('.data-view');
+    const tbody = dataView?.querySelector<HTMLTableSectionElement>('tbody[data-admin-rows]');
+    const count = nodes.find((node) => node.dataset.adminCount !== undefined);
     const nav = nodes.find((node) => node.matches('[data-admin-pagination]'));
-    if (!tbody) return;
+    if (!table || !tbody || !dataView) return;
 
     let keys: string[] = [];
     try {
@@ -164,6 +245,8 @@ for (const [key, value] of Object.entries(activeFilters)) {
     } catch {
       keys = [];
     }
+    const headings = Array.from(table.querySelectorAll('thead th')).map((heading) => heading.textContent ?? '');
+    const columns = keys.map((key, index) => ({ key, label: headings[index] ?? key }));
     let actions: Array<{ kind: string; label: string }> = [];
     try {
       actions = JSON.parse(table.dataset.adminActions ?? '[]') as Array<{ kind: string; label: string }>;
@@ -183,17 +266,7 @@ for (const [key, value] of Object.entries(activeFilters)) {
       if (actions.length > 0) {
         const cell = document.createElement('td');
         cell.className = 'px-4 py-3 space-x-2';
-        for (const action of actions) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.dataset.adminAction = action.kind;
-          button.dataset.id = String(item.id ?? '');
-          button.className = action.kind === 'delete'
-            ? 'text-xs text-destructive hover:underline'
-            : 'text-xs text-primary hover:underline';
-          button.textContent = action.label;
-          cell.append(button);
-        }
+        cell.append(...actions.map((action) => actionButton(action, item)));
         row.append(cell);
       }
       return row;
@@ -202,14 +275,29 @@ for (const [key, value] of Object.entries(activeFilters)) {
     if (rows.length === 0) {
       const row = document.createElement('tr');
       const cell = document.createElement('td');
-      cell.colSpan = keys.length || 1;
+      cell.colSpan = keys.length + (actions.length > 0 ? 1 : 0) || 1;
       cell.className = 'p-8 text-center text-muted-foreground';
       cell.textContent = table.dataset.adminEmpty ?? '';
       row.append(cell);
       rows.push(row);
     }
     tbody.replaceChildren(...rows);
-    bindAdminTableActions(tbody);
+
+    for (const variant of ['list', 'cards'] as const) {
+      const root = dataView.querySelector<HTMLElement>(`[data-admin-variant="${variant}"]`);
+      if (!root) continue;
+      if (items.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = variant === 'list'
+          ? 'rounded-lg border border-border p-8 text-center text-muted-foreground'
+          : 'rounded-xl border border-border p-8 text-center text-muted-foreground sm:col-span-2 xl:col-span-3';
+        empty.textContent = table.dataset.adminEmpty ?? '';
+        root.replaceChildren(empty);
+      } else {
+        root.replaceChildren(...items.map((item) => recordFor(item, columns, actions, variant)));
+      }
+    }
+    bindAdminTableActions(dataView);
 
     if (count && payload.pagination) {
       const total = payload.pagination.total ?? items.length;

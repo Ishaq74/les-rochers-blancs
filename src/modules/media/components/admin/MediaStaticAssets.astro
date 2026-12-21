@@ -1,0 +1,124 @@
+---
+import DataView from '@/components/admin/DataView.astro';
+import { t, type Locale } from '@/core/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const i18n = {
+  title: t('media.staticAssets', lang),
+  staticAsset: t('media.staticAsset', lang),
+  filename: t('media.filename', lang),
+  copyUrl: t('media.copyUrl', lang),
+  tableView: t('common.tableView', lang),
+  listView: t('common.listView', lang),
+  cardsView: t('common.cardsView', lang),
+  displayMode: t('common.displayMode', lang),
+};
+
+const staticAssetsModules = import.meta.glob('../../../../assets/**/*.{jpg,jpeg,png,webp,gif,svg,avif}', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string | { src?: string }>;
+
+const staticAssets = Object.entries(staticAssetsModules)
+  .map(([path, mod]) => {
+    const url = typeof mod === 'string' ? mod : mod?.src || '';
+    return {
+      path,
+      url,
+      name: path.split('/').pop() || path,
+    };
+  })
+  .filter((asset) => Boolean(asset.url))
+  .sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<section class="border-t border-border pt-6" aria-labelledby="media-static-assets-title">
+  <h2 id="media-static-assets-title" class="mb-4 text-lg font-semibold">{i18n.title}</h2>
+  <DataView
+    tableLabel={i18n.tableView}
+    listLabel={i18n.listView}
+    cardsLabel={i18n.cardsView}
+    selectorLabel={i18n.displayMode}
+    showModeSelector
+  >
+    <div slot="table" class="overflow-x-auto rounded-lg border border-border bg-card">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-border text-left text-muted-foreground">
+            <th scope="col" class="px-3 py-2">{i18n.filename}</th>
+            <th scope="col" class="px-3 py-2">{i18n.staticAsset}</th>
+            <th scope="col" class="px-3 py-2">{i18n.copyUrl}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {staticAssets.map((asset) => (
+            <tr class="border-t border-border first:border-t-0">
+              <td class="px-3 py-2">
+                <div class="flex items-center gap-3">
+                  <img src={asset.url} alt="" class="size-10 rounded-md bg-muted object-cover" loading="lazy" />
+                  <span class="font-medium">{asset.name}</span>
+                </div>
+              </td>
+              <td class="max-w-64 truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={asset.path}>{asset.path}</td>
+              <td class="px-3 py-2">
+                <button
+                  type="button"
+                  class="rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                  data-copy-static={asset.url}
+                  title={asset.path}
+                  aria-label={`${i18n.copyUrl} — ${asset.name}`}
+                >
+                  {i18n.copyUrl}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <ul slot="list" class="divide-y divide-border rounded-lg border border-border bg-card">
+      {staticAssets.map((asset) => (
+        <li class="flex items-center gap-3 p-3">
+          <img src={asset.url} alt="" class="size-12 shrink-0 rounded-md bg-muted object-cover" loading="lazy" />
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium" title={asset.name}>{asset.name}</p>
+            <p class="text-xs text-muted-foreground">{i18n.staticAsset}</p>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
+            data-copy-static={asset.url}
+            title={asset.path}
+            aria-label={`${i18n.copyUrl} — ${asset.name}`}
+          >
+            {i18n.copyUrl}
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    <div slot="cards" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {staticAssets.map((asset) => (
+        <button
+          type="button"
+          class="group rounded-lg border border-border bg-card overflow-hidden text-left hover:border-primary transition-colors"
+          data-copy-static={asset.url}
+          title={asset.path}
+        >
+          <div class="aspect-square bg-muted overflow-hidden">
+            <img src={asset.url} alt={asset.name} class="h-full w-full object-cover transition-transform group-hover:scale-105" loading="lazy" />
+          </div>
+          <div class="p-3">
+            <p class="text-sm font-medium truncate mb-1" title={asset.name}>{asset.name}</p>
+            <p class="text-xs text-muted-foreground">{i18n.staticAsset}</p>
+          </div>
+        </button>
+      ))}
+    </div>
+  </DataView>
+</section>

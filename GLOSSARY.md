@@ -85,5 +85,5 @@ Une présentation resserrée d'un **Post**, centrée sur le texte et sa progress
 _Avoid_: lecteur, reader, article plein écran
 
 **Tableau d'administration**:
-La présentation partagée d'une liste dans l'administration : colonnes fournies par le domaine, état vide et pagination possédés par le module commun, filtres portés par l'URL.
+La présentation partagée d'une liste dans l'administration : colonnes fournies par le domaine, état vide et pagination possédés par le module commun, filtres portés par l'URL, et choix entre liste compacte, tableau et cartes.
 _Avoid_: table admin, datatable, grille d'administration

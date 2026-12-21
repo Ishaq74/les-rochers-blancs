@@ -87,4 +87,10 @@ Le tableau du §6 décrit l'avant-tranche. Ce qui est désormais livré et fusio
 | Avis / réactions | `post_reviews`, votes utiles, `post_reactions` (une réaction par compte), barre de partage | `src/db/schema.ts`, `drizzle/0000_init.sql` (migration initiale unique), `src/modules/blog/components/single` |
 | SEO rédactionnel | Skill dédié, titres 60–80 caractères, intro Who/What/When/Where/Why | `.agents/skills/seo-writing/SKILL.md` |
 
-La galerie autonome a elle aussi été complétée : textes alternatifs et légendes localisés, seed déterministe, JSON-LD `ImageGallery` et lien dans la navbar. Le carrousel de la section chambres utilisait déjà ces images. `BLOG_TODO.md` a été supprimé : ses points sont traités. Aucun écart fonctionnel documenté ne reste ouvert. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.
+La galerie autonome a elle aussi été complétée : textes alternatifs et légendes localisées, seed déterministe, JSON-LD `ImageGallery` et lien dans la navbar. Le carrousel de la section chambres utilisait déjà ces images. `BLOG_TODO.md` a été supprimé : ses points sont traités. Aucun écart fonctionnel documenté ne reste ouvert. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.
+
+## 8. DataView admin (2026-12-21)
+
+Référence figée à `Ishaq74/atlaselle@e772774a0474818716f600a92f06b0fd432745c1` : `src/components/molecules/DataView/DataView.astro`, son barrel et `tests/unit/dataview-slots-contract.test.ts`. Le composant fournit les slots `toolbar-start`, `toolbar-end`, `list`, `table` et `cards`, un sélecteur Starwind, un breakpoint à 768 px et la persistance `atlaselle:admin:data-view`. La pagination reste chez l'appelant. Le seul portage nécessaire dans la primitive locale est le prop `label` de `SelectTrigger`, qui alimente son `aria-label`.
+
+La reprise locale se limite à ce composant et à son contrat de slots : `AdminTable` adapte le modèle existant, tandis que les listes spécifiques composent `DataView` dans leur module. Le registre générique de ressources et de capacités d'Atlaselle reste explicitement hors périmètre (§4 et ADR 0003).

@@ -5,10 +5,9 @@
  * toggle metadata (labels, icons, spacing) used by every public listing and
  * reader. The resolver is pure: a caller supplies a source that knows how to
  * read a stored string, and the module decides whether that string is
- * trustworthy. Cookies are the only storage used by declared presentations,
- * read at render time. Admin lists are server-rendered tables: their view
- * kinds, storage keys and toggle helpers were retired with the admin view
- * switches.
+ * trustworthy. Cookies are the only storage used by declared public
+ * presentations, read at render time. Admin list/table/cards modes are owned
+ * separately by components/admin/DataView.astro (ADR 0003).
  */
 
 export type PresentationKind =

@@ -5,7 +5,7 @@ import { AdminTable } from '@/components/admin';
 import { buildAdminTableModel } from '@/core/admin-table';
 import { t } from '@/core/i18n';
 import { UPLOAD_FILES_FIELD } from '@/modules/media/actions';
-import { mediaTable } from '@/modules/media/admin';
+import { MediaStaticAssets, mediaTable } from '@/modules/media/admin';
 import { mediaLoaders } from '@/modules/media/loaders';
 
 const lang = 'fr';
@@ -48,8 +48,6 @@ const i18n = {
   noMediaFound: t('media.noMediaFound', lang),
   noMediaDescription: t('media.noMediaDescription', lang),
   uploadFirstMedia: t('media.uploadFirstMedia', lang),
-  staticAssets: t('media.staticAssets', lang),
-  staticAsset: t('media.staticAsset', lang),
   selectFiles: t('media.selectFiles', lang),
   folder: t('media.folder', lang),
   filename: t('media.filename', lang),
@@ -70,23 +68,6 @@ const i18n = {
   gridCountSuffix: t('media.gridCountSuffix', lang),
   sizeUnit: t('media.sizeUnit', lang),
 };
-
-const staticAssetsModules = import.meta.glob('../../assets/**/*.{jpg,jpeg,png,webp,gif,svg,avif}', {
-  eager: true,
-  import: 'default',
-}) as Record<string, string | { src?: string }>;
-
-const staticAssets = Object.entries(staticAssetsModules)
-  .map(([path, mod]) => {
-    const url = typeof mod === 'string' ? mod : mod?.src || '';
-    return {
-      path,
-      url,
-      name: path.split('/').pop() || path,
-    };
-  })
-  .filter((asset) => Boolean(asset.url))
-  .sort((a, b) => a.name.localeCompare(b.name));
 ---
 
 <AdminLayout title={`${i18n.mediaLibrary} - ${i18n.admin}`}>
@@ -107,28 +88,7 @@ const staticAssets = Object.entries(staticAssetsModules)
 
     <AdminTable lang={lang} model={table} />
 
-    <!-- Static Assets Section -->
-    <div class="border-t pt-6">
-      <h2 class="text-lg font-semibold mb-4">{i18n.staticAssets}</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-        {staticAssets.map((asset) => (
-          <button
-            type="button"
-            class="group rounded-lg border border-border bg-card overflow-hidden text-left hover:border-primary transition-colors"
-            data-copy-static={asset.url}
-            title={asset.path}
-          >
-            <div class="aspect-square bg-muted overflow-hidden">
-              <img src={asset.url} alt={asset.name} class="h-full w-full object-cover transition-transform group-hover:scale-105" loading="lazy" />
-            </div>
-            <div class="p-3">
-              <p class="text-sm font-medium truncate mb-1" title={asset.name}>{asset.name}</p>
-              <p class="text-xs text-muted-foreground">{i18n.staticAsset}</p>
-            </div>
-          </button>
-        ))}
-      </div>
-    </div>
+    <MediaStaticAssets lang={lang} />
   </div>
 
   <!-- Upload Dialog -->

@@ -12,8 +12,9 @@ import { hotelLoaders } from '@/modules/hotel/loaders';
 const page = Number(Astro.url.searchParams.get('page') ?? '1') || 1;
 const search = Astro.url.searchParams.get('q')?.trim() ?? '';
 const sort = Astro.url.searchParams.get('sort') ?? 'name:asc';
+const entityId = Astro.url.searchParams.get('entityId')?.trim() || undefined;
 const [roomGallery, rooms, roomResult, extraResult] = await Promise.all([
-  galleryLoaders.listAdminGallery('rooms'),
+  galleryLoaders.listAdminGallery('rooms', entityId),
   contentLoaders.listRooms(),
   hotelLoaders.listAdminRooms({ page, search, sort, limit: 20 }),
   hotelLoaders.listAdminRoomExtras({ page, search, limit: 20 }),
@@ -27,7 +28,7 @@ const roomTableModel = buildAdminTableModel({
   lang,
   basePath: '/admin/rooms',
   search,
-  activeFilters: { sort },
+  activeFilters: { sort, entityId: entityId ?? '' },
 });
 const extraTableModel = buildAdminTableModel({
   descriptor: roomExtraTable,
@@ -35,7 +36,7 @@ const extraTableModel = buildAdminTableModel({
   lang,
   basePath: '/admin/rooms',
   search,
-  activeFilters: { sort },
+  activeFilters: { sort, entityId: entityId ?? '' },
 });
 
 const i18n = {
@@ -67,7 +68,7 @@ const i18n = {
     </div>
     <AdminTable lang={lang} model={extraTableModel} />
 
-    <GalleryRoomEditor sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} />
+    <GalleryRoomEditor sectionKey="rooms" images={roomGallery} rooms={rooms} lang={lang} entityId={entityId} query={{ q: search, page: String(page), sort }} />
   </div>
 
   <!-- Room Dialog -->

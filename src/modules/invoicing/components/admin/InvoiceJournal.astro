@@ -1,5 +1,6 @@
 ---
-import { getIntlLocale, type Locale } from '@/core/i18n';
+import DataView from '@/components/admin/DataView.astro';
+import { getIntlLocale, t, type Locale } from '@/core/i18n';
 import { invoiceJournalLabels } from '../../admin';
 import type { InvoiceEvent } from '../../domain';
 
@@ -27,27 +28,81 @@ const formatDate = (value: unknown) => {
     <h2 id="invoice-journal-title" class="text-lg font-semibold">{labels.title} — {invoiceNumber}</h2>
     <p class="text-sm text-muted-foreground">{labels.subtitle}</p>
   </div>
-  <table class="w-full text-sm">
-    <thead>
-      <tr class="text-left text-muted-foreground">
-        <th scope="col" class="py-2 pr-4">{labels.date}</th>
-        <th scope="col" class="py-2 pr-4">{labels.event}</th>
-        <th scope="col" class="py-2 pr-4">{labels.document}</th>
-        <th scope="col" class="py-2">{labels.detail}</th>
-      </tr>
-    </thead>
-    <tbody>
+  <DataView
+    tableLabel={t('common.tableView', lang)}
+    listLabel={t('common.listView', lang)}
+    cardsLabel={t('common.cardsView', lang)}
+    selectorLabel={t('common.displayMode', lang)}
+    showModeSelector
+  >
+    <div slot="table" class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-muted-foreground">
+            <th scope="col" class="py-2 pr-4">{labels.date}</th>
+            <th scope="col" class="py-2 pr-4">{labels.event}</th>
+            <th scope="col" class="py-2 pr-4">{labels.document}</th>
+            <th scope="col" class="py-2">{labels.detail}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.length === 0 && (
+            <tr><td colspan="4" class="py-3 text-muted-foreground">{labels.empty}</td></tr>
+          )}
+          {events.map((event) => (
+            <tr class="border-t border-border">
+              <td class="py-2 pr-4">{formatDate(event.occurredAt)}</td>
+              <td class="py-2 pr-4">{labels.types[event.eventType]}</td>
+              <td class="py-2 pr-4">{event.documentNumber}</td>
+              <td class="py-2">{event.detail ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <ul slot="list" class="divide-y divide-border rounded-md border border-border">
       {events.length === 0 && (
-        <tr><td colspan="4" class="py-3 text-muted-foreground">{labels.empty}</td></tr>
+        <li class="p-3 text-sm text-muted-foreground">{labels.empty}</li>
       )}
       {events.map((event) => (
-        <tr class="border-t border-border">
-          <td class="py-2 pr-4">{formatDate(event.occurredAt)}</td>
-          <td class="py-2 pr-4">{labels.types[event.eventType]}</td>
-          <td class="py-2 pr-4">{event.documentNumber}</td>
-          <td class="py-2">{event.detail ?? '—'}</td>
-        </tr>
+        <li class="space-y-2 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-medium">{labels.types[event.eventType]}</span>
+            <span class="text-xs text-muted-foreground"><span class="sr-only">{labels.date} : </span>{formatDate(event.occurredAt)}</span>
+          </div>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt class="text-muted-foreground">{labels.document}</dt>
+            <dd class="font-mono">{event.documentNumber}</dd>
+            <dt class="text-muted-foreground">{labels.detail}</dt>
+            <dd>{event.detail ?? '—'}</dd>
+          </dl>
+        </li>
       ))}
-    </tbody>
-  </table>
+    </ul>
+
+    <div slot="cards" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {events.length === 0 && (
+        <p class="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">{labels.empty}</p>
+      )}
+      {events.map((event) => (
+        <article class="space-y-3 rounded-md border border-border bg-background p-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h3 class="text-sm font-medium">{labels.types[event.eventType]}</h3>
+            <span class="text-xs text-muted-foreground"><span class="sr-only">{labels.date} : </span>{formatDate(event.occurredAt)}</span>
+          </div>
+          <dl class="space-y-2 text-sm">
+            <div>
+              <dt class="text-xs text-muted-foreground">{labels.document}</dt>
+              <dd class="font-mono">{event.documentNumber}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted-foreground">{labels.detail}</dt>
+              <dd>{event.detail ?? '—'}</dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+    </div>
+  </DataView>
 </section>

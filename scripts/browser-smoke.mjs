@@ -121,13 +121,27 @@ async function action(name, body) {
 }
 
 async function click(selector) {
+  const visibleSelector = `(() => [...document.querySelectorAll(${JSON.stringify(selector)})]
+    .some((candidate) => {
+      const style = getComputedStyle(candidate);
+      const rect = candidate.getBoundingClientRect();
+      return !candidate.hidden && style.display !== 'none' && style.visibility !== 'hidden'
+        && rect.width > 0 && rect.height > 0;
+    }))()`;
+  await waitFor(async () => await evaluate(visibleSelector) === true, 10000, `visible ${selector}`);
   const clicked = await evaluate(`(() => {
-    const el = document.querySelector(${JSON.stringify(selector)});
+    const candidates = [...document.querySelectorAll(${JSON.stringify(selector)})];
+    const el = candidates.find((candidate) => {
+      const style = getComputedStyle(candidate);
+      const rect = candidate.getBoundingClientRect();
+      return !candidate.hidden && style.display !== 'none' && style.visibility !== 'hidden'
+        && rect.width > 0 && rect.height > 0;
+    });
     if (!el) return false;
     el.click();
     return true;
   })()`);
-  if (!clicked) throw new Error(`element not found: ${selector}`);
+  if (!clicked) throw new Error(`visible element not found: ${selector}`);
 }
 
 /** Read-only verification of the effect of a real browser row-action click. */
@@ -245,6 +259,42 @@ async function run() {
   await action('issueInvoice', { id: invoiceId });
   await goto('/admin/invoices');
 
+  const dataView = await evaluate(`(() => {
+    const root = document.querySelector('.data-view');
+    const select = root?.querySelector('[data-slot="select"].data-view-mode select');
+    return {
+      modes: [...root?.querySelectorAll(':scope > [data-view]') ?? []].map((view) => view.dataset.view),
+      options: [...select?.options ?? []].map((option) => option.value),
+      mode: root?.dataset.mode,
+    };
+  })()`);
+  check('DataView uses the Starwind selector with list, table and cards',
+    ['list', 'table', 'cards'].every((mode) => dataView.modes.includes(mode) && dataView.options.includes(mode)),
+    JSON.stringify(dataView));
+  const cardsMode = await evaluate(`(() => {
+    const root = document.querySelector('.data-view');
+    const select = root?.querySelector('[data-slot="select"].data-view-mode select');
+    if (!root || !select) return false;
+    select.dispatchEvent(new CustomEvent('starwind-select:change', {
+      bubbles: true, detail: { value: 'cards' },
+    }));
+    return root.dataset.mode === 'cards'
+      && root.querySelector('[data-view="cards"]').hidden === false
+      && localStorage.getItem('atlaselle:admin:data-view') === 'cards';
+  })()`);
+  check('DataView cards mode is visible and persisted', cardsMode);
+  await goto('/admin/invoices');
+  check('DataView restores the stored mode after reload',
+    await evaluate("document.querySelector('.data-view')?.dataset.mode === 'cards'"));
+  await evaluate(`(() => {
+    const root = document.querySelector('.data-view');
+    const select = root?.querySelector('[data-slot="select"].data-view-mode select');
+    select?.dispatchEvent(new CustomEvent('starwind-select:change', {
+      bubbles: true, detail: { value: 'table' },
+    }));
+    localStorage.removeItem('atlaselle:admin:data-view');
+  })()`);
+
   await click(`[data-admin-action="emit"][data-id="${invoiceId}"]`);
   await sleep(1200);
   const emitted = await evaluate(`(async () => {
@@ -303,6 +353,7 @@ async function run() {
     await evaluate(`!!document.querySelector('[data-admin-action="issue"][data-id="${lifecycleId}"]')`));
   await click(`[data-admin-action="issue"][data-id="${lifecycleId}"]`);
   await waitFor(() => evaluate(`location.search.includes('journal=${lifecycleId}')`), 15000, 'issue navigation');
+  await waitFor(() => evaluate("document.body.innerText.includes('Émission')"), 15000, 'issue journal content');
   check('issue row action journals the emission',
     (await evaluate('document.body.innerText')).includes('Émission'));
   await goto('/admin/invoices');
@@ -310,12 +361,14 @@ async function run() {
 
   await click(`[data-admin-action="credit-note"][data-id="${lifecycleId}"]`);
   await waitFor(() => evaluate(`location.search.includes('journal=${lifecycleId}')`), 15000, 'credit-note navigation');
-  const correctionPage = await evaluate('document.body.innerText');
   const credits = await invoiceCorrections(lifecycleId, 'credit');
   check('credit-note row action creates a numbered avoir',
     credits.length === 1 && /^F-\d{4}-\d{3}$/.test(credits[0].number), JSON.stringify(credits));
+  await waitFor(() => evaluate(`document.body.innerText.includes(${JSON.stringify(credits[0]?.number ?? '')})`),
+    15000, 'credit note history content');
   check('credit note is visible in the invoice correction history',
-    correctionPage.includes('Avoirs et annulations') && correctionPage.includes(credits[0]?.number ?? ''));
+    (await evaluate('document.body.innerText')).includes('Avoirs et annulations')
+      && (await evaluate('document.body.innerText')).includes(credits[0]?.number ?? ''));
 
   await goto('/admin/invoices');
   await click(`[data-admin-action="cancel"][data-id="${lifecycleId}"]`);
@@ -420,6 +473,7 @@ async function run() {
 
   // ---- Review vote toggle through the real button ----
   await goto(POST);
+  await click('[data-tabs-trigger][data-value="reviews"]');
   const beforeVote = await evaluate(`(() => {
     const b = document.querySelector('[data-helpful]');
     return { pressed: b?.getAttribute('aria-pressed'), count: Number(b?.querySelector('[data-helpful-count]')?.textContent ?? -1) };
@@ -456,14 +510,16 @@ async function run() {
   }
   await goto('/admin/reviews');
   const reviewToDelete = await evaluate(`(() => {
-    const button = document.querySelector('button[data-admin-action="delete"]');
+    const button = [...document.querySelectorAll('button[data-admin-action="delete"]')]
+      .find((candidate) => candidate.getClientRects().length > 0);
     if (!button) return null;
     try { return JSON.parse(button.dataset.id ?? '{}').id ?? null; } catch { return null; }
   })()`);
   if (!reviewToDelete) throw new Error('no pending review is available for the delete check');
   const deleteClicked = await evaluate(`(() => {
     const button = [...document.querySelectorAll('button[data-admin-action="delete"]')]
-      .find((el) => (el.dataset.id ?? '').includes(${JSON.stringify(reviewToDelete)}));
+      .find((el) => (el.dataset.id ?? '').includes(${JSON.stringify(reviewToDelete)})
+        && el.getClientRects().length > 0);
     if (!button) return false;
     button.click();
     return true;

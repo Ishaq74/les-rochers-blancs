@@ -1,5 +1,6 @@
 ---
-import { getIntlLocale, type Locale } from '@/core/i18n';
+import DataView from '@/components/admin/DataView.astro';
+import { getIntlLocale, t, type Locale } from '@/core/i18n';
 import type { invoicingLoaders } from '../../loaders';
 
 interface Props {
@@ -25,29 +26,89 @@ const kindLabel = (kind: string) => kind === 'cancellation' ? 'Annulation' : 'Av
     <h2 id="invoice-corrections-title" class="text-lg font-semibold">Avoirs et annulations — {invoiceNumber}</h2>
     <p class="text-sm text-muted-foreground">Corrections de la facture : chaque avoir ou annulation porte son propre numéro et ne modifie pas l’original.</p>
   </div>
-  <table class="w-full text-sm">
-    <thead>
-      <tr class="text-left text-muted-foreground">
-        <th scope="col" class="py-2 pr-4">Date</th>
-        <th scope="col" class="py-2 pr-4">Type</th>
-        <th scope="col" class="py-2 pr-4">Numéro</th>
-        <th scope="col" class="py-2 pr-4">Motif</th>
-        <th scope="col" class="py-2">Total</th>
-      </tr>
-    </thead>
-    <tbody>
+  <DataView
+    tableLabel={t('common.tableView', lang)}
+    listLabel={t('common.listView', lang)}
+    cardsLabel={t('common.cardsView', lang)}
+    selectorLabel={t('common.displayMode', lang)}
+    showModeSelector
+  >
+    <div slot="table" class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-muted-foreground">
+            <th scope="col" class="py-2 pr-4">Date</th>
+            <th scope="col" class="py-2 pr-4">Type</th>
+            <th scope="col" class="py-2 pr-4">Numéro</th>
+            <th scope="col" class="py-2 pr-4">Motif</th>
+            <th scope="col" class="py-2">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {notes.length === 0 && (
+            <tr><td colspan="5" class="py-3 text-muted-foreground">Aucun avoir ni annulation pour cette facture.</td></tr>
+          )}
+          {notes.map((note) => (
+            <tr class="border-t border-border" data-correction-kind={note.kind} data-correction-number={note.number}>
+              <td class="py-2 pr-4">{formatDate(note.issuedAt)}</td>
+              <td class="py-2 pr-4">{kindLabel(note.kind)}</td>
+              <td class="py-2 pr-4 font-mono">{note.number}</td>
+              <td class="py-2 pr-4">{note.reason ?? '—'}</td>
+              <td class="py-2">{note.total} €</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <ul slot="list" class="divide-y divide-border rounded-md border border-border">
       {notes.length === 0 && (
-        <tr><td colspan="5" class="py-3 text-muted-foreground">Aucun avoir ni annulation pour cette facture.</td></tr>
+        <li class="p-3 text-sm text-muted-foreground">Aucun avoir ni annulation pour cette facture.</li>
       )}
       {notes.map((note) => (
-        <tr class="border-t border-border" data-correction-kind={note.kind} data-correction-number={note.number}>
-          <td class="py-2 pr-4">{formatDate(note.issuedAt)}</td>
-          <td class="py-2 pr-4">{kindLabel(note.kind)}</td>
-          <td class="py-2 pr-4 font-mono">{note.number}</td>
-          <td class="py-2 pr-4">{note.reason ?? '—'}</td>
-          <td class="py-2">{note.total} €</td>
-        </tr>
+        <li class="space-y-2 p-3" data-correction-kind={note.kind} data-correction-number={note.number}>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-medium">{kindLabel(note.kind)}</span>
+            <span class="font-mono text-sm">{note.number}</span>
+          </div>
+          <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt class="text-muted-foreground">Date</dt>
+            <dd>{formatDate(note.issuedAt)}</dd>
+            <dt class="text-muted-foreground">Motif</dt>
+            <dd>{note.reason ?? '—'}</dd>
+            <dt class="text-muted-foreground">Total</dt>
+            <dd>{note.total} €</dd>
+          </dl>
+        </li>
       ))}
-    </tbody>
-  </table>
+    </ul>
+
+    <div slot="cards" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {notes.length === 0 && (
+        <p class="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground sm:col-span-2 xl:col-span-3">Aucun avoir ni annulation pour cette facture.</p>
+      )}
+      {notes.map((note) => (
+        <article class="space-y-3 rounded-md border border-border bg-background p-3" data-correction-kind={note.kind} data-correction-number={note.number}>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h3 class="text-sm font-medium">{kindLabel(note.kind)}</h3>
+            <span class="text-sm font-semibold">{note.total} €</span>
+          </div>
+          <dl class="space-y-2 text-sm">
+            <div>
+              <dt class="text-xs text-muted-foreground">Date</dt>
+              <dd>{formatDate(note.issuedAt)}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted-foreground">Numéro</dt>
+              <dd class="font-mono">{note.number}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted-foreground">Motif</dt>
+              <dd>{note.reason ?? '—'}</dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+    </div>
+  </DataView>
 </section>
