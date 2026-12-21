@@ -206,7 +206,7 @@
     "title": "اتصل بنا",
     "subtitle": "نحن في خدمتكم",
     "addressLabel": "العنوان",
-    "addressValue": "طريق سيمنوز، 74000 آنسي، فرنسا",
+    "addressValue": "Le Semnoz, 74540 Viuz-la-Chiesaz, France",
     "phoneLabel": "الهاتف",
     "phoneValue": "+33 4 50 XX XX XX",
     "emailLabel": "البريد الإلكتروني",
@@ -1307,7 +1307,7 @@
         "items": [
           {
             "question": "ناشر الموقع",
-            "answer": "Les Rochers Blancs — فندق ومطعم\nالعنوان: سيمنوز، 74000 أنيسي، أوت سافوا، فرنسا\nالهاتف: انظر قسم الاتصال\nالبريد الإلكتروني: انظر قسم الاتصال\nالشكل القانوني: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nرقم ضريبة القيمة المضافة: {{legal_vat}}\nمدير النشر: {{legal_publishing_director}}"
+            "answer": "Les Rochers Blancs — فندق ومطعم\nالعنوان: Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France\nالهاتف: انظر قسم الاتصال\nالبريد الإلكتروني: انظر قسم الاتصال\nالشكل القانوني: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nرقم ضريبة القيمة المضافة: {{legal_vat}}\nمدير النشر: {{legal_publishing_director}}"
           },
           {
             "question": "مستضيف الموقع",
@@ -1338,7 +1338,7 @@
         "items": [
           {
             "question": "المسؤول عن المعالجة",
-            "answer": "المسؤول عن معالجة البيانات الشخصية هو:\n\nLes Rochers Blancs\nالعنوان: سيمنوز، 74000 أنيسي، أوت سافوا، فرنسا\nالبريد الإلكتروني: انظر قسم الاتصال"
+            "answer": "المسؤول عن معالجة البيانات الشخصية هو:\n\nLes Rochers Blancs\nالعنوان: Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France\nالبريد الإلكتروني: انظر قسم الاتصال"
           },
           {
             "question": "البيانات المجمعة",

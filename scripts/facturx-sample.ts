@@ -13,13 +13,13 @@ import type { EmissionIssuer } from '../src/modules/invoicing/emission/contract'
 
 const issuer: EmissionIssuer = {
   name: 'Les Rochers Blancs',
-  addressLine: 'Semnoz',
-  city: 'Annecy',
-  postalCode: '74000',
+  addressLine: 'Le Semnoz',
+  city: 'Viuz-la-Chiesaz',
+  postalCode: '74540',
   countryCode: 'FR',
-  vatId: 'FR40303265045',
-  registrationId: '303265045',
-  email: 'contact@exemple.test',
+  vatId: 'FR08331676205',
+  registrationId: '331676205',
+  email: 'facturation@lesrochersblancs.fr',
 };
 
 const snapshot: InvoiceSnapshotData = {

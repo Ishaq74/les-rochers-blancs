@@ -92,6 +92,8 @@ Séquence déterministe au démarrage :
 
 Aucun mot de passe n'est codé en dur dans `docker-compose.yml` : `ADMIN_PASSWORD` et `POSTGRES_PASSWORD` viennent exclusivement de `.env`. Ne commitez jamais `.env`.
 
+Le réseau Compose attribue `172.30.14.10` à Caddy et configure automatiquement cette IP dans `TRUSTED_PROXY_IPS` pour l'application. Les uploads et les factures sont conservés dans les volumes `uploads_data` et `invoices_data`.
+
 Pour forcer la mise à jour du mot de passe admin (par exemple après rotation) :
 
 ```bash
@@ -153,9 +155,9 @@ Le `sslmode` de l'URL prime sur `PGSSLMODE` (convention libpq). Toute autre vale
 
 `SMTP_PROVIDER` accepte `NODEMAILER`, `RESEND`, `BREVO` ou `LOG`. Sans valeur (ou avec une valeur inconnue), le mode `LOG` est utilisé : les emails sont seulement écrits dans `logs/email-outbox-*.jsonl` et ne sont pas délivrés.
 
-L'application **démarre toujours** sans SMTP : les pages publiques et `/api/health` répondent normalement. En production, la vérification d'email reste **obligatoire** et aucun utilisateur ne peut finaliser son inscription sans email vérifié. En revanche, tout flux qui doit délivrer un email — email de vérification à l'inscription, renvoi de vérification, réinitialisation de mot de passe, suppression de compte — **échoue explicitement** si aucun provider réel n'est configuré. Ainsi, en production, aucun email contenant un jeton n'est jamais journalisé silencieusement dans le mode `LOG`. **En production, configurez un provider réel** (`SMTP_PROVIDER=NODEMAILER` avec `SMTP_HOST`, ou `RESEND` avec `RESEND_API_KEY`, ou `BREVO` avec `BREVO_API_KEY`) avant d'autoriser inscriptions et réinitialisations. Vérifiez avec `pnpm smtp:check`.
+L'application **démarre toujours** sans SMTP : les pages publiques et `/api/health` répondent normalement. En production, la vérification d'email reste **obligatoire** et aucun utilisateur ne peut finaliser son inscription sans email vérifié. En revanche, tout flux qui doit délivrer un email — email de vérification à l'inscription, renvoi de vérification, réinitialisation de mot de passe, suppression de compte, notification de contact et envoi de facture — **échoue explicitement** si aucun provider réel n'est configuré. Ainsi, en production, aucun email contenant un jeton n'est jamais journalisé silencieusement dans le mode `LOG`. **En production, configurez un provider réel** (`SMTP_PROVIDER=NODEMAILER` avec `SMTP_HOST`, ou `RESEND` avec `RESEND_API_KEY`, ou `BREVO` avec `BREVO_API_KEY`) avant d'autoriser inscriptions et réinitialisations. Vérifiez avec `pnpm smtp:check` : cette commande envoie réellement un email de test à `SMTP_TEST_TO` (ou le journalise seulement en mode `LOG`).
 
-L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfile`) gère le TLS public à partir de `SITE_URL` sur les ports 80/443. L'image est séparée en deux cibles : `runtime` (application SSR minimale) et `migrate` (scripts Drizzle/seed). L'application n'embarque pas l'outillage de migration dans son conteneur de prod.
+L'image Docker `runtime` expose l'application sur le port 4321 ; avec Docker Compose ou sur un VPS configuré pour Caddy, le `Caddyfile` gère le TLS public à partir de `SITE_URL` sur les ports 80/443. L'image est séparée en deux cibles : `runtime` (application SSR minimale) et `migrate` (scripts Drizzle/seed). L'application n'embarque pas l'outillage de migration dans son conteneur de prod.
 
 **Build Docker / Render :** `.dockerignore` exclut `.env` et `.env.*` (donc `.env.render`), ce qui est normal : ces fichiers ne doivent jamais entrer dans l'image. Le build n'a besoin d'aucune origine publique : `astro.config.mjs` charge la configuration même sans `SITE_URL`/`BETTER_AUTH_URL`, et comme toutes les pages sont SSR, `getDeploymentConfig()` relit l'origine **au runtime** depuis les variables Render (`.env.render`). Aucune URL n'est écrite en dur dans le `Dockerfile`. De même, sans `DATABASE_URL` au build, la résolution TLS est différée ; la couche base de données l'exige au runtime. Fournissez bien `DATABASE_URL` (avec `?sslmode=require` pour une base distante) au conteneur `runtime`.
 
@@ -169,17 +171,18 @@ L'image Docker `runtime` expose l'application sur le port 4321 ; Caddy (`Caddyfi
 
 À ne pas confondre avec la fraîcheur HTTP : `cacheDecisionFor()` / `cacheControlFor()` choisissent l'en-tête `Cache-Control` — `immutable` (`public, max-age=31536000, immutable`) pour les assets de build (`/_astro/*`, `/images/*`, `/videos/*`, `favicon.ico`, `icon-*.png`), `revalidate` (`no-cache, must-revalidate`) pour le HTML et le dynamique, `no-store` (`private, no-store`) pour les réponses privées (admin/API) et les erreurs (`status >= 400`).
 
-### Validation Caddy en production
+### Validation Caddy en production (Docker Compose / VPS)
 
-Astro sert lui-même `/_astro/*` (avec cache immutable), mais les autres fichiers statiques sont servis par l'adaptateur Node **hors middleware**. En production, c'est donc **Caddy** (`Caddyfile`) qui applique le cache immutable et les cinq headers de sécurité — CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` et HSTS (`Strict-Transport-Security`) ; `Permissions-Policy` est également posé — à ces réponses, ainsi que `private, no-store` sur tout le reste (HTML, admin, API). `scripts/prod-smoke.mjs` ne vérifie que le texte du `Caddyfile` : il ne valide pas le reverse proxy réel.
+Astro sert lui-même `/_astro/*` (avec cache immutable), mais les autres fichiers statiques sont servis par l'adaptateur Node **hors middleware**. Sur la cible **Docker Compose / VPS**, c'est donc **Caddy** (`Caddyfile`) qui applique le cache immutable et les cinq headers de sécurité — CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` et HSTS (`Strict-Transport-Security`) ; `Permissions-Policy` est également posé — à ces réponses, ainsi que `private, no-store` sur tout le reste (HTML, admin, API). `scripts/prod-smoke.mjs` ne vérifie que le texte du `Caddyfile` : il ne valide pas le reverse proxy réel.
 
 **Vérification obligatoire avant la mise en ligne, sur l'hôte cible :**
 
 ```bash
+export SITE_URL=https://<DOMAINE_PUBLIC>
 caddy validate --config Caddyfile
-curl -I https://<SITE_URL>/_astro/<asset>   # headers de sécurité + Cache-Control immutable
-curl -I https://<SITE_URL>/images/<asset>   # idem (asset servi hors middleware)
-curl -I https://<SITE_URL>/fr/              # headers présents, HTML non mis en cache (no-store)
+curl -I "$SITE_URL/_astro/<asset>"   # headers de sécurité + Cache-Control immutable
+curl -I "$SITE_URL/images/<asset>"   # idem (asset servi hors middleware)
+curl -I "$SITE_URL/fr/"              # headers présents, HTML non mis en cache (no-store)
 ```
 
 Le `Caddyfile` a été validé localement avec `caddy 2.11.9` (`caddy validate --config Caddyfile` → `Valid configuration`) et formaté avec `caddy fmt --overwrite`. La CI télécharge le même binaire officiel, vérifie son checksum, puis exécute `validate` et `fmt --diff` à chaque push. Le binaire n'était pas installé sur la machine de développement : il a été téléchargé depuis la release officielle `caddyserver/caddy` dans un répertoire temporaire. Cette validation prouve la syntaxe ; elle ne remplace pas le contrôle `curl -I` sur l'hôte de déploiement, qui reste à faire.
@@ -212,6 +215,7 @@ Le `Caddyfile` a été validé localement avec `caddy 2.11.9` (`caddy validate -
 | `UPLOADS_DIR` | Dossier de stockage des uploads (défaut `storage/uploads` ; `/app/storage/uploads` dans l'image) |
 | `ALLOW_LEGACY_UPLOAD_FALLBACK` | Autorise temporairement la lecture depuis `public/uploads` même si `UPLOADS_DIR` est configuré |
 | `PUBLIC_ORIGIN` | Repli SSR optionnel pour l'URL de base du client d'auth ; `SITE_URL` reste l'origine autoritaire |
+| `TRUSTED_PROXY_IPS` | IPs des reverse proxies de confiance, obligatoires sur un hôte Node générique en production. Compose fixe `172.30.14.10` pour Caddy ; Render et Vercel utilisent automatiquement l'adresse client assainie par leur plateforme |
 
 ### Email transactionnel
 
@@ -230,9 +234,10 @@ Le `Caddyfile` a été validé localement avec `caddy 2.11.9` (`caddy validate -
 
 | Variable | Description |
 | --- | --- |
-| `INVOICE_DOCUMENTS_DIR` | Stockage des PDF Factur-X hors de `public/` (défaut `storage/invoices`) |
+| `INVOICE_DOCUMENTS_DIR` | Stockage des PDF Factur-X hors de `public/` (défaut `storage/invoices` ; `/app/storage/invoices` et volume `invoices_data` dans Compose). Un disque persistant est requis en production |
 | `INVOICE_SCHEMAS_DIR` | Répertoire des artefacts XSD/Schematron (défaut `src/modules/invoicing/emission/schemas`) |
 | `VERAPDF_PATH` | Chemin vers l'exécutable VeraPDF pour la validation PDF/A (optionnel) |
+| `SAXON_CP` | Classpath Saxon HE et xmlresolver pour la validation officielle du Schematron EN 16931 (optionnel, séparateur `:` sur Linux/macOS et `;` sur Windows) |
 | `INVOICE_ISSUER_EMAIL` | Email de l'émetteur utilisé par le pipeline d'émission |
 | `INVOICE_ISSUER_NAME`, `INVOICE_ISSUER_ADDRESS`, `INVOICE_ISSUER_CITY`, `INVOICE_ISSUER_POSTAL_CODE`, `INVOICE_ISSUER_COUNTRY` | Identité légale de l'émetteur (valeurs par défaut raisonnables) |
 | `INVOICE_ISSUER_VAT_ID`, `INVOICE_ISSUER_SIREN` | Identifiants légaux, laissés vides tant qu'ils ne sont pas configurés — l'app ne les invente pas |
@@ -252,7 +257,7 @@ pnpm db:migrate    # Appliquer les migrations en attente
 pnpm db:studio     # Ouvrir Drizzle Studio (interface DB)
 pnpm db:seed       # Insérer des données de démonstration
 pnpm seed:admin    # Créer/mettre à jour le compte administrateur
-pnpm smtp:check    # Valider la configuration email sans envoi réel
+pnpm smtp:check    # Valider le provider et envoyer un email réel à SMTP_TEST_TO
 pnpm check         # Typecheck, i18n, contraste, contrats de module et tests
 ```
 

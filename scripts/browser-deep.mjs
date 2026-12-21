@@ -475,7 +475,8 @@ async function checkLegalCms() {
   await pressKey('s', 'KeyS', 83, 2, 's');
   await waitFor(() => evaluate(`!!document.querySelector('[data-slot="toast"][data-variant="success"]')`),
     30000, 'legal save success toast');
-  check('Ctrl+S saves the legal CMS and shows a success toast', true);
+  const saveToast = await evaluate(`!!document.querySelector('[data-slot="toast"][data-variant="success"]')`);
+  check('Ctrl+S saves the legal CMS and shows a success toast', saveToast === true);
   await waitFor(() => evaluate(`(() => {
     const b = document.getElementById('legal-save');
     return b && !b.disabled && b.textContent.trim().length > 0;
@@ -497,13 +498,29 @@ async function checkAccountIsolation(clientAId) {
     subtotal: '200', taxRate: '10', taxAmount: '20', total: '220',
     items: [{ description: 'Deep QA', quantity: '1', unitPrice: '200', taxRate: '10', total: '200', sortOrder: 0 }],
   });
-  const invoiceId = saved.value?.id;
-  let victimNumber = 'DEEP-ISO-A-' + RUN;
-  if (invoiceId) {
-    const issued = await action('issueInvoice', { id: invoiceId });
-    victimNumber = issued.value?.invoiceNumber ?? victimNumber;
-    await action('emitInvoiceDocument', { invoiceId });
-  }
+  const invoiceId = saved.value?.id ?? saved.value?.[1];
+  check('victim invoice is created before the isolation check', saved.ok && Boolean(invoiceId),
+    `status ${saved.status}`);
+  if (!invoiceId) throw new Error('victim invoice setup failed');
+
+  const issued = await action('issueInvoice', { id: invoiceId });
+  check('victim invoice is issued before the isolation check', issued.ok, `status ${issued.status}`);
+  const emitted = await action('emitInvoiceDocument', { invoiceId });
+  check('victim document is emitted before the isolation check', emitted.ok, `status ${emitted.status}`);
+
+  const adminDownload = await evaluate(`(async () => {
+    const r = await fetch('/api/admin/invoices/${invoiceId}/download');
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    return { status: r.status, head: String.fromCharCode(...bytes.subarray(0, 8)) };
+  })()`);
+  check('emitted victim document downloads for an administrator',
+    adminDownload.status === 200 && adminDownload.head.includes('%PDF-1.7'),
+    `status ${adminDownload.status}`);
+
+  const [victimInvoice] = await database`
+    select invoice_number from invoices where id = ${invoiceId}
+  `;
+  const victimNumber = victimInvoice.invoice_number;
   globalThis.__victimInvoiceId = invoiceId;
   globalThis.__victimNumber = victimNumber;
 
@@ -516,8 +533,7 @@ async function checkAccountIsolation(clientAId) {
     dom.includes(globalThis.__isoNumberB), 'own number present');
 
   const status = await evaluate(`(async () => {
-    const id = ${J(invoiceId ?? '')};
-    if (!id) return -1;
+    const id = ${J(invoiceId)};
     const r = await fetch('/api/account/invoices/' + id + '/download');
     return r.status;
   })()`);
@@ -570,7 +586,8 @@ async function run() {
 
   console.log('--- admin sign-in ---');
   await signInAdmin();
-  check('admin signs in through the real browser form', true);
+  check('admin signs in through the real browser form',
+    await evaluate("location.pathname === '/admin'"));
 
   console.log('--- security (session) ---');
   await checkSecurityCrossOrigin();

@@ -115,7 +115,7 @@ export type GeneratedInvoiceDocument = {
 export const VALIDATION_BLOCKERS = {
   xsd: 'No official CII XSD is available in this environment.',
   schematron: 'No XSLT 2.0 runner (Saxon) is configured for the vendored EN 16931 Schematron stylesheet.',
-  pdfaStructure: 'No PDF/A validator is run: VeraPDF requires a Java runtime, which is not available in this environment (java: command not found).',
+  pdfaStructure: 'No PDF/A validator is configured: set VERAPDF_PATH to a VeraPDF executable with its Java runtime.',
 } as const;
 
 /** Backward-compatible name for callers that display the blockers as text. */

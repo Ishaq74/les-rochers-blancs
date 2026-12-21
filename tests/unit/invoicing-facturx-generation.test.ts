@@ -203,7 +203,7 @@ describe('Factur-X EN 16931 generation', () => {
 
     expect(limitations).toMatch(/No official CII XSD is available/);
     expect(limitations).toMatch(/XSLT 2\.0 runner/);
-    expect(limitations).toMatch(/VeraPDF requires a Java runtime/);
+    expect(limitations).toMatch(/VERAPDF_PATH.*Java runtime/);
     expect(limitations).toMatch(/plateforme agréée/);
     expect(limitations).toMatch(/no NF525 or NF203 certification is claimed/i);
   });

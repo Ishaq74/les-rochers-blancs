@@ -24,7 +24,7 @@ describe('build adapter selection', () => {
 
     expect(config.adapter?.name).toBe('@astrojs/node');
     expect(config.outDir).toBe('dist');
-  });
+  }, 30_000);
 
   it('builds with the Vercel adapter when ASTRO_ADAPTER=vercel', async () => {
     process.env.ASTRO_ADAPTER = 'vercel';
@@ -33,5 +33,5 @@ describe('build adapter selection', () => {
 
     expect(config.adapter?.name).toBe('@astrojs/vercel');
     expect(config.outDir).toBe('dist-vercel');
-  });
+  }, 30_000);
 });

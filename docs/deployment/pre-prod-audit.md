@@ -4,6 +4,19 @@ Date : 2026-12-18. Périmètre : dépôt entier, six axes audités en parallèle
 
 Verdict : **no-go tant que les points P1 ci-dessous ne sont pas traités ou explicitement acceptés**. Aucun défaut runtime P0 confirmé dans le code ; deux points sont étiquetés P0 par l'axe Tests car ils sont des portes de validation absentes de la CI, pas des bugs de production avérés.
 
+## Suivi post-audit — 19 décembre 2026
+
+Les constats ci-dessous restent l'audit historique du 18 décembre. Les correctifs suivants sont désormais dans le working tree :
+
+- **Migration 0008** : les anciens statuts `cancelled` sont matérialisés en CreditNote d'annulation et InvoiceEvent avant la conversion de l'enum, sans réécrire la facture ni son snapshot. `tests/integration/invoice-status-migration.test.ts` applique réellement 0000–0007, injecte une facture historique avec le trigger actif, puis vérifie 0008, la continuité de numérotation, la conservation du document et l'immutabilité.
+- **Identité vendeur et CI** : le workflow fournit TVA/SIREN au serveur de QA. Un test Saxon négatif exige `BR-CO-26` et `BR-S-02` quand ces identifiants manquent. Les diagnostics de `qa-smoke.mjs` affichent maintenant les erreurs d'action et `browser-deep.mjs` vérifie réellement émission et téléchargement admin avant l'isolation inter-comptes.
+- **Proxy et rate limiting** : Compose possède un réseau Caddy dont l'IP fixe est allowlistée ; Render utilise `RENDER=true` et `CF-Connecting-IP` ; Vercel utilise l'adresse fournie par son adaptateur. Les entrées vides ou non-IP sont rejetées et une allowlist explicite garde la priorité.
+- **Persistance** : Compose montre `invoices_data` et le runtime crée `/app/storage/invoices`. Le guide Render exige un Web Service payant avec disque `/app/storage` avant uploads/facturation et documente les limites de cette option.
+- **Contenu et docs** : adresse du siège alignée sur les sources INSEE/RNE, JSON-LD limité à la rue dans `streetAddress`, ADR 0008 actualisé, guides SMTP/vendeur/Caddy/Render/Vercel alignés.
+- **Preuves déjà obtenues localement** : migration sur base vierge et migration historique réussies ; `qa-smoke.mjs`, `browser-smoke.mjs` et `browser-deep.mjs` passent tous, y compris émission PDF, avoir, annulation et isolation inter-comptes.
+
+Le verdict de mise en ligne reste **no-go tant qu'une CI complète n'est pas verte sur le SHA livré et que les contrôles manuels de l'hôte ne sont pas faits** : variables et provider SMTP réel, disque persistant, contrôles HTTP/Caddy sur Compose/VPS, confirmation des valeurs légales par le propriétaire. Les outils officiels Factur-X restent à configurer sur l'hôte si la validation officielle y est exigée. Les P2 listés dans l'audit historique restent du travail reportable, pas des éléments déclarés résolus ici.
+
 ## 1. Sécurité
 
 **P1 — Rate limiting sur l'identité du proxy, pas sur le visiteur.** `src/core/intake-policy.ts:97` lit `TRUSTED_PROXY_IPS`/`TRUSTED_PROXIES` ; `:133-135` n'utilise les en-têtes de transfert que si le pair de la socket est dans cette liste. Or la variable n'est définie nulle part hors du code et d'un test (`git grep` : seulement `src/core/intake-policy.ts:97` et `tests/unit/intake-policy.test.ts:91`). Caddy proxifie vers `app:4321` (`docker-compose.yml:96-109`) : tous les visiteurs partagent donc un seul bucket. 10 échecs de connexion ou 3 inscriptions/réinitialisations peuvent verrouiller l'endpoint pour tout le monde pendant 15 minutes.

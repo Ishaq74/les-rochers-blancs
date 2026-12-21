@@ -35,4 +35,4 @@ Date : 2026-12-17. Périmètre : vérifier, à partir de sources publiques, les 
 
 ## Décision
 
-Aucune valeur n'est modifiée à partir de ce document. Il sert de preuve de provenance pour les valeurs déjà seedées et liste explicitement celles qui demandent une confirmation humaine. Le commentaire dans le fichier de seed rappelle qu'aucune conformité légale n'est certifiée.
+À la rédaction de cette recherche, aucune valeur n'avait été modifiée. Le 19 décembre 2026, `contact_address` et les textes publics ont été alignés sur l'adresse O1/O2 (`Le Semnoz, 74540 Viuz-la-Chiesaz`) afin de supprimer la contradiction Annecy 74000 / Viuz-la-Chiesaz 74540. Les autres valeurs et réserves restent inchangées ; le propriétaire doit toujours les confirmer et aucune conformité légale n'est certifiée.

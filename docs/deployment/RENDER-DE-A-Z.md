@@ -112,6 +112,8 @@ Règles TLS documentées :
 
 Laisse `Registry Credential` et `Git Credentials` tels quels si tu n'en as pas besoin.
 
+Pour conserver les uploads et les PDF de facturation, utilise un **Web Service payant** et ajoute un disque persistant depuis *Advanced* pendant la création, ou depuis la page *Disk* ensuite : *mount path* = `/app/storage`, la plus petite taille suffisante, puis *Add disk*. Render confirme que ce chemin convient à un `WORKDIR /app`. Le disque est limité à une seule instance et désactive le zero-downtime deploy ; ses snapshots quotidiens sont conservés sept jours. Sans ce disque, le filesystem est perdu à chaque redéploiement/redémarrage : n'utilise pas la facturation dans ce cas.
+
 À propos du port : la doc dit que le service doit écouter sur `0.0.0.0`, que `PORT` vaut `10000` par défaut, que tu peux le surcharger dans le dashboard, et que Render détecte habituellement un port différent. Notre image écoute sur `4321`. Les ports `18012`, `18013` et `19099` sont réservés par Render.
 
 ✅ **Checkpoint** : le service est créé et le build démarre.
@@ -127,13 +129,26 @@ Dans le service **les-rochers-blancs** → section **Environment**, ajoute :
 | `DATABASE_URL` | la chaîne de l'étape 4, avec `?sslmode=require` |
 | `BETTER_AUTH_SECRET` | au moins 32 caractères aléatoires |
 | `SITE_URL` | ton origine publique, par exemple `https://les-rochers-blancs.onrender.com` — en `https`, sans chemin, sans identifiants |
-| `BETTER_AUTH_URL` | seulement si tu ne mets pas `SITE_URL` : c'est un alias lu quand `SITE_URL` est absent |
+| `ADMIN_PASSWORD` | mot de passe initial de l'administrateur, au moins 12 caractères |
+| `INVOICE_ISSUER_NAME` | `Les Rochers Blancs` |
+| `INVOICE_ISSUER_ADDRESS` | `Le Semnoz` |
+| `INVOICE_ISSUER_CITY` | `Viuz-la-Chiesaz` |
+| `INVOICE_ISSUER_POSTAL_CODE` | `74540` |
+| `INVOICE_ISSUER_COUNTRY` | `FR` |
+| `INVOICE_ISSUER_VAT_ID` | numéro de TVA confirmé par le propriétaire ; les sources publiques citées donnent `FR08331676205` |
+| `INVOICE_ISSUER_SIREN` | SIREN confirmé par le propriétaire ; les sources publiques citées donnent `331676205` |
+| `INVOICE_ISSUER_EMAIL` | adresse de facturation de l'émetteur |
+| `UPLOADS_DIR` | `/app/storage/uploads` |
+| `INVOICE_DOCUMENTS_DIR` | `/app/storage/invoices` |
+| `SMTP_PROVIDER` | `NODEMAILER`, `RESEND` ou `BREVO` — pas `LOG` en production |
+| Variables du provider SMTP | `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`, ou `RESEND_API_KEY`, ou `BREVO_API_KEY`, selon le provider |
+| `SMTP_FROM_EMAIL` / `CONTACT_EMAIL` | expéditeur et destinataire du formulaire de contact |
 
-Rappel : Render ne fournit pas `DATABASE_URL` tout seul. Cette variable est une clé que tu crées.
+Rappel : Render ne fournit pas `DATABASE_URL` tout seul. Cette variable est une clé que tu crées. Ne configure pas `TRUSTED_PROXY_IPS` sur Render : la variable native `RENDER=true` active la lecture de l'adresse client assainie `CF-Connecting-IP` par l'application ([preuves et sources](../research/render-web-service-primary.md#7-adresse-client-et-rate-limiting)).
 
-Recopie les mêmes valeurs dans ton `.env.render` local pour pouvoir lancer les commandes depuis ta machine.
+Recopie les valeurs non secrètes et les secrets nécessaires dans ton `.env.render` local pour pouvoir lancer les commandes depuis ta machine. Ce fichier reste local et n'entre pas dans l'image.
 
-✅ **Checkpoint** : les quatre variables sont visibles dans Render (ou trois si tu n'utilises pas `BETTER_AUTH_URL`).
+✅ **Checkpoint** : toutes les variables nécessaires sont visibles dans Render, le provider SMTP est réel et l'identité du vendeur est confirmée.
 
 ---
 
@@ -172,8 +187,8 @@ Depuis **ta machine**, dans le dépôt, avec `DATABASE_URL` pointant vers la nou
 # Vérifie la connexion
 npx tsx --env-file=.env.render scripts/db-check.ts
 
-# Applique les migrations Drizzle sur la base neuve
-pnpm exec drizzle-kit migrate
+# Applique les migrations Drizzle sur la base neuve en chargeant .env.render
+node --env-file=.env.render ./node_modules/drizzle-kit/bin.cjs migrate
 
 # Rejoue les données de référence
 npx tsx --env-file=.env.render scripts/seed.ts
@@ -195,7 +210,7 @@ Dans le navigateur :
 | URL | Résultat attendu |
 |---|---|
 | `https://les-rochers-blancs.onrender.com/api/health` | `{"status":"ok"}` |
-| `https://les-rochers-blancs.onrender.com/fr/legal` | pas de « A definir », pas de `{{variable}}` non résolu |
+| `https://les-rochers-blancs.onrender.com/fr/legal` | pas de « A definir » ni de `{{variable}}` ; SIRET, TVA, forme juridique, RCS, adresse et téléphone sont réellement présents |
 | `https://les-rochers-blancs.onrender.com/sitemap-index.xml` | XML, origine publique, pas de `localhost` |
 | `https://les-rochers-blancs.onrender.com/robots.txt` | texte, pointe vers le sitemap, pas de `localhost` |
 
@@ -229,10 +244,11 @@ Si le déploiement échoue et que tu ne peux pas isoler la cause, la doc autoris
 
 ## Étape 11 — Ce qui reste après la reconstruction
 
-- Configurer un provider SMTP réel pour la prod.
-- Confirmer les valeurs légales issues de registres publics (le seed précise qu'aucune conformité n'est certifiée).
-- Valider le Caddyfile sur l'hôte de prod : `caddy validate --config Caddyfile`, puis `curl -I` sur une page et un asset.
+- Faire confirmer par le propriétaire les valeurs légales issues de registres publics (le seed précise qu'aucune conformité n'est certifiée).
+- Vérifier que le disque persistant conserve bien les uploads et les factures, et le sauvegarder avec la base.
+- Configurer `INVOICE_SCHEMAS_DIR`, `SAXON_CP` et `VERAPDF_PATH` dans le runtime si les trois validations officielles doivent y être exécutées ; leur succès en CI ne prouve pas leur présence sur Render.
 - Décider comment exécuter les futures migrations, puisque le chemin via `Pre-Deploy Command` dans l'image runtime n'est pas vérifié.
+- Pour un déploiement VPS/Compose seulement, valider Caddy sur cet hôte puis contrôler les en-têtes avec `curl -I`. Render n'utilise pas le service Caddy du dépôt.
 
 ---
 
@@ -257,6 +273,7 @@ Documentation officielle Render :
 - https://render.com/docs/postgresql-backups
 - https://render.com/docs/web-services
 - https://render.com/docs/deploys
+- https://render.com/docs/disks
 - https://render.com/docs/configure-environment-variables
 - https://render.com/docs/health-checks
 - https://render.com/docs/troubleshooting-deploys

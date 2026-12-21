@@ -1,6 +1,6 @@
 # Web Service Render — création depuis un dépôt GitHub avec Dockerfile, déploiement et configuration (rebuild de zéro)
 
-Date : 2026-12-16. Périmètre : **recherche uniquement** — aucun code, fichier de configuration ou commit modifié hors ce document. Sources : **uniquement des pages primaires officielles `render.com/docs`**. Aucun blog, article, wiki tiers ni déduction. Chaque affirmation est rattachée à une URL exacte et, autant que possible, à la phrase exacte (en anglais) telle que publiée. Les pages canoniques ont été récupérées dans leur rendu Markdown officiel (`https://render.com/docs/<slug>.md`) ; l'index officiel `https://render.com/llms.txt` a servi à retrouver les pages liées. Aucun libellé de champ ou de bouton n'est inventé : lorsqu'un libellé n'apparaît pas dans les pages lues, il est classé dans « Non documenté ici ».
+Date : 2026-12-16, complétée le 19 décembre 2026. Périmètre : **document de recherche**. Les sections 1 à 6 et 8 utilisent uniquement des pages primaires officielles `render.com/docs` ; la section 7 ajoute un article officiel Render et la documentation officielle Cloudflare pour l'adresse client. Aucun blog ni wiki tiers. Chaque affirmation est rattachée à une URL exacte et, autant que possible, à la phrase exacte (en anglais) telle que publiée ; les choix d'implémentation du dépôt sont distingués des faits documentés. Les pages canoniques ont été récupérées dans leur rendu Markdown officiel (`https://render.com/docs/<slug>.md`) ; l'index officiel `https://render.com/llms.txt` a servi à retrouver les pages liées. Aucun libellé de champ ou de bouton n'est inventé : lorsqu'un libellé n'apparaît pas dans les pages lues, il est classé dans « Non documenté ici ».
 
 ## Liste des sources
 
@@ -287,7 +287,20 @@ Facturation : « While a one-off job is running, it's billed at the per-second r
 
 ---
 
-## 7. Suppression d'un Web Service et réversibilité
+## 7. Adresse client et rate limiting
+
+Complément vérifié le 19 décembre 2026, avec des pages officielles Render et Cloudflare :
+
+- La variable `RENDER` vaut toujours `true` et permet de détecter le runtime ([Default Environment Variables](https://render.com/docs/environment-variables#all-runtimes)).
+- Le service Node n'est pas directement accessible depuis Internet : Render transmet les requêtes au port lié ([Web Services](https://render.com/docs/web-services#port-binding)).
+- Render indique que tout le trafic public entrant passe par Cloudflare et ses load balancers ([How Render handles DDoS attacks](https://render.com/articles/how-render-handles-ddos-attacks#reading-the-true-client-ip)).
+- Cloudflare documente `CF-Connecting-IP` comme l'adresse du client qui se connecte à Cloudflare et recommande cet en-tête à valeur unique plutôt qu'une chaîne `X-Forwarded-For` pour identifier le visiteur. Il précise aussi qu'une entrée `X-Forwarded-For` fournie par l'appelant n'est pas fiable ([Cloudflare HTTP headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/)).
+
+Conséquence pour ce dépôt : en production Render, `src/core/intake-policy.ts` utilise `RENDER=true` et `CF-Connecting-IP`, sans exiger une allowlist d'IPs de proxies dynamiques. Un `X-Forwarded-For` seul n'est pas utilisé dans ce mode. Une variable `TRUSTED_PROXY_IPS` explicite garde la priorité pour un reverse proxy configuré manuellement.
+
+---
+
+## 8. Suppression d'un Web Service et réversibilité
 
 **Méthode documentée dans `render.com/docs` (CLI)** — [S11, `services delete`](https://render.com/docs/cli-reference#services-delete) :
 
@@ -325,4 +338,4 @@ Exemples officiels : `render services delete srv-abc123def456ghi789jkl0` (aperç
 - **Non documenté ici :** un réglage « Health Check Path » dans le formulaire de création autre que la formulation générique « set a health check path » sous *Advanced* [S1] ; le champ `healthCheckPath` est documenté pour `render.yaml` [S8] et la page Health Checks n'a pas été consultée pour les détails du formulaire.
 - **Non documenté ici :** que le défaut `PORT=10000` soit injecté comme variable visible dans le dashboard, ou que Render écrase une valeur `PORT` fournie par l'utilisateur : les docs disent seulement que la valeur par défaut est `10000` et qu'on peut la surcharger en définissant la variable [S1, S5].
 
-Aucune modification de code, de configuration ou de commit n'a été effectuée.
+Ce document ne constitue pas une preuve de déploiement ou de validation runtime des choix décrits dans la section 7.

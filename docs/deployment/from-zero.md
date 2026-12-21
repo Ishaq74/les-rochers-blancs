@@ -51,9 +51,14 @@ D'après `.env.example`, définissez :
 - `DATABASE_URL` — chaîne de connexion relevée à l'étape 3, avec `?sslmode=require` pour une base managée distante ;
 - `BETTER_AUTH_SECRET` — au moins 32 caractères aléatoires ;
 - `SITE_URL` — origine publique absolue en `https`, sans chemin ni identifiants ;
-- `BETTER_AUTH_URL` — seulement si utilisé : `.env.example` le décrit comme alias obsolète, lu uniquement quand `SITE_URL` est absent.
+- `BETTER_AUTH_URL` — seulement si utilisé : `.env.example` le décrit comme alias obsolète, lu uniquement quand `SITE_URL` est absent ;
+- `INVOICE_ISSUER_*` — identité complète et confirmée du vendeur, notamment `INVOICE_ISSUER_VAT_ID` et `INVOICE_ISSUER_SIREN` ;
+- `SMTP_PROVIDER` et les clés du provider réel choisi — jamais `LOG` en production ;
+- `ADMIN_PASSWORD` — uniquement pour le bootstrap initial de l'administrateur.
 
-Source : [.env.example](../../.env.example).
+Ne définissez pas `TRUSTED_PROXY_IPS` sur Render : la plateforme est détectée automatiquement. Attachez un disque persistant `/app/storage` avant d'utiliser les uploads ou la facturation. La procédure détaillée et ses checkpoints sont dans le [guide canonique](RENDER-DE-A-Z.md).
+
+Source : [.env.example](../../.env.example), [adresse client Render](../research/render-web-service-primary.md#7-adresse-client-et-rate-limiting).
 
 Render n'injecte pas `DATABASE_URL` automatiquement. La page officielle « Default Environment Variables » ne contient aucune variable de connexion à une base. `DATABASE_URL` y apparaît comme clé choisie par l'utilisateur.
 

@@ -115,6 +115,20 @@ describe('official Factur-X validation', () => {
       expect(schematrons[0].valid).toBe(true);
       expect(schematrons[0].issues).toEqual([]);
     }, 30000);
+
+    it('rejects a standard-rated invoice without seller identifiers', () => {
+      const dimensions = validateWithOfficialTools(
+        buildFacturXXml(snapshot, { ...issuer, vatId: null, registrationId: null }),
+        new Uint8Array(),
+        findOfficialResources(),
+      );
+      const schematron = dimensions.find((d) => d.name === 'schematron')!;
+      const messages = schematron.issues.map((item) => item.message).join('\n');
+      expect(schematron.status).toBe('validated');
+      expect(schematron.valid).toBe(false);
+      expect(messages).toContain('BR-CO-26');
+      expect(messages).toContain('BR-S-02');
+    }, 30000);
   });
 
   describe.runIf(hasVeraPdf)('with VeraPDF available', () => {

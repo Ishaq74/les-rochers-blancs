@@ -206,7 +206,7 @@
     "title": "Contact Us",
     "subtitle": "We are listening",
     "addressLabel": "Address",
-    "addressValue": "Route du Semnoz, 74000 Annecy, France",
+    "addressValue": "Le Semnoz, 74540 Viuz-la-Chiesaz, France",
     "phoneLabel": "Phone",
     "phoneValue": "+33 4 50 XX XX XX",
     "emailLabel": "Email",
@@ -1307,7 +1307,7 @@
         "items": [
           {
             "question": "Site publisher",
-            "answer": "Les Rochers Blancs — Hotel & Restaurant\nAddress: Semnoz, 74000 Annecy, Haute-Savoie, France\nPhone: see Contact section\nEmail: see Contact section\nLegal form: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nVAT number: {{legal_vat}}\nPublication director: {{legal_publishing_director}}"
+            "answer": "Les Rochers Blancs — Hotel & Restaurant\nAddress: Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France\nPhone: see Contact section\nEmail: see Contact section\nLegal form: {{legal_company_form}}\nSIRET: {{legal_siret}}\nRCS: {{legal_rcs}}\nVAT number: {{legal_vat}}\nPublication director: {{legal_publishing_director}}"
           },
           {
             "question": "Website host",
@@ -1338,7 +1338,7 @@
         "items": [
           {
             "question": "Data controller",
-            "answer": "The data controller is:\n\nLes Rochers Blancs\nAddress: Semnoz, 74000 Annecy, Haute-Savoie, France\nEmail: see Contact section"
+            "answer": "The data controller is:\n\nLes Rochers Blancs\nAddress: Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France\nEmail: see Contact section"
           },
           {
             "question": "Data collected",

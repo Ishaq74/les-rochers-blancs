@@ -206,7 +206,7 @@
     "title": "联系我们",
     "subtitle": "我们聆听您的需求",
     "addressLabel": "地址",
-    "addressValue": "塞姆诺兹路，74000 安纳西，法国",
+    "addressValue": "Le Semnoz, 74540 Viuz-la-Chiesaz, France",
     "phoneLabel": "电话",
     "phoneValue": "+33 4 50 XX XX XX",
     "emailLabel": "电子邮件",
@@ -1307,7 +1307,7 @@
         "items": [
           {
             "question": "网站发布者",
-            "answer": "Les Rochers Blancs — 酒店与餐厅\n地址：法国上萨瓦省安纳西74000，塞姆诺兹\n电话：见联系方式\n邮箱：见联系方式\n法律形式：{{legal_company_form}}\nSIRET：{{legal_siret}}\nRCS：{{legal_rcs}}\n增值税号：{{legal_vat}}\n出版总监：{{legal_publishing_director}}"
+            "answer": "Les Rochers Blancs — 酒店与餐厅\n地址：Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France\n电话：见联系方式\n邮箱：见联系方式\n法律形式：{{legal_company_form}}\nSIRET：{{legal_siret}}\nRCS：{{legal_rcs}}\n增值税号：{{legal_vat}}\n出版总监：{{legal_publishing_director}}"
           },
           {
             "question": "网站托管商",
@@ -1338,7 +1338,7 @@
         "items": [
           {
             "question": "数据控制者",
-            "answer": "数据控制者为：\n\nLes Rochers Blancs\n地址：法国上萨瓦省安纳西74000，塞姆诺兹\n邮箱：见联系方式"
+            "answer": "数据控制者为：\n\nLes Rochers Blancs\n地址：Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France\n邮箱：见联系方式"
           },
           {
             "question": "收集的数据",

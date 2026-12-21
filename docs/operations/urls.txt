@@ -37,6 +37,7 @@ docs/deployment/pre-prod-audit.md#5-standards-architecture-dette
 docs/deployment/pre-prod-audit.md#6-tests-et-seams
 docs/deployment/pre-prod-audit.md#audit-integral-avant-mise-en-production
 docs/deployment/pre-prod-audit.md#decision
+docs/deployment/pre-prod-audit.md#suivi-post-audit-19-decembre-2026
 docs/deployment/verification.md
 docs/deployment/verification.md#cibles-de-build
 docs/deployment/verification.md#commandes-locales

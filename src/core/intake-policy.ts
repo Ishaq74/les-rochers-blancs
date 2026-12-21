@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 
@@ -89,15 +90,31 @@ function normalizeAddress(value: string | null | undefined): string {
   return address;
 }
 
+export type ClientAddressMode = "proxy" | "render" | "vercel";
+
+/**
+ * Managed adapters provide a sanitised client address without knowing the
+ * ingress proxy's dynamic IP. An explicit allowlist always takes precedence.
+ */
+export function resolveClientAddressMode(env: NodeJS.ProcessEnv = process.env): ClientAddressMode {
+  if ((env.TRUSTED_PROXY_IPS ?? env.TRUSTED_PROXIES ?? "").trim()) return "proxy";
+  if (env.VERCEL === "1") return "vercel";
+  if (env.RENDER === "true") return "render";
+  return "proxy";
+}
+
 /**
  * Forwarding headers are trusted only from an explicit, comma-separated
- * proxy allowlist. Local development trusts loopback by default; production
- * must name its proxies so every visitor does not share the proxy's bucket.
+ * proxy allowlist. Local development trusts loopback by default. Generic
+ * production hosts must name their proxies; Render and Vercel use their
+ * sanitised platform address instead (see resolveClientAddressMode).
  */
 export function resolveTrustedProxies(env: NodeJS.ProcessEnv = process.env): readonly string[] {
   const raw = env.TRUSTED_PROXY_IPS ?? env.TRUSTED_PROXIES ?? "";
-  if (!raw.trim()) {
+  const proxies = raw.split(",").map((part) => normalizeAddress(part)).filter(Boolean);
+  if (proxies.length === 0) {
     if (env.NODE_ENV === "production") {
+      if (resolveClientAddressMode(env) !== "proxy") return [];
       throw new Error(
         "TRUSTED_PROXY_IPS (or TRUSTED_PROXIES) is required in production. "
         + "Set it to a comma-separated allowlist of reverse proxy IPs (for example, Caddy) "
@@ -106,7 +123,9 @@ export function resolveTrustedProxies(env: NodeJS.ProcessEnv = process.env): rea
     }
     return ["127.0.0.1"];
   }
-  return raw.split(",").map((part) => normalizeAddress(part)).filter(Boolean);
+  const invalid = proxies.find((proxy) => isIP(proxy) === 0);
+  if (invalid) throw new Error(`invalid trusted proxy IP: ${invalid}`);
+  return proxies;
 }
 
 export interface IntakePolicy {
@@ -124,6 +143,7 @@ export function createIntakePolicy(
     clock?: () => number;
     store?: CounterStore;
     trustedProxies?: readonly string[];
+    clientAddressMode?: ClientAddressMode;
     /** Auth account endpoints are strictly throttled in production; local QA may sign up many times. */
     authMax?: number;
   } = {},
@@ -131,6 +151,7 @@ export function createIntakePolicy(
   const clock = options.clock ?? Date.now;
   const store = options.store ?? createPostgresCounterStore();
   const trustedProxies = (options.trustedProxies ?? []).map(normalizeAddress).filter(Boolean);
+  const clientAddressMode = options.clientAddressMode ?? "proxy";
   const authMax = options.authMax ?? (process.env.NODE_ENV === 'production' ? 3 : 100);
 
   return {
@@ -142,6 +163,15 @@ export function createIntakePolicy(
         clientAddress = undefined;
       }
       const socket = normalizeAddress(typeof clientAddress === "string" ? clientAddress : undefined);
+      // Vercel's adapter derives clientAddress from its sanitised request
+      // headers. Render's public ingress passes through Cloudflare, whose
+      // single-value CF-Connecting-IP avoids caller-supplied XFF chains.
+      if (clientAddressMode === "vercel") return socket || "unknown";
+      if (clientAddressMode === "render") {
+        const connectingAddress = normalizeAddress(headers?.get("cf-connecting-ip"));
+        return isIP(connectingAddress) !== 0 ? connectingAddress : socket || "unknown";
+      }
+
       const fromTrustedProxy = Boolean(socket) && trustedProxies.includes(socket);
       if (!fromTrustedProxy) return socket || "unknown";
 
@@ -187,4 +217,5 @@ export const intake = createIntakePolicy({
       ? createPostgresCounterStore()
       : createMemoryCounterStore(),
   trustedProxies: resolveTrustedProxies(),
+  clientAddressMode: resolveClientAddressMode(),
 });

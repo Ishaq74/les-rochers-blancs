@@ -59,7 +59,7 @@ COPY --from=build --chown=app:app /app/dist ./dist
 COPY --from=prod-deps --chown=app:app /app/node_modules ./node_modules
 COPY --from=build --chown=app:app /app/package.json ./
 
-RUN mkdir -p /app/storage/uploads && chown -R app:app /app/storage
+RUN mkdir -p /app/storage/uploads /app/storage/invoices && chown -R app:app /app/storage
 
 USER app
 
@@ -67,6 +67,7 @@ ENV HOST=0.0.0.0
 ENV PORT=4321
 ENV NODE_ENV=production
 ENV UPLOADS_DIR=/app/storage/uploads
+ENV INVOICE_DOCUMENTS_DIR=/app/storage/invoices
 ENV ASTRO_TELEMETRY_DISABLED=1
 ENV npm_config_update_notifier=false
 

@@ -25,5 +25,6 @@
 	}
 	header @dynamicResponse >Cache-Control "private, no-store"
 
-	reverse_proxy app:4321
+	# Compose uses app:4321 by default; a host-based VPS sets 127.0.0.1:4321.
+	reverse_proxy {$APP_UPSTREAM:app:4321}
 }

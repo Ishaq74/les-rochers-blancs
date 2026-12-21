@@ -40,10 +40,11 @@ jobs:
         run: |
           printf 'DATABASE_URL=%s\nPOSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=%s\n' \
             "$DATABASE_URL" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "ci-test-secret-at-least-32-characters" "http://localhost:4321" > .env
-      - name: Add deep-QA admin credentials to .env
+      - name: Add deep-QA admin credentials and seller identity to .env
         run: |
-          printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' \
-            "admin@lesrochersblancs.fr" "ci-admin-password-at-least-32-characters" >> .env
+          printf 'ADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\nINVOICE_ISSUER_VAT_ID=%s\nINVOICE_ISSUER_SIREN=%s\n' \
+            "admin@lesrochersblancs.fr" "ci-admin-password-at-least-32-characters" \
+            "FR08331676205" "331676205" >> .env
       - run: pnpm install --frozen-lockfile
       - name: Audit dependencies
         run: pnpm audit --audit-level moderate

@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   createIntakePolicy,
+  resolveClientAddressMode,
   resolveTrustedProxies,
   scopeForPath,
 } from "@/core/intake-policy";
 import { createMemoryCounterStore } from "../fakes/memory-counter-store";
 
-function policy(nowRef: { value: number }, trustedProxies: readonly string[] = []) {
+function policy(
+  nowRef: { value: number },
+  trustedProxies: readonly string[] = [],
+  clientAddressMode: "proxy" | "render" | "vercel" = "proxy",
+) {
   return createIntakePolicy({
     clock: () => nowRef.value,
     store: createMemoryCounterStore(),
     trustedProxies,
+    clientAddressMode,
     authMax: 3,
   });
 }
@@ -100,6 +106,54 @@ describe("intake policy", () => {
       "10.0.0.1",
       "10.0.0.2",
     ]);
+  });
+
+  it("rejects empty or invalid proxy allowlists in production", () => {
+    expect(() => resolveTrustedProxies({
+      NODE_ENV: "production",
+      TRUSTED_PROXY_IPS: ",,",
+    })).toThrow(/required in production/);
+    expect(() => resolveTrustedProxies({
+      NODE_ENV: "production",
+      TRUSTED_PROXY_IPS: "not-an-ip",
+    })).toThrow(/invalid trusted proxy IP/);
+  });
+
+  it("uses the sanitised Cloudflare client header on Render", () => {
+    const env = { NODE_ENV: "production", RENDER: "true" };
+    expect(resolveClientAddressMode(env)).toBe("render");
+    expect(resolveTrustedProxies(env)).toEqual([]);
+    const intake = policy({ value: 0 }, [], "render");
+
+    expect(intake.clientIp("10.0.0.8", new Headers({
+      "cf-connecting-ip": "198.51.100.24",
+      "x-forwarded-for": "192.0.2.200",
+    }))).toBe("198.51.100.24");
+    expect(intake.clientIp("10.0.0.8", new Headers({
+      "x-forwarded-for": "192.0.2.200",
+    }))).toBe("10.0.0.8");
+    expect(intake.clientIp("10.0.0.8", new Headers({
+      "cf-connecting-ip": "not-an-ip",
+    }))).toBe("10.0.0.8");
+  });
+
+  it("uses the adapter-provided client address on Vercel", () => {
+    const env = { NODE_ENV: "production", VERCEL: "1" };
+    expect(resolveClientAddressMode(env)).toBe("vercel");
+    expect(resolveTrustedProxies(env)).toEqual([]);
+    const intake = policy({ value: 0 }, [], "vercel");
+
+    expect(intake.clientIp("198.51.100.24", new Headers({
+      "x-forwarded-for": "192.0.2.200",
+    }))).toBe("198.51.100.24");
+  });
+
+  it("lets an explicit proxy allowlist override platform detection", () => {
+    expect(resolveClientAddressMode({
+      NODE_ENV: "production",
+      RENDER: "true",
+      TRUSTED_PROXY_IPS: "10.0.0.1",
+    })).toBe("proxy");
   });
 
   it("trusts loopback by default outside production", () => {

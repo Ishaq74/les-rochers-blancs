@@ -218,7 +218,12 @@ if (adminEmail && adminPassword) {
         body: JSON.stringify(body),
         redirect: 'manual',
       });
-      return { ok: response.ok, value: await response.json() };
+      const value = await response.json();
+      if (!response.ok) {
+        const message = value?.message ?? value?.error?.message ?? value?.code ?? 'Unknown action error';
+        console.log(`ACTION ${name}: HTTP ${response.status} — ${message}`);
+      }
+      return { ok: response.ok, status: response.status, value };
     }
     const customerEmail = `invoice-smoke-${Date.now()}@example.test`;
     const client = await action('saveClient', {

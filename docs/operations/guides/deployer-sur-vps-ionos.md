@@ -47,9 +47,15 @@ Aucune section Learn n'est requise pour commencer. Les concepts sont liés au fi
    HOST=0.0.0.0
    PORT=4321
    UPLOADS_DIR=/srv/les-rochers-blancs/uploads
+   INVOICE_DOCUMENTS_DIR=/srv/les-rochers-blancs/invoices
+   TRUSTED_PROXY_IPS=127.0.0.1,::1
+   APP_UPSTREAM=127.0.0.1:4321
+   INVOICE_ISSUER_VAT_ID=<VAT_ID>
+   INVOICE_ISSUER_SIREN=<SIREN>
+   SMTP_PROVIDER=<NODEMAILER_RESEND_OU_BREVO>
    ```
 
-   En production, [`SITE_URL`](../reference/SITE_URL.md) doit être en `https`, sans chemin ni identifiants. Pour une base distante, `?sslmode=require` est exigé. Le SMTP réel reste obligatoire pour les flux d'email ; voir `.env.example`.
+   En production, [`SITE_URL`](../reference/SITE_URL.md) doit être en `https`, sans chemin ni identifiants. Pour une base distante, `?sslmode=require` est exigé. Le SMTP réel reste obligatoire pour les flux d'email ; renseigne toutes les clés du provider choisi dans `.env.example`. `TRUSTED_PROXY_IPS` ne vaut que si Caddy et Node tournent sur le même hôte ; avec Docker Compose, l'allowlist du réseau interne est déjà configurée. Crée les deux dossiers de stockage avec les droits du service avant le démarrage.
 
 5. **Appliquer les migrations.** La séquence est celle du dépôt ; elle s'exécute avant le démarrage du service. Voir [Migration Drizzle](../learn.md#migration-drizzle).
 
@@ -77,7 +83,7 @@ Aucune section Learn n'est requise pour commencer. Les concepts sont liés au fi
 
    `Restart=on-failure` est le choix recommandé par systemd pour un service de longue durée.
 
-7. **Ouvrir le réseau et terminer le TLS.** IONOS documente, dans le DCD, **Menu > Virtual Data Centers** → onglet **Network** → **Manage Rules** → **Create Firewall Rule**, avec les champs **Name**, **Direction**, **Port Range Start** et **Port Range End**. Une règle est whitelist : le trafic est refusé par défaut. Les valeurs `22`, `80` et `443` sont à ouvrir selon ton architecture ; la valeur `4321` vient du dépôt, pas d'IONOS. La terminaison TLS n'est pas documentée par les sources IONOS lues : le `Caddyfile` du dépôt doit être validé sur l'hôte selon le [README](../../../README.md).
+7. **Ouvrir le réseau et terminer le TLS.** IONOS documente, dans le DCD, **Menu > Virtual Data Centers** → onglet **Network** → **Manage Rules** → **Create Firewall Rule**, avec les champs **Name**, **Direction**, **Port Range Start** et **Port Range End**. Une règle est whitelist : le trafic est refusé par défaut. Les valeurs `22`, `80` et `443` sont à ouvrir selon ton architecture ; la valeur `4321` vient du dépôt, pas d'IONOS. La terminaison TLS n'est pas documentée par les sources IONOS lues. Le `Caddyfile` utilise `APP_UPSTREAM=127.0.0.1:4321` hors Compose ; valide-le avec [`SITE_URL`](../reference/SITE_URL.md) et `APP_UPSTREAM` chargés, puis contrôle les en-têtes publics selon le [README](../../../README.md).
 
 ## Résultat complet
 

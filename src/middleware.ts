@@ -114,8 +114,9 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
     // One policy for every public write target
     const scope = scopeForPath(url.pathname);
     if (scope && request.method === 'POST') {
-      // socket-derived identity from Astro; forwarding headers are only read by
-      // the policy when the socket peer is an explicitly trusted proxy.
+      // Astro supplies the socket/adapter address. Forwarding headers are
+      // only read for an explicitly trusted proxy or a sanitised managed
+      // platform address (Render CF-Connecting-IP), never automatically.
       let clientAddress: string | undefined;
       try {
         clientAddress = context.clientAddress;

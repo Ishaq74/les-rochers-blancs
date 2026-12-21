@@ -12,7 +12,7 @@ Aucune lecture préalable. Les concepts rencontrés sont reliés à leur home : 
 
 2. Définissez [`DATABASE_URL`](../reference/DATABASE_URL.md) avec `?sslmode=require` dans les variables Render. Ne commitez jamais ces valeurs. [TLS de la base](../learn.md#tls-de-la-base).
 
-3. Définissez l'origine publique dans `.env.render` avec `BETTER_AUTH_URL`, sans `SITE_URL`. La résolution de cette origine est décrite dans [Origine publique](../learn.md#origine-publique) et dans [`SITE_URL`](../reference/SITE_URL.md).
+3. Définissez [`SITE_URL`](../reference/SITE_URL.md) dans Render et dans le fichier local `.env.render`. `BETTER_AUTH_URL` reste seulement un alias déprécié. La résolution de cette origine est décrite dans [Origine publique](../learn.md#origine-publique).
 
 4. Lancez la chaîne de migration avant l'application : [`pnpm db:wait`](../reference/pnpm-db-wait.md), puis [`pnpm db:baseline`](../reference/pnpm-db-baseline.md), puis [`pnpm db:migrate`](../reference/pnpm-db-migrate.md). [Migration Drizzle](../learn.md#migration-drizzle).
 
@@ -23,7 +23,8 @@ Aucune lecture préalable. Les concepts rencontrés sont reliés à leur home : 
 ```text
 # Tableau de bord Render :
 #   Build : Dockerfile
-#   Variables : DATABASE_URL (?sslmode=require), BETTER_AUTH_URL
+#   Variables : DATABASE_URL (?sslmode=require), SITE_URL, BETTER_AUTH_SECRET
+#   Ajouter aussi INVOICE_ISSUER_*, le SMTP réel et un disque persistant /app/storage
 #   Aucun render.yaml ; .env.render n'entre jamais dans l'image
 
 pnpm db:wait && pnpm db:baseline && pnpm db:migrate
@@ -31,4 +32,4 @@ pnpm db:check
 curl -I https://<ORIGINE_PUBLIQUE>/api/health
 ```
 
-L'application répond sur son origine publique. Les portes avant la mise en ligne sont décrites dans le [README](../../../README.md).
+L'application répond sur son origine publique. La procédure canonique complète — identité vendeur, SMTP, persistance et vérifications — est dans [RENDER-DE-A-Z.md](../../deployment/RENDER-DE-A-Z.md).

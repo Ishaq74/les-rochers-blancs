@@ -19,6 +19,6 @@ export default [
   { id: 'f1000000-0000-4000-8000-000000000012', settingKey: 'legal_host_website', settingValue: 'https://www.ionos.fr', settingType: 'text', category: 'legal', updatedAt: now },
   { id: 'f1000000-0000-4000-8000-000000000013', settingKey: 'legal_photo_credits', settingValue: 'Les Rochers Blancs', settingType: 'text', category: 'legal', updatedAt: now },
   { id: 'f1000000-0000-4000-8000-000000000014', settingKey: 'legal_mediator', settingValue: 'Association des Médiateurs Européens (AME CONSO), 11 Place Dauphine, 75001 Paris — www.mediationconso-ame.com', settingType: 'text', category: 'legal', updatedAt: now },
-  { id: 'f1000000-0000-4000-8000-000000000015', settingKey: 'contact_address', settingValue: 'Semnoz, 74000 Annecy, Haute-Savoie, France', settingType: 'text', category: 'contact', updatedAt: now },
+  { id: 'f1000000-0000-4000-8000-000000000015', settingKey: 'contact_address', settingValue: 'Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France', settingType: 'text', category: 'contact', updatedAt: now },
   { id: 'f1000000-0000-4000-8000-000000000016', settingKey: 'contact_phone', settingValue: '+33 4 50 01 23 60', settingType: 'text', category: 'contact', updatedAt: now },
 ];

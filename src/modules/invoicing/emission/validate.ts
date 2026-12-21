@@ -2,10 +2,10 @@
  * Deterministic validation of the EN 16931 business-term contract.
  *
  * This module implements the structural rules and the mandatory business
- * terms in code. The official CII XSD and EN 16931 Schematron are now vendored
- * and run by `official-validation.ts` when `xmllint` is available; VeraPDF is
- * still absent. See `VALIDATION_LIMITATIONS` in `contract.ts`: this is not a
- * certification and no document is transmitted anywhere.
+ * terms in code. The official CII XSD and EN 16931 Schematron are vendored
+ * and run by `official-validation.ts` with xmllint and Saxon when configured;
+ * VeraPDF also runs when configured. See `VALIDATION_LIMITATIONS` in
+ * `contract.ts`: this is not a certification and no document is transmitted.
  */
 
 import {

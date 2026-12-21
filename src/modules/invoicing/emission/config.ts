@@ -8,9 +8,9 @@ import type { EmissionIssuer } from './contract';
 export function issuerFromEnvironment(env: NodeJS.ProcessEnv = process.env): EmissionIssuer {
   return {
     name: env.INVOICE_ISSUER_NAME?.trim() || 'Les Rochers Blancs',
-    addressLine: env.INVOICE_ISSUER_ADDRESS?.trim() || 'Semnoz',
-    city: env.INVOICE_ISSUER_CITY?.trim() || 'Annecy',
-    postalCode: env.INVOICE_ISSUER_POSTAL_CODE?.trim() || '74000',
+    addressLine: env.INVOICE_ISSUER_ADDRESS?.trim() || 'Le Semnoz',
+    city: env.INVOICE_ISSUER_CITY?.trim() || 'Viuz-la-Chiesaz',
+    postalCode: env.INVOICE_ISSUER_POSTAL_CODE?.trim() || '74540',
     countryCode: env.INVOICE_ISSUER_COUNTRY?.trim().toUpperCase() || 'FR',
     vatId: env.INVOICE_ISSUER_VAT_ID?.trim() || null,
     registrationId: env.INVOICE_ISSUER_SIREN?.trim() || null,

@@ -33,7 +33,7 @@ export function homeJsonLd(options: SeoContent & {
         description: options.description,
         address: {
           '@type': 'PostalAddress',
-          ...(address ? { streetAddress: address } : {}),
+          ...(address ? { streetAddress: 'Le Semnoz' } : {}),
           addressLocality: 'Viuz-la-Chiesaz',
           addressRegion: 'Haute-Savoie',
           postalCode: '74540',

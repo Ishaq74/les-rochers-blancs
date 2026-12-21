@@ -200,7 +200,7 @@ finish() {
 
 run_wizard() {
 
-TOTAL_STAGES=8
+TOTAL_STAGES=10
 
 banner "Render : reconstruire l'environnement depuis zéro"
 
@@ -260,19 +260,82 @@ step "Docker Build Context Directory : ."
 step "Auto-Deploy : On Commit"
 step "Laisse Root Directory, Registry Credential et Git Credentials tels quels si tu n'en as pas besoin."
 confirm "Le Web Service est-il créé avec ces réglages ?" || { warn "Étape non confirmée."; exit 1; }
+step "Sur un Web Service payant, ouvre sa page Disk puis clique Add disk."
+say "La doc officielle donne mount path : /app/storage pour un Dockerfile dont WORKDIR est /app."
+step "Choisis la plus petite taille de disque suffisante, puis Add disk."
+note "Le disque conserve uploads et factures. Il est limité à une instance et désactive les déploiements sans interruption."
+confirm "Le disque /app/storage est-il attaché ?" || { warn "N'utilise pas uploads ou facturation sans persistance."; exit 1; }
 
-stage "Variables d'environnement"
+stage "Variables application et facturation"
 open_url "https://dashboard.render.com"
 step "Dans la section Environment du service, définis les variables ci-dessous."
 ask_secret BETTER_AUTH_SECRET "BETTER_AUTH_SECRET (au moins 32 caractères aléatoires) : "
-ask BETTER_AUTH_URL "BETTER_AUTH_URL : "
-ask SITE_URL "SITE_URL (laisser vide pour utiliser BETTER_AUTH_URL) : "
+ask SITE_URL "SITE_URL (origine publique https, sans chemin) : "
+ask_secret ADMIN_PASSWORD "ADMIN_PASSWORD initial (au moins 12 caractères) : "
+ask INVOICE_ISSUER_VAT_ID "TVA du vendeur confirmée : "
+ask INVOICE_ISSUER_SIREN "SIREN du vendeur confirmé : "
+ask INVOICE_ISSUER_EMAIL "Email de facturation : "
 write_env BETTER_AUTH_SECRET "$BETTER_AUTH_SECRET"
-write_env BETTER_AUTH_URL "$BETTER_AUTH_URL"
-if [[ -n "$SITE_URL" ]]; then write_env SITE_URL "$SITE_URL"; fi
-step "Colle les trois mêmes valeurs dans Render : Environment du service."
+write_env SITE_URL "$SITE_URL"
+write_env ADMIN_PASSWORD "$ADMIN_PASSWORD"
+write_env INVOICE_ISSUER_NAME "Les Rochers Blancs"
+write_env INVOICE_ISSUER_ADDRESS "Le Semnoz"
+write_env INVOICE_ISSUER_CITY "Viuz-la-Chiesaz"
+write_env INVOICE_ISSUER_POSTAL_CODE "74540"
+write_env INVOICE_ISSUER_COUNTRY "FR"
+write_env INVOICE_ISSUER_VAT_ID "$INVOICE_ISSUER_VAT_ID"
+write_env INVOICE_ISSUER_SIREN "$INVOICE_ISSUER_SIREN"
+write_env INVOICE_ISSUER_EMAIL "$INVOICE_ISSUER_EMAIL"
+write_env INVOICE_DOCUMENTS_DIR "/app/storage/invoices"
+write_env UPLOADS_DIR "/app/storage/uploads"
 note "Aucun secret GitHub n'est nécessaire : la CI écrit son propre .env."
-confirm "Les variables sont-elles posées dans Render ?" || { warn "Étape non confirmée."; exit 1; }
+confirm "Ces valeurs sont-elles aussi posées dans Render ?" || { warn "Étape non confirmée."; exit 1; }
+
+stage "Provider SMTP réel"
+step "Choisis un provider réel : NODEMAILER, RESEND ou BREVO. LOG ne délivre aucun email."
+ask SMTP_PROVIDER "SMTP_PROVIDER : "
+write_env SMTP_PROVIDER "$SMTP_PROVIDER"
+case "$SMTP_PROVIDER" in
+  NODEMAILER)
+    ask SMTP_HOST "SMTP_HOST : "
+    ask SMTP_PORT "SMTP_PORT (587 par défaut) : "
+    ask SMTP_SECURE "SMTP_SECURE (true/false) : "
+    ask SMTP_USER "SMTP_USER : "
+    ask_secret SMTP_PASS "SMTP_PASS : "
+    write_env SMTP_HOST "$SMTP_HOST"
+    write_env SMTP_PORT "$SMTP_PORT"
+    write_env SMTP_SECURE "$SMTP_SECURE"
+    write_env SMTP_USER "$SMTP_USER"
+    write_env SMTP_PASS "$SMTP_PASS"
+    ;;
+  RESEND)
+    ask_secret RESEND_API_KEY "RESEND_API_KEY : "
+    write_env RESEND_API_KEY "$RESEND_API_KEY"
+    ;;
+  BREVO)
+    ask_secret BREVO_API_KEY "BREVO_API_KEY : "
+    write_env BREVO_API_KEY "$BREVO_API_KEY"
+    ;;
+  *)
+    warn "Provider inconnu : utilise NODEMAILER, RESEND ou BREVO."
+    exit 1
+    ;;
+esac
+ask SMTP_FROM_EMAIL "SMTP_FROM_EMAIL : "
+ask CONTACT_EMAIL "CONTACT_EMAIL : "
+write_env SMTP_FROM_EMAIL "$SMTP_FROM_EMAIL"
+write_env SMTP_FROM_NAME "Les Rochers Blancs"
+write_env CONTACT_EMAIL "$CONTACT_EMAIL"
+confirm "Le provider et toutes ses clés sont-ils aussi posés dans Render ?" || { warn "Étape non confirmée."; exit 1; }
+
+stage "Migrations, seed et administrateur"
+step "Depuis le dépôt sur ta machine, exécute les quatre commandes affichées."
+say "pnpm exec tsx --env-file=.env.render scripts/db-check.ts"
+say "node --env-file=.env.render ./node_modules/drizzle-kit/bin.cjs migrate"
+say "pnpm exec tsx --env-file=.env.render scripts/seed.ts"
+say "pnpm exec tsx --env-file=.env.render scripts/create-admin.ts"
+note "L'image runtime ne contient pas l'outillage Drizzle : ces commandes s'exécutent depuis ta machine."
+confirm "Les quatre commandes ont-elles réussi ?" || { warn "Base non initialisée."; exit 1; }
 
 stage "Health Check Path"
 open_url "https://dashboard.render.com"
@@ -282,10 +345,10 @@ say "Sans domaine personnalisé vérifié, Render utilise le sous-domaine onrend
 confirm "Le chemin /api/health est-il enregistré ?" || { warn "Étape non confirmée."; exit 1; }
 
 stage "Déployer et vérifier"
-open_url "https://les-rochers-blancs.onrender.com/api/health"
+open_url "${SITE_URL%/}/api/health"
 step "Attends que la page affiche {\"status\":\"ok\"}."
-step "Ouvre ensuite https://les-rochers-blancs.onrender.com/fr/legal et vérifie qu'il n'y a pas de A definir."
-say "Point non vérifié : notre image runtime ne contient ni drizzle/, ni drizzle-kit, ni drizzle.config.ts. Une commande de migration dans Pre-Deploy Command n'est donc pas validée ici."
+open_url "${SITE_URL%/}/fr/legal"
+step "Vérifie l'absence de A definir et de tokens {{variable}}, puis la présence réelle du SIRET, de la TVA, du RCS, de l'adresse et du téléphone."
 confirm "Les deux contrôles sont-ils bons ?" || { warn "Déploiement à vérifier."; exit 1; }
 
 finish

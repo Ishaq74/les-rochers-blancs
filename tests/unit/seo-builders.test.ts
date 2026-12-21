@@ -51,7 +51,7 @@ describe("module SEO builders", () => {
   it("produit les deux objets de la page d'accueil avec la véritable adresse", () => {
     const json = homeJsonLd({
       title: "Les Rochers Blancs", description: "Hôtel", lang: "fr",
-      address: "Semnoz", phone: "+33 4 50 01 23 60", email: "contact@example.test",
+      address: "Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France", phone: "+33 4 50 01 23 60", email: "contact@example.test",
     });
     expect(json.map((item) => item['@type'])).toEqual(["WebSite", "Hotel"]);
     expect(json[1]).toMatchObject({
@@ -60,7 +60,7 @@ describe("module SEO builders", () => {
       telephone: "+33 4 50 01 23 60",
       address: {
         '@type': 'PostalAddress',
-        streetAddress: "Semnoz",
+        streetAddress: "Le Semnoz",
         addressLocality: "Viuz-la-Chiesaz",
         addressRegion: "Haute-Savoie",
         postalCode: "74540",

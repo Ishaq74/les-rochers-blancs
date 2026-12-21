@@ -42,7 +42,7 @@ Les libellés Vercel cités ici sont ceux publiés dans `vercel.com/docs`. Le m�
    SITE_URL=https://<DOMAINE_PUBLIC>
    ```
 
-   [`SITE_URL`](../reference/SITE_URL.md) doit être l'origine publique absolue, en `https` en production, sans chemin ni identifiants. Un changement de variable ne s'applique qu'aux nouveaux déploiements. Le SMTP réel reste obligatoire pour les flux d'email ; sa configuration est décrite dans `.env.example`.
+   [`SITE_URL`](../reference/SITE_URL.md) doit être l'origine publique absolue, en `https` en production, sans chemin ni identifiants. Un changement de variable ne s'applique qu'aux nouveaux déploiements. Ajoute `INVOICE_ISSUER_VAT_ID`, `INVOICE_ISSUER_SIREN`, le provider SMTP réel et toutes ses clés décrites dans `.env.example`. Aucun `TRUSTED_PROXY_IPS` n'est requis : l'adaptateur Vercel fournit l'adresse client issue des en-têtes assainis par la plateforme.
 
 5. **Ajouter le domaine.** Vercel documente **Settings** puis **Domains**, le bouton **Add Existing**, un enregistrement **A** pour un domaine apex, **CNAME** pour un sous-domaine, et un enregistrement **TXT** created at `_vercel`. La valeur CNAME précise est générée par le tableau de bord et n'est pas publiée statiquement. Voir [Origine publique](../learn.md#origine-publique).
 
@@ -53,7 +53,7 @@ Les libellés Vercel cités ici sont ceux publiés dans `vercel.com/docs`. Le m�
    # TXT   -> _vercel.<DOMAINE> (vérification du domaine)
    ```
 
-6. **Connaître les limites vérifiées.** Le dépôt lit et écrit les uploads sur un système de fichiers local via [`UPLOADS_DIR`](../reference/UPLOADS_DIR.md). Aucune source consultée ne documente la persistance de ce chemin sur Vercel ni une alternative de stockage. La CI ne vérifie que le succès du build Vercel, sans smoke d'exécution. Voir [Stockage persistant](../learn.md#stockage-persistant) et [Santé et observation](../learn.md#sante-et-observation).
+6. **Connaître les limites vérifiées.** Le dépôt lit et écrit les uploads et les PDF de facturation sur un système de fichiers local via [`UPLOADS_DIR`](../reference/UPLOADS_DIR.md) et `INVOICE_DOCUMENTS_DIR`. Aucune source consultée ne documente la persistance de ces chemins sur Vercel ni une alternative de stockage : n'active pas la facturation sur cette cible sans stockage externe. La CI ne vérifie que le succès du build Vercel, sans smoke d'exécution. Voir [Stockage persistant](../learn.md#stockage-persistant) et [Santé et observation](../learn.md#sante-et-observation).
 
    ```text
    # Vérifié en CI : ASTRO_ADAPTER=vercel pnpm build
@@ -74,4 +74,4 @@ git push origin main
 ASTRO_ADAPTER=vercel pnpm build
 ```
 
-Le déploiement est prêt. Les points non documentés sont listés dans [vercel-primary.md](../../research/vercel-primary.md) : valeurs par défaut du preset Astro, injection de [`ASTRO_ADAPTER`](../reference/ASTRO_ADAPTER.md), persistance des fichiers, exécution des migrations et choix de version Node dans le tableau de bord.
+Le build est prêt. Avant la mise en ligne, les points non documentés restent à trancher dans [vercel-primary.md](../../research/vercel-primary.md) : valeurs par défaut du preset Astro, injection de [`ASTRO_ADAPTER`](../reference/ASTRO_ADAPTER.md), persistance des fichiers, exécution des migrations et choix de version Node dans le tableau de bord.

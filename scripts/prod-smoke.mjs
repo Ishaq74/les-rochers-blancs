@@ -484,7 +484,21 @@ async function main() {
     !identityFallback,
     identityFallback
       ? 'legal site settings are empty in the seed'
-      : 'identity values are filled in',
+      : 'no fallback text found',
+  );
+  const expectedIdentity = [
+    '331 676 205 00015',
+    'FR08 331676205',
+    'Société à responsabilité limitée (SARL)',
+    '331 676 205 R.C.S. Annecy',
+    'Le Semnoz',
+    '+33 4 50 01 23 60',
+  ];
+  const missingIdentity = expectedIdentity.filter((value) => !legal.includes(value));
+  check(
+    '/fr/legal contains the expected seller identity and contact values',
+    missingIdentity.length === 0,
+    missingIdentity.length ? `missing: ${missingIdentity.join(', ')}` : 'SIRET, VAT, legal form, RCS, address and phone present',
   );
 
   check(

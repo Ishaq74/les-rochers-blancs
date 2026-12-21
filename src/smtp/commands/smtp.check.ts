@@ -80,7 +80,9 @@ async function main(): Promise<void> {
       </div>`,
       text: `Test SMTP réussi !\n\nProvider: ${provider}\nFrom: ${from.name} <${from.email}>\nDate: ${date}`,
     });
-    console.log(green(`✔ Email de test envoyé à ${to}`));
+    console.log(green(provider === 'LOG'
+      ? `✔ Email de test journalisé pour ${to} — aucun email réel n'a été envoyé`
+      : `✔ Email de test envoyé à ${to}`));
   } catch (err) {
     console.error(red(`✖ Envoi échoué : ${message(err)}`));
     process.exitCode = 1;

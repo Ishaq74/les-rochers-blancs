@@ -441,8 +441,9 @@ Sans cette variable, `pnpm build` produit `dist/server/entry.mjs` avec `@astrojs
 | `DATABASE_URL` | Requise dans chaque environnement ; `resolveSsl()` lève « DATABASE_URL is required to resolve SSL mode » si absente | `.env.example` l. 8 ; `deployment-config.ts` l. 43 |
 | `BETTER_AUTH_SECRET` | Requise, ≥ 32 caractères aléatoires | `.env.example` l. 12–13 ; `src/auth/index.ts` l. 19 |
 | `SITE_URL` | Requise, origine publique absolue, https en production | `.env.example` l. 15–20 ; `deployment-config.ts` l. 68–88 |
-| `SMTP_*` | Optionnel au démarrage ; **requis en production** pour inscription, renvoi de vérification, reset mot de passe, suppression de compte | `.env.example` l. 100–127 |
-| `INVOICE_SCHEMAS_DIR` | Optionnel (défaut `src/modules/invoicing/emission/schemas`) | `.env.example` l. 137 ; `official-validation.ts` l. 31 |
+| `SMTP_*` | Optionnel au démarrage ; **requis en production** pour inscription, renvoi de vérification, reset mot de passe, suppression de compte, notification de contact et envoi de facture | `.env.example` |
+| `INVOICE_ISSUER_VAT_ID`, `INVOICE_ISSUER_SIREN` | Requis pour une émission EN 16931 standard avec les outils officiels ; les tests et la CI les fournissent explicitement | `.env.example` ; `src/modules/invoicing/emission/config.ts` |
+| `INVOICE_SCHEMAS_DIR` | Optionnel (défaut `src/modules/invoicing/emission/schemas`) | `.env.example` ; `official-validation.ts` l. 31 |
 | `SAXON_CP` | Optionnel (classpath Saxon HE) ; les chemins `/opt/saxon/...` viennent du runner CI, pas d'un standard Vercel | `.env.example` l. 145 ; `check.yml` l. 86 ; `official-validation.ts` l. 115 |
 | `PGSSLMODE`, `NODE_ENV` | Optionnels ; `NODE_ENV=production` durcit `SITE_URL` (https), les origines de confiance, les compteurs de rate-limit et le TLS | `.env.example` l. 26–48 ; `deployment-config.ts` l. 82–105 |
 | `UPLOADS_DIR`, `ALLOW_LEGACY_UPLOAD_FALLBACK`, `INVOICE_DOCUMENTS_DIR`, `VERAPDF_PATH`, `PUBLIC_ORIGIN`, `ADMIN_*` | Optionnels / spécifiques aux flux locaux et Docker | `.env.example` l. 69–94, 133–158 |
@@ -485,3 +486,11 @@ Conclusion conforme aux sources : le chemin documenté est `ASTRO_ADAPTER=vercel
 9. **Node version à sélectionner dans Vercel** : Astro dit « The `@astrojs/vercel` adapter supports specific Node.js versions [...] click on the settings tab for a project and scroll down to “Node.js Version” section » sans lister de valeur ; le dépôt exige `>=22.23.4 <25`. Le réglage exact à saisir : non documenté ici.
 10. **Durée maximale de build, limites de plan, tarifs, et comportement du health check `/api/health` sur Vercel** : non documenté dans les sources consultées (le health check est documenté pour Render dans `docs/deployment/verification.md` et `docs/onrender/health-checks.md`).
 11. **`vercel.json` / `vercel.ts`** : les docs mentionnent `buildCommand`, `outputDirectory`, `framework`, `functions`, `headers`, mais ce dépôt n'en contient pas (`glob **/*vercel*` dans `docs/` : aucun fichier) ; aucun exemple complet n'est cité ici faute de besoin documenté.
+
+---
+
+## 7. Adresse client pour le rate limiting
+
+Complément vérifié le 19 décembre 2026 : Vercel documente `x-forwarded-for` comme l'IP publique du client et indique qu'il réécrit cet en-tête derrière un proxy pour empêcher son usurpation ([Request headers](https://vercel.com/docs/headers/request-headers#x-forwarded-for)). L'adaptateur `@astrojs/vercel` installé dans ce dépôt transmet cette adresse à Astro comme `clientAddress` (`node_modules/@astrojs/vercel/dist/serverless/entrypoint.js`).
+
+Conséquence : lorsque `VERCEL=1`, `src/core/intake-policy.ts` utilise directement cette adresse fournie par l'adaptateur et ignore les en-têtes de transfert dans le calcul du bucket. Aucune allowlist d'IPs de proxies n'est nécessaire ; une variable `TRUSTED_PROXY_IPS` explicite conserve la priorité pour une configuration personnalisée.

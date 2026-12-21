@@ -88,7 +88,7 @@ describe('seed légal et variables', () => {
     }
   });
 
-  it('renseigne les valeurs légales réelles et laisse l’adresse inchangée', () => {
+  it('renseigne les valeurs légales réelles et l’adresse du siège documentée', () => {
     const byKey = new Map(siteSettingRows.map((row) => [row.settingKey, row.settingValue]));
     expect(byKey.get('legal_company_form')).toBe('Société à responsabilité limitée (SARL)');
     expect(byKey.get('legal_siret')).toBe('331 676 205 00015');
@@ -104,6 +104,28 @@ describe('seed légal et variables', () => {
       'Association des Médiateurs Européens (AME CONSO), 11 Place Dauphine, 75001 Paris — www.mediationconso-ame.com',
     );
     expect(byKey.get('contact_phone')).toBe('+33 4 50 01 23 60');
-    expect(byKey.get('contact_address')).toBe('Semnoz, 74000 Annecy, Haute-Savoie, France');
+    expect(byKey.get('contact_address')).toBe('Le Semnoz, 74540 Viuz-la-Chiesaz, Haute-Savoie, France');
+  });
+
+  it('reprend les contenus des catalogues sans réintroduire les anciennes mentions', () => {
+    const sectionKeys = ['legal_mentions', 'legal_privacy', 'legal_cgv', 'legal_cookies'] as const;
+    for (const locale of locales) {
+      const catalogue = JSON.parse(
+        fs.readFileSync(path.join(localesDir, `${locale}.json`), 'utf8'),
+      ) as { legal: { sections: Array<Record<string, unknown>> } };
+      for (const [index, sectionKey] of sectionKeys.entries()) {
+        for (const fieldKey of ['title', 'intro', 'items'] as const) {
+          const row = legalCmsRows.find((candidate) =>
+            candidate.sectionKey === sectionKey
+            && candidate.locale === locale
+            && candidate.fieldKey === fieldKey);
+          const label = `${sectionKey}.${locale}.${fieldKey}`;
+          expect(row, label).toBeDefined();
+          const expected = catalogue.legal.sections[index]?.[fieldKey];
+          const actual = fieldKey === 'items' ? JSON.parse(row!.content) : row!.content;
+          expect(actual, label).toEqual(expected);
+        }
+      }
+    }
   });
 });
