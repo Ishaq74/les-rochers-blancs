@@ -47,3 +47,6 @@ storage/invoices/
 # Playwright screenshots
 .playwright-mcp/
 .playwright-mcp/*
+
+# Local MCP secrets
+.opencode/secrets/
