@@ -26,3 +26,13 @@ Le premier contrôle exige une `DATABASE_URL` valide dans l'environnement du pro
 - Un rollback automatique du schéma SQL.
 - La restauration des uploads ou des PDF à partir d'une sauvegarde PostgreSQL seule.
 - La disponibilité d'un APM ou d'un outil de suivi d'erreurs centralisé.
+
+## Anciennes sections — compatibilité
+
+## Ce que ça suppose
+
+Voir [Étapes](#etapes) et [Commandes de diagnostic](#commandes-de-diagnostic).
+
+## Résultat complet
+
+Voir [Ce que le guide ne promet pas](#ce-que-le-guide-ne-promet-pas).
