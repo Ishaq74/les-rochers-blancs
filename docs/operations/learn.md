@@ -46,3 +46,63 @@ La politique de fraîcheur CMS décrite dans `src/core/freshness.ts` est locale 
 - [PostgreSQL et migrations](../deployment/shared/database-and-migrations.md)
 - [Stockage persistant](../deployment/shared/persistent-storage.md)
 - [Sauvegarder et restaurer](guides/sauvegarder-et-restaurer.md)
+
+## Anciennes ancres Learn — compatibilité
+
+Les sections ci-dessous conservent les anciennes ancres utilisées par les guides historiques. Leur contenu canonique se trouve désormais dans les pages communes ou les parcours de plateforme.
+
+## Origine publique
+
+Voir [Configuration commune](../deployment/shared/configuration.md#origine-et-secrets).
+
+## Base managée Render
+
+Voir [Première installation Render](../deployment/render/first-install.md) et [Postgres Render](../onrender/postgres.md).
+
+## TLS de la base
+
+Voir [PostgreSQL et migrations](../deployment/shared/database-and-migrations.md#connexion).
+
+## Migration Drizzle
+
+Voir [PostgreSQL et migrations](../deployment/shared/database-and-migrations.md).
+
+## Baseline d'un schéma existant
+
+Voir [la référence baseline](reference/pnpm-db-baseline.md).
+
+## Seed et compte admin
+
+Voir [Données de référence et seed](#donnees-de-reference-et-seed), [Compte administrateur](#compte-administrateur) et [sa référence de commande](reference/pnpm-seed-admin.md).
+
+## Limitation de débit PostgreSQL
+
+Voir [Configuration commune](../deployment/shared/configuration.md#reseau-et-runtime).
+
+## Santé et observation
+
+Voir [Vérification](../deployment/verification.md) et [Corriger en production](guides/corriger-en-production.md).
+
+## Contenu légal dans le CMS
+
+Voir [Modifier le contenu légal](#modifier-le-contenu-legal) et [Renseigner les mentions légales](guides/renseigner-les-mentions-legales.md).
+
+## Cible de build
+
+Voir [VPS](../deployment/vps/README.md), [Render](../deployment/render/README.md) ou [Vercel](../deployment/vercel/README.md).
+
+## Configuration du runtime
+
+Voir [Configuration commune](../deployment/shared/configuration.md).
+
+## Supervision d'un serveur
+
+Voir [VPS Node/systemd](../deployment/vps/node-systemd.md).
+
+## Stockage persistant
+
+Voir [Stockage persistant](../deployment/shared/persistent-storage.md).
+
+## Plateforme sans serveur
+
+Voir [Runtime Vercel](../deployment/vercel/runtime-and-storage.md).
