@@ -23,7 +23,7 @@ Prévoyez séparément une copie protégée des fichiers persistants et de la sa
 
 Les fonctions PITR et exports logiques dépendent du plan de la base. Les bases Free n'ont pas de sauvegardes gérées et expirent après 30 jours selon la documentation Render vérifiée le 29 décembre 2026. Les exports logiques sont conservés sept jours ; téléchargez-les pour une conservation plus longue. Voir [Postgres Render](../../onrender/postgres.md).
 
-Le disque persistant Render doit être sauvegardé séparément de Postgres si les fichiers utilisateurs ou factures sont stockés dessus. Ne présumez pas que le backup de la base inclut le disque.
+Les disques persistants Render reçoivent automatiquement un snapshot toutes les 24 heures ; ils sont conservés sept jours dans la même région. Une restauration de snapshot remplace l'état entier du disque, et toutes les écritures postérieures à ce snapshot sont perdues. Ce mécanisme est utile pour une récupération courte, mais ne remplace pas une copie indépendante à long terme. Le disque persistant doit donc être sauvegardé séparément de Postgres si les fichiers utilisateurs ou factures y sont stockés. Ne présumez pas que le backup de la base inclut le disque. Source : [Render Persistent Disks](https://render.com/docs/disks#disk-snapshots), vérifié le 29 décembre 2026.
 
 ## Restauration
 
