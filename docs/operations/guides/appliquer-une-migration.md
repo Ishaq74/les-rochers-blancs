@@ -39,3 +39,21 @@ pnpm exec tsx scripts/db-check.ts
 ```
 
 Les alias `pnpm db:baseline` et `pnpm db:check` définis dans `package.json` chargent explicitement `.env`. La commande de migration doit s'exécuter dans un environnement qui contient aussi le dossier `drizzle/`, `drizzle.config.ts` et les dépendances de développement nécessaires. Le conteneur runtime minimal ne les embarque pas ; ne lancez pas aveuglément une migration dans ce conteneur.
+
+## Anciennes sections — compatibilité
+
+## Ce que ça suppose
+
+Voir [Références](#references) et [PostgreSQL et migrations](../../deployment/shared/database-and-migrations.md).
+
+## Résultat complet
+
+Voir [Exemple de séquence sans fichier .env](#exemple-de-sequence-sans-fichier-env).
+
+## Sur la branche : migration Drizzle commitée
+
+La migration est versionnée dans une branche et une PR ; voir [Étapes](#etapes).
+
+## CI : pnpm check:migrations
+
+Voir [Étapes](#etapes) : le contrôle doit réussir avant l'application sur une base de production.
