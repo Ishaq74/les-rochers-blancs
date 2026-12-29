@@ -23,16 +23,16 @@ Périmètre : uniquement `vercel.com/docs`, `docs.astro.build`, et les fichiers 
 
 https://vercel.com/docs/git :
 
-> "Setting up your GitHub, GitLab, Bitbucket, or Origin repository on Vercel is only a matter of clicking the [\"New Project\"](/new) button on the top right of your dashboard and following the steps."
+> "Setting up your GitHub, GitLab, Bitbucket, or Origin repository on Vercel is only a matter of clicking the [\"New Project\"](https://vercel.com/new) button on the top right of your dashboard and following the steps."
 
 Écran de configuration (même page, liste verbatim) :
 
 > "You can:
 > - Customize the project's name
-> - Select [a **Framework Preset**](/docs/builds/configure-a-build#framework-preset)
+> - Select [a **Framework Preset**](https://vercel.com/docs/builds/configure-a-build#framework-preset)
 > - Select the root directory of your project
-> - Configure [Build Output Settings](/docs/builds/configure-a-build#build-command)
-> - Set [Environment Variables](/docs/environment-variables)"
+> - Configure [Build Output Settings](https://vercel.com/docs/builds/configure-a-build#build-command)
+> - Set [Environment Variables](https://vercel.com/docs/environment-variables)"
 
 > "When your settings are correct, you can select the **Deploy** button to initiate a deployment."
 
@@ -44,7 +44,7 @@ https://docs.astro.build/en/guides/deploy/vercel/ (source Astro, mais décrit l'
 
 https://vercel.com/docs/git :
 
-> "Vercel allows for **automatic deployments on every branch push** and merges onto the [production branch](#production-branch) of your [GitHub](/docs/git/vercel-for-github), [GitLab](/docs/git/vercel-for-gitlab), [Bitbucket](/docs/git/vercel-for-bitbucket), [Origin](/docs/git/vercel-for-origin), and [Azure DevOps Pipelines](/docs/git/vercel-for-azure-pipelines) projects."
+> "Vercel allows for **automatic deployments on every branch push** and merges onto the [production branch](https://vercel.com/docs/git#production-branch) of your [GitHub](https://vercel.com/docs/git/vercel-for-github), [GitLab](https://vercel.com/docs/git/vercel-for-gitlab), [Bitbucket](https://vercel.com/docs/git/vercel-for-bitbucket), [Origin](https://vercel.com/docs/git/vercel-for-origin), and [Azure DevOps Pipelines](https://vercel.com/docs/git/vercel-for-azure-pipelines) projects."
 
 > "When you create a new Project from a Git repository on Vercel, the Production Branch will be selected in the following order: - The `main` branch. - If not present, the `master` branch [...] - If not present, the Git repository's default branch."
 
@@ -70,13 +70,13 @@ https://vercel.com/docs/builds/configure-a-build :
 
 > "Vercel uses your framework's default Build Command unless you override it."
 
-> "To change the command for the whole project, turn on **Override** for **Build Command** and enter your command. The `buildCommand` property in [`vercel.json`](/docs/project-configuration/vercel-json#buildcommand) or [`vercel.ts`](/docs/project-configuration/vercel-ts#buildcommand) takes precedence over the dashboard setting for deployments from that commit."
+> "To change the command for the whole project, turn on **Override** for **Build Command** and enter your command. The `buildCommand` property in [`vercel.json`](https://vercel.com/docs/project-configuration/vercel-json#buildcommand) or [`vercel.ts`](https://vercel.com/docs/project-configuration/vercel-ts#buildcommand) takes precedence over the dashboard setting for deployments from that commit."
 
 > "After building a project, most frameworks output the resulting build in a directory. Only the contents of this **Output Directory** will be served statically by Vercel."
 
 > "If Vercel detects a framework, the output directory will automatically be configured."
 
-> "If you would like to override the Output Directory for a **specific deployment**, add [`outputDirectory`](/docs/project-configuration/vercel-json#outputdirectory) to your `vercel.json` configuration."
+> "If you would like to override the Output Directory for a **specific deployment**, add [`outputDirectory`](https://vercel.com/docs/project-configuration/vercel-json#outputdirectory) to your `vercel.json` configuration."
 
 Cas « Other » uniquement :
 
@@ -90,7 +90,7 @@ Vercel utilise les scripts npm/pnpm détectés :
 
 > "Vercel auto-detects the install command during the build step. It installs dependencies from `package.json`, including `devDependencies`"
 
-> "You can enable Corepack by adding an [environment variable](/docs/environment-variables) with name `ENABLE_EXPERIMENTAL_COREPACK` and value `1` to your Project. Then, set the [`packageManager`](https://nodejs.org/docs/latest-v16.x/api/packages.html#packagemanager) property in the `package.json` file in the root of your repository."
+> "You can enable Corepack by adding an [environment variable](https://vercel.com/docs/environment-variables) with name `ENABLE_EXPERIMENTAL_COREPACK` and value `1` to your Project. Then, set the [`packageManager`](https://nodejs.org/docs/latest-v16.x/api/packages.html#packagemanager) property in the `package.json` file in the root of your repository."
 
 > "Vercel ends a build when it reaches the [maximum build duration]".
 
@@ -104,11 +104,11 @@ Variables système documentées :
 
 https://vercel.com/docs/environment-variables :
 
-> "Environment variables are key-value pairs configured outside your source code so that each value can change depending on the [Environment](/docs/deployments/environments). These values are encrypted at rest."
+> "Environment variables are key-value pairs configured outside your source code so that each value can change depending on the [Environment](https://vercel.com/docs/deployments/environments). These values are encrypted at rest."
 
 > "When adding variables in the dashboard or with the CLI, choose **Config** or **Secret** for each variable. Config values stay readable to authorized members while Secret values are write-only after saving."
 
-> "Your source code can read these values to change behavior during the [Build Step](/docs/builds/configure-a-build) or during [Function](/docs/functions) execution."
+> "Your source code can read these values to change behavior during the [Build Step](https://vercel.com/docs/builds/configure-a-build) or during [Function](https://vercel.com/docs/functions) execution."
 
 > "Any change you make to environment variables are not applied to previous deployments, they only apply to new deployments."
 
@@ -116,7 +116,7 @@ https://vercel.com/docs/environment-variables :
 
 Environnements (tableau) : **Production**, **Preview**, **Custom environments**, **Development** ; citation :
 
-> "The Environment Variable is applied to your next Production Deployment. To create a Production Deployment, push a commit to the [Production Branch](/docs/git#production-branch) (usually `main`) or run `vercel --prod`."
+> "The Environment Variable is applied to your next Production Deployment. To create a Production Deployment, push a commit to the [Production Branch](https://vercel.com/docs/git#production-branch) (usually `main`) or run `vercel --prod`."
 
 > "Environment variables for local development are defined in the `.env.local` file."
 
@@ -136,7 +136,7 @@ Avertissement documenté (spécifique à Next.js, non transposable tel quel ici)
 
 https://vercel.com/docs/domains/working-with-domains/add-a-domain :
 
-> "You can manage all domain settings related to a project from **Settings** and then **Domains** in the sidebar, regardless of whether you are using [apex domains](#apex-domains) or [subdomains](#subdomains) in your project."
+> "You can manage all domain settings related to a project from **Settings** and then **Domains** in the sidebar, regardless of whether you are using [apex domains](https://vercel.com/docs/domains/working-with-domains/add-a-domain#apex-domains) or [subdomains](https://vercel.com/docs/domains/working-with-domains/add-a-domain#subdomains) in your project."
 
 > "From the **Domains** page, click the **Add Existing** button:"
 
@@ -144,19 +144,19 @@ https://vercel.com/docs/domains/working-with-domains/add-a-domain :
 
 > "If the domain is in use by another Vercel account or team, you will need to verify access to the domain, with a **TXT** record"
 
-> "If you're using an [**Apex domain**](#apex-domains) (e.g. example.com), you will need to configure it with an **A** record"
+> "If you're using an [**Apex domain**](https://vercel.com/docs/domains/working-with-domains/add-a-domain#apex-domains) (e.g. example.com), you will need to configure it with an **A** record"
 
-> "If you're using a [**Subdomain**](#subdomains) (e.g. docs.example.com), you will need to configure it with a **CNAME** record. Each project has a unique CNAME record e.g. `d1d4fc829fe7bc7c.vercel-dns-017.com`."
+> "If you're using a [**Subdomain**](https://vercel.com/docs/domains/working-with-domains/add-a-domain#subdomains) (e.g. docs.example.com), you will need to configure it with a **CNAME** record. Each project has a unique CNAME record e.g. `d1d4fc829fe7bc7c.vercel-dns-017.com`."
 
 > "Copy the `TXT` record Vercel shows. It is always created at `_vercel` on the apex domain (`_vercel.example.com`)."
 
-> "Run [`vercel domains add`](/docs/cli/domains) with your domain and project name: `vercel domains add example.com [project]`"
+> "Run [`vercel domains add`](https://vercel.com/docs/cli/domains) with your domain and project name: `vercel domains add example.com [project]`"
 
 https://vercel.com/docs/domains/working-with-domains :
 
 > "When you buy a domain through Vercel, we configure and set the nameservers, which means you do not need to set any DNS records or make any configurations. It just works."
 
-> "When you buy a custom domain through a third-party, you can use the [add a custom domain](/docs/domains/working-with-domains/add-a-domain) workflow to configure the DNS records. [...] Otherwise, you must configure nameservers and DNS records through your domain registrar."
+> "When you buy a custom domain through a third-party, you can use the [add a custom domain](https://vercel.com/docs/domains/working-with-domains/add-a-domain) workflow to configure the DNS records. [...] Otherwise, you must configure nameservers and DNS records through your domain registrar."
 
 > "This is accessed by selecting the project that you wish to assign the domain to and navigating to **Settings > Domains**."
 
@@ -174,7 +174,7 @@ https://docs.astro.build/en/guides/deploy/vercel/ :
 
 > "Your Astro project is a static site by default. You don't need any extra configuration to deploy a static Astro site to Vercel."
 
-> "Add [the Vercel adapter](/en/guides/integrations-guide/vercel/) to enable [on-demand rendering](/en/guides/on-demand-rendering/) in your Astro project with the following `astro add` command. This will install the adapter and make the appropriate changes to your `astro.config.mjs` file in one step."
+> "Add [the Vercel adapter](https://docs.astro.build/en/guides/integrations-guide/vercel/) to enable [on-demand rendering](https://docs.astro.build/en/guides/on-demand-rendering/) in your Astro project with the following `astro add` command. This will install the adapter and make the appropriate changes to your `astro.config.mjs` file in one step."
 
 Commande documentée : `npx astro add vercel`.
 
@@ -184,11 +184,11 @@ Commande documentée : `npx astro add vercel`.
 
 https://docs.astro.build/en/guides/integrations-guide/vercel/ :
 
-> "This adapter allows Astro to deploy your on-demand rendered routes and features to Vercel, including [server islands](/en/guides/server-islands/), [actions](/en/guides/actions/), and [sessions](/en/guides/sessions/)."
+> "This adapter allows Astro to deploy your on-demand rendered routes and features to Vercel, including [server islands](https://docs.astro.build/en/guides/server-islands/), [actions](https://docs.astro.build/en/guides/actions/), and [sessions](https://docs.astro.build/en/guides/sessions/)."
 
 > "If you're using Astro as a static site builder, you only need this adapter if you are using additional Vercel services (e.g. [Vercel Web Analytics](https://vercel.com/docs/analytics), [Vercel Image Optimization](https://vercel.com/docs/image-optimization)). Otherwise, you do not need an adapter to deploy your static site."
 
-> "Now, you can enable [on-demand rendering per page](/en/guides/on-demand-rendering/#enabling-on-demand-rendering), or set your build output configuration to `output: 'server'` to [server-render all your pages by default](/en/guides/on-demand-rendering/#server-mode)."
+> "Now, you can enable [on-demand rendering per page](https://docs.astro.build/en/guides/on-demand-rendering/#enabling-on-demand-rendering), or set your build output configuration to `output: 'server'` to [server-render all your pages by default](https://docs.astro.build/en/guides/on-demand-rendering/#server-mode)."
 
 > "You can deploy by CLI (`vercel deploy`) or by connecting your new repo in the [Vercel Dashboard](https://vercel.com/). Alternatively, you can create a production build locally: `astro build` / `vercel deploy --prebuilt`"
 
@@ -241,15 +241,15 @@ https://docs.astro.build/en/guides/integrations-guide/vercel/, section `isr` :
 
 > "Allows your project to be deployed as an [ISR (Incremental Static Regeneration)](https://vercel.com/docs/incremental-static-regeneration) function, which caches your on-demand rendered pages in the same way as prerendered pages after first request."
 
-> "Note that ISR function requests do not include search params, similar to [requests](/en/reference/api-reference/#request) in static mode."
+> "Note that ISR function requests do not include search params, similar to [requests](https://docs.astro.build/en/reference/api-reference/#request) in static mode."
 
 > "By default, an ISR function caches for the duration of your deployment. You can further control caching by setting an expiration time, or by excluding particular routes from ISR caching entirely."
 
-> "By default, Astro bundles your [middleware](/en/guides/middleware/) into the ISR function. This means it only runs when that function runs: on a cache miss or a regeneration, not on a cache hit."
+> "By default, Astro bundles your [middleware](https://docs.astro.build/en/guides/middleware/) into the ISR function. This means it only runs when that function runs: on a cache miss or a regeneration, not on a cache hit."
 
 Section « Running Astro middleware on Vercel Edge Functions » :
 
-> "When `middlewareMode` is set to `'edge'`, an edge function will execute your middleware code for every request to an [on-demand rendered route](/en/guides/on-demand-rendering/), including routes cached by [`isr`](#isr). Static assets and prerendered pages are served from Vercel's filesystem and do not invoke your middleware."
+> "When `middlewareMode` is set to `'edge'`, an edge function will execute your middleware code for every request to an [on-demand rendered route](https://docs.astro.build/en/guides/on-demand-rendering/), including routes cached by [`isr`](https://docs.astro.build/en/guides/integrations-guide/vercel/#isr). Static assets and prerendered pages are served from Vercel's filesystem and do not invoke your middleware."
 
 > "For on-demand rendered pages, the `context.locals` object is serialized using JSON and sent in a header for the serverless function, which performs the rendering. As a security measure, the serverless function will refuse to serve requests with a `403 Forbidden` response unless they come from the generated edge function."
 
@@ -263,7 +263,7 @@ https://vercel.com/docs/frameworks/frontend/astro, ISR :
 
 > "**💡 Note:** ISR function requests do not include search params, similar to requests in static mode."
 
-> "When you [enable SSR with Astro's Vercel adapter](#using-vercel's-features-with-astro), **all** of your routes will be server-rendered as Vercel functions by default."
+> "When you [enable SSR with Astro's Vercel adapter](https://vercel.com/docs/frameworks/frontend/astro#using-vercel's-features-with-astro), **all** of your routes will be server-rendered as Vercel functions by default."
 
 > "Astro middleware is not the same as Vercel's Routing Middleware, which has to be placed at the root directory of your project, outside `src`."
 
