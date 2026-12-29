@@ -5,7 +5,7 @@ Ce parcours crée un nouvel environnement Render sans supprimer de ressource exi
 ## Ce que le dépôt attend
 
 - Un Web Service Render construit depuis le [Dockerfile](../../../Dockerfile) à la racine du dépôt.
-- Une base PostgreSQL managée en PostgreSQL 17, dans le même workspace et la même région que le Web Service.
+- Une base PostgreSQL managée en PostgreSQL 17, dans le même compte Render et la même région que le Web Service.
 - `DATABASE_URL`, `BETTER_AUTH_SECRET` et `SITE_URL` configurés dans Render.
 - Un disque persistant monté sur `/app/storage` pour les fichiers téléversés et les documents de facturation. Les disques persistants nécessitent un Web Service payant ; un service Free ne convient pas à cette application en production.
 - Un fournisseur email réel pour les flux qui délivrent des messages.
@@ -23,7 +23,7 @@ Le dépôt ne contient pas de `render.yaml`. La configuration décrite ici se fa
 ## 2. Créer PostgreSQL
 
 1. Depuis le tableau de bord Render, créez une base Postgres.
-2. Choisissez la version PostgreSQL **17**, pour rester aligné avec la version déclarée et testée par le dépôt. Render propose PostgreSQL 18 par défaut sur les nouvelles bases ; ne laissez pas le défaut 18 sans avoir qualifié cette version dans le projet.
+2. Choisissez la version PostgreSQL **17**, pour rester aligné avec la version déclarée et testée par le dépôt. Render propose PostgreSQL 18 par défaut sur les nouvelles bases ; ne laissez pas le défaut 18 sans avoir qualifié cette version dans le projet. Source : [Render — Create and Connect to Render Postgres](https://render.com/docs/postgresql-creating-connecting), vérifié le 29 décembre 2026.
 3. Choisissez une région et créez la base dans le même workspace que le futur Web Service ; les deux doivent être dans la même région pour accéder au réseau privé.
 4. Choisissez un plan adapté à la production. Une base Free expire après 30 jours et n'offre pas de sauvegarde gérée ; ne l'utilisez pas pour une base de production.
 5. Copiez l'Internal Connection String depuis le menu Connect. Ne la publiez pas et ne la commitez pas.
@@ -35,7 +35,12 @@ Référence : [Postgres sur Render](reference/postgres.md).
 
 Avant la première mise en ligne, exécutez les migrations depuis une machine d'administration qui possède le dépôt, Node.js, pnpm et les dépendances de développement. Le conteneur runtime du dépôt ne contient pas `drizzle/`, `drizzle.config.ts` ni `drizzle-kit`.
 
-Depuis la racine du dépôt, après avoir rempli `.env.render`, exportez ses variables dans le shell puis exécutez :
+Depuis la racine du dépôt, installez les dépendances du commit exact puis, après avoir rempli `.env.render`, exportez ses variables dans le shell et exécutez :
+
+```bash
+pnpm install --frozen-lockfile
+```
+
 
 ```bash
 set -a
@@ -62,7 +67,7 @@ Créez le compte administrateur initial uniquement si nécessaire, avec un mot d
 5. Utilisez la même région que PostgreSQL.
 6. Activez le déploiement automatique uniquement après avoir vérifié que la branche liée est bien celle qui doit partir en production.
 
-Render attend par défaut le port `10000` et permet de le remplacer par une variable `PORT` configurée dans le service. Le Dockerfile de ce dépôt fixe `HOST=0.0.0.0`, `PORT=4321`, expose `4321` et son instruction Docker `HEALTHCHECK` interroge `localhost:4321`. Configurez donc explicitement `PORT=4321` dans l'environnement Render (étape 5) : cela aligne le port attendu par Render, le port d'écoute de l'application et le healthcheck de l'image. Si vous choisissez un autre port, modifiez et validez aussi les valeurs correspondantes dans le Dockerfile.
+Render attend par défaut le port `10000` et permet de le remplacer par une variable `PORT` configurée dans le service. Source : [Render — Web Services](https://render.com/docs/web-services), vérifié le 29 décembre 2026. Le Dockerfile de ce dépôt fixe `HOST=0.0.0.0`, `PORT=4321`, expose `4321` et son instruction Docker `HEALTHCHECK` interroge `localhost:4321`. Configurez donc explicitement `PORT=4321` dans l'environnement Render (étape 5) : cela aligne le port attendu par Render, le port d'écoute de l'application et le healthcheck de l'image. Si vous choisissez un autre port, modifiez et validez aussi les valeurs correspondantes dans le Dockerfile.
 
 Référence : [Docker on Render](https://render.com/docs/docker) et [Deploying on Render](https://render.com/docs/deploys).
 
