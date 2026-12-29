@@ -33,6 +33,9 @@ function stripFences(content: string, file: string): string {
     if (match) {
       const marker = match[1][0];
       if (!fence) {
+        if (!match[2].trim()) {
+          errors.push(relativePath(file) + ':' + (index + 1) + ' : bloc de code sans identifiant de langage (ex. `text`, `bash`, `json`)');
+        }
         fence = { marker, length: match[1].length, line: index + 1 };
       } else if (marker === fence.marker && match[1].length >= fence.length && match[2].trim() === '') {
         fence = undefined;
