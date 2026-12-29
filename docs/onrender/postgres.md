@@ -8,7 +8,7 @@ Cette page ne rapporte que des faits cités. Les phrases entre guillemets sont r
 | --- | --- |
 | S1 | https://render.com/docs/postgresql |
 | S2 | https://render.com/docs/postgresql-creating-connecting |
-| S3 | https://render.com/docs/connection-pooling |
+| S3 | https://render.com/docs/postgresql-connection-pooling |
 | S4 | https://render.com/docs/environment-variables |
 | S5 | https://render.com/docs/postgresql-backups |
 | S6 | https://render.com/docs/configure-environment-variables |
@@ -16,7 +16,7 @@ Cette page ne rapporte que des faits cités. Les phrases entre guillemets sont r
 | S8 | https://render.com/docs/regions |
 | S9 | https://render.com/docs/private-network |
 
-Recherche d'origine : [render-postgres-primary.md](../research/render-postgres-primary.md).
+Recherche d'origine : [render-postgres-primary.md](../research/render-postgres-primary.md). Références officielles recontrôlées le 29 décembre 2026.
 
 ## 1. Créer la base
 
@@ -144,4 +144,4 @@ Source : S1 — https://render.com/docs/postgresql.
 - Le mot « irréversible » appliqué à la suppression. Seule l'absence de backups et de snapshots est documentée.
 - Toute variable d'environnement injectée automatiquement pour Postgres (ex. `DATABASE_URL`) dans la liste S4. `DATABASE_URL` y apparaît comme clé choisie par l'utilisateur (S6).
 
-Voir aussi : [Web Service](web-service.md), [Health checks](health-checks.md), [Reconstruire depuis zéro](../deployment/from-zero.md).
+Voir aussi : [Web Service](web-service.md), [Health checks](health-checks.md), [Procédures de déploiement Render](../deployment/render/README.md).
