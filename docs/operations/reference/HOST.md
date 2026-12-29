@@ -1,9 +1,5 @@
 # HOST
 
-```text
-HOST=0.0.0.0
-```
+> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — HOST](../../deployment/shared/reference/HOST.md).
 
-`HOST` est l'adresse d'écoute du serveur Node standalone. Une valeur `0.0.0.0` rend le service joignable depuis l'extérieur de son conteneur ou de sa machine. Le serveur compilé lit cette variable au démarrage.
-
-Voir [Configuration du runtime](../learn.md#configuration-du-runtime).
+Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
