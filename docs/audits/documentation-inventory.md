@@ -150,6 +150,12 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 8. **IONOS :** les notes de recherche officielles citées concernent IONOS Cloud / DCD / Compute Engine. Elles ne démontrent pas les mêmes écrans pour toutes les offres VPS IONOS grand public ; le guide sépare donc la procédure Linux générique du périmètre Cloud.
 9. **Vercel :** le build Vercel est vérifié en CI, mais pas le runtime hébergé. Les chemins locaux d'uploads et factures ne sont pas un stockage durable pour des fonctions serverless ; un stockage objet intégré au code et des tests réels restent nécessaires.
 
+
+10. **Snapshots disque Render :** en plus des backups Postgres, Render documente des snapshots automatiques du disque persistant toutes les 24 heures, conservés sept jours dans la même région. Une restauration remplace tout le disque et perd les changements postérieurs. Les runbooks précisent désormais que ce mécanisme ne remplace pas une copie indépendante à long terme.
+11. **Référence PgBouncer :** l'ancienne fiche Postgres pointait vers un ancien slug de documentation Render `connection-pooling`. L'URL actuelle est `postgresql-connection-pooling` ; le lien a été corrigé et la source revérifiée.
+12. **Caddy sur VPS :** le `Caddyfile` consomme `SITE_URL` et `APP_UPSTREAM`, alors que seul `SITE_URL` figure dans `.env.example`. Le guide Node/systemd explique maintenant que ces valeurs doivent aussi être disponibles dans l'environnement du service Caddy, et montre la validation avec les variables explicites.
+13. **Comptage de l'architecture :** le relevé des blobs Git sur le commit audité confirme 14 modules et 223 fichiers sous `src/modules/`, ainsi que 34 fichiers `src/core/`, 263 `src/components/`, 41 `src/pages/` et 32 fichiers de données sous `src/database/data/`. L'instantané dans `architecture/target-structure.md` a été corrigé et lié au SHA de référence.
+
 ### Contrôle documentaire
 
 Le script `scripts/check-ops-docs.ts` a été réaligné sur les règles actuelles :
