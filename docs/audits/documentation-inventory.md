@@ -69,10 +69,10 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | Fichier | Devenir proposé |
 |---|---|
 | `onrender/README.md` | **Fait sur la branche** : index de références de plateforme ; les runbooks sont sous `deployment/render/`. |
-| `onrender/domains.md` | Conserver comme référence spécialisée Render, après vérification des liens officiels. |
-| `onrender/health-checks.md` | Conserver comme référence spécialisée Render ; distinguer comportement plateforme et endpoint applicatif. |
-| `onrender/postgres.md` | Conserver comme référence spécialisée Render ; actualiser sauvegardes, rétention, TLS et limites de plan. |
-| `onrender/web-service.md` | Conserver comme référence spécialisée Render ; vérifier champs et commandes contre la documentation officielle courante. |
+| `onrender/domains.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/domains.md`. |
+| `onrender/health-checks.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/health-checks.md`. |
+| `onrender/postgres.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/postgres.md`. |
+| `onrender/web-service.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/web-service.md`. |
 
 ### Exploitation et maintenance — 27 fichiers
 
