@@ -52,3 +52,19 @@ La règle de health check Render est décrite dans [Health checks](render/refere
 - [ ] Une restauration a été testée dans un environnement isolé.
 
 Pour les règles communes, voir [Checklist de production](shared/production-checklist.md), [PostgreSQL et migrations](shared/database-and-migrations.md) et [Stockage persistant](shared/persistent-storage.md).
+
+## Anciennes sections — compatibilité
+
+Ces titres conservent les anciennes ancres documentaires. Les contenus actuels ont été renommés pour mieux séparer contrôles automatiques et validations hébergées.
+
+## Commandes locales
+
+Voir [Contrôles automatisés](#controles-automatises).
+
+## Cibles de build
+
+Voir [Cibles et maturité](#cibles-et-maturite).
+
+## Contrôles publics
+
+Voir [Contrôles publics du smoke test](#controles-publics-du-smoke-test).
