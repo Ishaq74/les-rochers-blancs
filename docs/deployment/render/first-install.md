@@ -28,7 +28,7 @@ Le dépôt ne contient pas de `render.yaml`. La configuration décrite ici se fa
 4. Copiez l'Internal Connection String depuis le menu Connect. Ne la publiez pas et ne la commitez pas.
 5. Ajoutez `?sslmode=require` à la chaîne de connexion. Render exige TLS pour les connexions externes ; `require` convient aussi à ses certificats internes auto-signés.
 
-Référence : [Postgres sur Render](../../onrender/postgres.md).
+Référence : [Postgres sur Render](reference/postgres.md).
 
 ## 3. Installer le schéma et les données
 
@@ -100,7 +100,7 @@ Référence actuelle : [Render Persistent Disks](https://render.com/docs/disks).
 - Ajoutez le domaine personnalisé dans Render et configurez les DNS selon les valeurs affichées.
 - Vérifiez que `SITE_URL` correspond exactement à l'origine publique retenue.
 
-Références : [Health checks](../../onrender/health-checks.md) et [Domaines personnalisés](../../onrender/domains.md).
+Références : [Health checks](reference/health-checks.md) et [Domaines personnalisés](reference/domains.md).
 
 ## 8. Vérifier avant d'ouvrir au public
 
