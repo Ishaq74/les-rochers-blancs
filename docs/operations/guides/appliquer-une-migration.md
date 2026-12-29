@@ -13,12 +13,11 @@ Ce guide décrit le cycle d'une migration Drizzle versionnée. Il s'applique à 
 ## Étapes
 
 1. Créez la migration dans une branche et une PR. N'appliquez jamais une modification de schéma à la main en production.
-2. Faites passer `pnpm check:migrations` et la CI. Ce contrôle applique les migrations sur une base jetable ; il ne valide pas une mise à niveau sur une copie de la base réelle.
+2. Faites passer `pnpm check:migrations` et la CI. Ce contrôle applique les migrations sur une base jetable ; il ne valide pas une mise à niveau sur une copie de la base réelle. L'alias `pnpm check:migrations` charge `.env` ; pour un environnement sans ce fichier, exécutez directement `pnpm exec tsx scripts/check-migrations.ts` après avoir exporté `DATABASE_URL`.
 3. Avant une migration de production, sauvegardez la base et les fichiers persistants concernés. Vérifiez que la sauvegarde est exploitable.
-4. Fournissez au processus les variables de l'environnement cible, puis attendez PostgreSQL avec `pnpm db:wait`.
-5. Lancez `pnpm db:baseline` uniquement comme garde pour un schéma historique complet dont le journal Drizzle est vide. Sur une base neuve, la commande ne fait rien ; lorsque le journal est déjà aligné, elle ne doit pas marquer des migrations nouvelles comme appliquées.
-6. Appliquez `pnpm db:migrate` puis vérifiez avec `pnpm db:check`.
-7. Déployez la version applicative compatible avec le nouveau schéma et surveillez les logs et les parcours fonctionnels.
+4. Fournissez au processus les variables de l'environnement cible, puis attendez PostgreSQL avec `pnpm db:wait` ou `pnpm exec tsx scripts/db-wait.ts`.
+5. Lancez le baseline uniquement comme garde pour un schéma historique complet dont le journal Drizzle est vide. Sur une base neuve, la commande ne fait rien ; lorsque le journal est déjà aligné, elle ne doit pas marquer des migrations nouvelles comme appliquées.
+6. Appliquez les migrations avec `pnpm db:migrate`, puis vérifiez avec `pnpm db:check`.
 
 ## Règles à respecter
 
@@ -28,15 +27,15 @@ Ce guide décrit le cycle d'une migration Drizzle versionnée. Il s'applique à 
 - Le passage de `check:migrations` ne prouve pas qu'une migration historique est compatible avec les données de production.
 - Ne lancez pas le baseline sur une base partielle ou dont l'origine du schéma est inconnue.
 
-## Exemple de séquence
+## Exemple de séquence sans fichier .env
 
-Les commandes ci-dessous supposent que les variables de l'environnement cible, notamment `DATABASE_URL`, sont déjà exportées dans le processus :
+Les commandes directes supposent que les variables de l'environnement cible sont déjà exportées dans le processus. Elles évitent la dépendance à un fichier `.env` à la racine :
 
 ```bash
-pnpm db:wait
-pnpm db:baseline
-pnpm db:migrate
-pnpm db:check
+pnpm exec tsx scripts/db-wait.ts
+pnpm exec tsx scripts/db-baseline.ts
+pnpm exec drizzle-kit migrate
+pnpm exec tsx scripts/db-check.ts
 ```
 
-La commande de migration doit s'exécuter dans un environnement qui contient aussi le dossier `drizzle/`, `drizzle.config.ts` et les dépendances de développement nécessaires. Le conteneur runtime minimal ne les embarque pas ; ne lancez pas aveuglément une migration dans ce conteneur.
+Les alias `pnpm db:baseline` et `pnpm db:check` définis dans `package.json` chargent explicitement `.env`. La commande de migration doit s'exécuter dans un environnement qui contient aussi le dossier `drizzle/`, `drizzle.config.ts` et les dépendances de développement nécessaires. Le conteneur runtime minimal ne les embarque pas ; ne lancez pas aveuglément une migration dans ce conteneur.
