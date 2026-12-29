@@ -136,6 +136,12 @@ function checkLinks(files: string[]): void {
   const linkPattern = /(?<!!)\[[^\]\n]+\]\((<[^>]+>|[^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
 
   for (const file of files) {
+    const relative = relativePath(file);
+    // Historical snapshots retain links as they appeared at their original
+    // locations. Their old relative paths are intentionally not rewritten.
+    if (relative.startsWith('docs/archive/') ||
+        relative === 'docs/audits/pre-prod-audit-2026-12-18.md') continue;
+
     const source = stripFences(fs.readFileSync(file, 'utf8'), file);
     for (const match of source.matchAll(linkPattern)) {
       const target = match[1].replace(/^<|>$/g, '');
