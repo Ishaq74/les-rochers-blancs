@@ -20,7 +20,7 @@ Les champs Docker, la branche, le contexte et la région sont décrits dans [Pre
 
 ## 5. Définir les variables d'environnement
 
-La source de vérité des variables du projet est [`.env.example`](../.env.example). La procédure d'installation indique celles à configurer dans Render et celles qui ne sont pas nécessaires sur cette plateforme.
+La source de vérité des variables du projet est [`.env.example`](../../.env.example). La procédure d'installation indique celles à configurer dans Render et celles qui ne sont pas nécessaires sur cette plateforme.
 
 ## 6. Définir le `Health Check Path`
 
