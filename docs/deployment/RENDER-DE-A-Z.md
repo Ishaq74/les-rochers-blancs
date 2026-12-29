@@ -2,7 +2,7 @@
 
 > **AVERTISSEMENT — GUIDE HISTORIQUE DE RECONSTRUCTION DESTRUCTIVE.** Ce document contient des étapes de suppression d'un Web Service et d'une base PostgreSQL. Il ne doit pas servir à une installation normale ni à une mise à jour. Utilisez plutôt [Première installation](render/first-install.md) ou [Mise à jour](render/updates.md). Pour une reconstruction volontaire, commencez par [la procédure de sécurité actuelle](render/rebuild-existing.md), testez une restauration et sauvegardez aussi les fichiers du disque persistant.
 
-Ce document est conservé temporairement afin de préserver les liens et les éléments de recherche de la procédure historique. Il n'est plus le point d'entrée canonique. Les limites de la plateforme et les sources sont dans [Références Render](../onrender/README.md) et [Recherche](../research/README.md).
+Ce document est conservé temporairement afin de préserver les liens et les éléments de recherche de la procédure historique. Il n'est plus le point d'entrée canonique. Les limites de la plateforme et les sources sont dans [Références Render](render/reference/README.md) et [Recherche](../research/README.md).
 
 ## Avant d'utiliser ce document
 
@@ -44,7 +44,7 @@ Voir la procédure détaillée actuelle : [Première installation Render](render
 
 ## Étape 4 — Récupérer la chaîne de connexion
 
-Consultez [Postgres sur Render](../onrender/postgres.md) pour les URL internes/externes et les règles TLS. Ne publiez jamais la chaîne.
+Consultez [Postgres sur Render](render/reference/postgres.md) pour les URL internes/externes et les règles TLS. Ne publiez jamais la chaîne.
 
 ## Étape 5 — Créer le Web Service
 
@@ -56,7 +56,7 @@ Utilisez [Configuration commune](shared/configuration.md) et le tableau de varia
 
 ## Étape 7 — Définir le Health Check Path
 
-Le chemin utilisé par le projet est `/api/health`. Voir [Health checks Render](../onrender/health-checks.md).
+Le chemin utilisé par le projet est `/api/health`. Voir [Health checks Render](render/reference/health-checks.md).
 
 ## Étape 8 — Migrations et données sur la base neuve
 
@@ -68,7 +68,7 @@ Voir [Vérification](verification.md) et [Checklist de production](shared/produc
 
 ## Étape 10 — Si ça ne marche pas
 
-Consultez les [Health checks Render](../onrender/health-checks.md), les logs du service, puis [les limites connues](known-limits.md).
+Consultez les [Health checks Render](render/reference/health-checks.md), les logs du service, puis [les limites connues](known-limits.md).
 
 ## Étape 11 — Ce qui reste après la reconstruction
 
@@ -80,4 +80,4 @@ L'assistant de reconstruction est historique ; ne lancez pas de script qui suppr
 
 ## Sources
 
-Les sources officielles et leurs limites sont conservées dans [Postgres](../onrender/postgres.md), [Web Service](../onrender/web-service.md), [Health checks](../onrender/health-checks.md) et [Domaines](../onrender/domains.md).
+Les sources officielles et leurs limites sont conservées dans [Postgres](render/reference/postgres.md), [Web Service](render/reference/web-service.md), [Health checks](render/reference/health-checks.md) et [Domaines](render/reference/domains.md).
