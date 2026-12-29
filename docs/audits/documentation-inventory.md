@@ -4,7 +4,7 @@
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
 - Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
-- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 82 fichiers Markdown présents dans `docs/` sur la branche de travail après ajout des index et runbooks. Les 22 ajouts ne doivent pas être confondus avec l'inventaire historique.
+- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 88 fichiers Markdown présents dans `docs/` sur la branche de travail après ajout des index, runbooks, références Render regroupées et archive d'audit. Les 28 ajouts ne doivent pas être confondus avec l'inventaire historique.
 - Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
 
 ## Synthèse
