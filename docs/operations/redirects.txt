@@ -1,3 +1,6 @@
 # Anciennes URL -> nouvelle URL ou ancre.
 # Format : ancien -> nouveau
 # Ces lignes restent définitivement ; une page supprimée renvoie à son parent.
+docs/deployment/verification.md#cibles-de-build -> docs/deployment/verification.md#cibles-et-maturite
+docs/deployment/verification.md#commandes-locales -> docs/deployment/verification.md#controles-automatises
+docs/deployment/verification.md#controles-publics -> docs/deployment/verification.md#controles-publics-du-smoke-test
