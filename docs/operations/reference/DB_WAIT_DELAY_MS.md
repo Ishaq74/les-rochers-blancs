@@ -1,9 +1,5 @@
 # DB_WAIT_DELAY_MS
 
-```text
-DB_WAIT_DELAY_MS=2000
-```
+> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — DB_WAIT_DELAY_MS](../../deployment/shared/reference/DB_WAIT_DELAY_MS.md).
 
-`DB_WAIT_DELAY_MS` est le délai en millisecondes entre deux tentatives de [`pnpm db:wait`](pnpm-db-wait.md). La valeur doit être un entier non négatif ; sinon `pnpm db:wait` échoue immédiatement.
-
-Voir [Migration Drizzle](../learn.md#migration-drizzle).
+Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
