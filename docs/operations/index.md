@@ -1,21 +1,28 @@
-# Opérations — base Render, déploiement et maintenance
+# Opérations et maintenance
 
-Cette section couvre les modes de déploiement, la base PostgreSQL et la maintenance après mise en ligne. Chaque fait est cité ; aucun libellé d'interface non documenté n'est utilisé.
+Cette section concerne une application déjà installée : diagnostic, base de données, migrations, sauvegardes et interventions courantes.
 
-## Quick starts
+Pour installer ou mettre à jour l'application, utiliser les [parcours de déploiement](../deployment/README.md).
 
-- [Déployer sur un VPS IONOS](guides/deployer-sur-vps-ionos.md) — premier serveur Node en production.
-- [Déployer sur Vercel](guides/deployer-sur-vercel.md) — premier déploiement sans serveur.
-- [Déployer sur Render](guides/deployer-sur-render.md) — premier service Docker.
+## Guides de maintenance
 
-## Learn
+- [Appliquer une migration](guides/appliquer-une-migration.md)
+- [Corriger un incident en production](guides/corriger-en-production.md)
+- [Sauvegarder et restaurer](guides/sauvegarder-et-restaurer.md)
+- [Vérifier la base Render](guides/verifier-la-base-render.md)
+- [Renseigner les mentions légales](guides/renseigner-les-mentions-legales.md)
 
-Les concepts et leur ordre d'apprentissage sont dans [Learn](learn.md).
+Les guides historiques de déploiement restent temporairement disponibles, mais les points d'entrée canoniques sont désormais dans [Déploiement](../deployment/README.md) :
+- [VPS](../deployment/vps/README.md)
+- [Render](../deployment/render/README.md)
+- [Vercel](../deployment/vercel/README.md)
 
-## Guides
+## Références techniques
 
-Les tâches sont dans les [Guides](guides/deployer-sur-render.md).
+Les fiches existantes sont conservées pendant la migration :
+- [Variables et configuration](reference/DATABASE_URL.md) — consulter aussi [la configuration commune](../deployment/shared/configuration.md).
+- [Commandes base de données](reference/pnpm-db-migrate.md) — consulter aussi [PostgreSQL et migrations](../deployment/shared/database-and-migrations.md).
 
-## Reference
+## Concepts
 
-Les signatures et les variables sont dans la [Reference](reference/DATABASE_URL.md). Les bases du déploiement sont décrites dans la section « Déploiement avec base managée (production) » du [README](../../README.md).
+[Learn](learn.md) contient encore des concepts de déploiement et d'exploitation mélangés. Il sera décomposé lors de la migration complète ; pour les instructions opératoires, privilégier les parcours et guides listés ci-dessus.
