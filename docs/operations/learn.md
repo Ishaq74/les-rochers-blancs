@@ -106,3 +106,7 @@ Voir [Stockage persistant](../deployment/shared/persistent-storage.md).
 ## Plateforme sans serveur
 
 Voir [Runtime Vercel](../deployment/vercel/runtime-and-storage.md).
+
+## Learn — base, déploiement et maintenance
+
+Ancienne ancre conservée pour compatibilité. La page est désormais centrée sur les concepts d'exploitation ; le déploiement est documenté dans [Déploiement](../deployment/README.md).
