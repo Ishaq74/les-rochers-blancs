@@ -57,7 +57,7 @@ Voir [Configuration commune](../deployment/shared/configuration.md#origine-et-se
 
 ## Base managée Render
 
-Voir [Première installation Render](../deployment/render/first-install.md) et [Postgres Render](../onrender/postgres.md).
+Voir [Première installation Render](../deployment/render/first-install.md) et [Postgres Render](../deployment/render/reference/postgres.md).
 
 ## TLS de la base
 
