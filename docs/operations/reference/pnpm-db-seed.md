@@ -4,6 +4,8 @@
 pnpm db:seed
 ```
 
-`pnpm db:seed` exécute `scripts/seed.ts`, qui passe par `scripts/seed-manifest.ts` et le manifeste `src/database/data/manifest.ts`. Il insère avec `onConflictDoNothing()` sur les clés naturelles. Le relancer est sans effet sur les lignes existantes, mais il réinsère les lignes supprimées depuis `/admin`.
+`pnpm db:seed` exécute `scripts/seed.ts`, qui passe par `scripts/seed-manifest.ts` et le manifeste `src/database/data/manifest.ts`. Le script package charge explicitement `.env` via `tsx --env-file=.env`. Si les variables sont injectées ailleurs, utilisez `pnpm exec tsx scripts/seed.ts` dans le processus déjà configuré.
 
-Voir [Seed et compte admin](../learn.md#seed-et-compte-admin).
+Le seed insère avec `onConflictDoNothing()` sur les clés naturelles. Le relancer ne remplace pas les lignes existantes, mais il réinsère les lignes supprimées depuis `/admin`. Ce n'est pas une commande générique de remise à zéro du contenu éditorial.
+
+Voir [Données de référence et seed](../learn.md#donnees-de-reference-et-seed).
