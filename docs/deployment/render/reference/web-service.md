@@ -70,7 +70,7 @@ Sources : S1 — https://render.com/docs/web-services ; S2 — https://render.co
 - Déploiement sans interruption : S1 liste « Zero-downtime deploys » parmi les fonctionnalités. S3 précise le mécanisme : « Render does not immediately start routing traffic to the new instances. » puis « Whenever all of the new instances are passing their health checks at the same time, Render considers the deploy successful and starts routing traffic to the new instances. »
 - Échec au démarrage (S2) : « During a deploy, failed health checks prevent new instances from going live. » et « a new instance only starts receiving requests after it starts up successfully and passes health checks. »
 
-Le détail des délais est dans [Health checks](health-checks.md#3-les-trois-fenêtres-de-temps).
+Le détail des délais est dans [Health checks](health-checks.md#3-les-trois-fenetres-de-temps).
 
 ### Suppression d'un service
 
