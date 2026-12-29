@@ -91,15 +91,15 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | `operations/guides/sauvegarder-et-restaurer.md` | **Réécrit sur la branche** : la sauvegarde Compose ne couvre que PostgreSQL ; uploads et factures doivent avoir un plan séparé ; restauration explicitement à tester. |
 | `operations/guides/verifier-la-base-render.md` | **Réécrit sur la branche** : `SITE_URL` est canonique, `BETTER_AUTH_URL` seulement un alias ; distinction entre body de health check et en-têtes HTTP. |
 | `operations/reference/ASTRO_ADAPTER.md` | Garder dans une référence de configuration commune ; vérifier valeurs et sélection réelle dans `astro.config.mjs`. |
-| `operations/reference/BETTER_AUTH_SECRET.md` | Garder dans la référence de configuration ; insister sur secret unique, génération sûre et rotation. |
-| `operations/reference/DATABASE_URL.md` | Garder dans la référence de configuration ; expliquer formats, TLS et différence entre URL interne/externe selon plateforme. |
-| `operations/reference/DB_WAIT_DELAY_MS.md` | Garder dans la référence de configuration ; lier au script qui la lit. |
-| `operations/reference/DB_WAIT_MAX_ATTEMPTS.md` | Garder dans la référence de configuration ; lier au script qui la lit. |
-| `operations/reference/HOST.md` | Garder dans la référence de configuration ; préciser interface d'écoute et plateforme. |
-| `operations/reference/PGSSLMODE.md` | Garder dans la référence de configuration ; expliciter priorité par rapport à `sslmode` dans l'URL. |
-| `operations/reference/PORT.md` | Garder dans la référence de configuration ; préciser valeur applicative et port injecté par plateforme. |
-| `operations/reference/SITE_URL.md` | Garder dans la référence de configuration ; faire la distinction entre URL canonique publique et URL d'authentification historique. |
-| `operations/reference/UPLOADS_DIR.md` | Garder dans la référence de configuration ; documenter persistance, permissions et différences serverless. |
+| `operations/reference/BETTER_AUTH_SECRET.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/BETTER_AUTH_SECRET.md`, désormais canonique. |
+| `operations/reference/DATABASE_URL.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DATABASE_URL.md`, désormais canonique. |
+| `operations/reference/DB_WAIT_DELAY_MS.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DB_WAIT_DELAY_MS.md`, désormais canonique. |
+| `operations/reference/DB_WAIT_MAX_ATTEMPTS.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DB_WAIT_MAX_ATTEMPTS.md`, désormais canonique. |
+| `operations/reference/HOST.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/HOST.md`, désormais canonique. |
+| `operations/reference/PGSSLMODE.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/PGSSLMODE.md`, désormais canonique. |
+| `operations/reference/PORT.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/PORT.md`, désormais canonique. |
+| `operations/reference/SITE_URL.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/SITE_URL.md`, désormais canonique. |
+| `operations/reference/UPLOADS_DIR.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/UPLOADS_DIR.md`, désormais canonique. |
 | `operations/reference/pnpm-check-migrations.md` | Garder dans la référence des commandes de développement/CI, pas dans les variables de configuration. |
 | `operations/reference/pnpm-db-baseline.md` | Garder dans la référence des commandes DB ; mettre en évidence les préconditions strictes et le refus sur schéma partiel. |
 | `operations/reference/pnpm-db-check.md` | Garder dans la référence des commandes DB. |
