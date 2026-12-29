@@ -36,7 +36,7 @@ La procédure historique détaillée de suppression/recréation est conservée d
 - [Render Postgres Recovery and Backups](https://render.com/docs/postgresql-backups)
 - [Render Persistent Disks](https://render.com/docs/disks)
 - [Deploying on Render](https://render.com/docs/deploys)
-- [Deleting a Postgres database](../../onrender/postgres.md#6-supprimer-la-base)
+- [Deleting a Postgres database](reference/postgres.md#6-supprimer-la-base)
 
 ## Contrôle final
 
