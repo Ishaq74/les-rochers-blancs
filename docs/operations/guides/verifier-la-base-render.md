@@ -23,4 +23,4 @@ curl -sSI https://<DOMAINE_PUBLIC>/api/health
 
 Le contrôle SQL se connecte à la base et le health check renvoie un statut 2xx avec un corps de type `{"status":"ok"}`. Un statut 200 ne prouve pas que les emails, uploads ou factures fonctionnent ; vérifiez ces parcours séparément.
 
-Références : [Configuration commune](../../deployment/shared/configuration.md), [Postgres Render](../../onrender/postgres.md), [Health checks Render](../../onrender/health-checks.md).
+Références : [Configuration commune](../../deployment/shared/configuration.md), [Postgres Render](../../deployment/render/reference/postgres.md), [Health checks Render](../../deployment/render/reference/health-checks.md).
