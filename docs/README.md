@@ -7,10 +7,10 @@ La documentation est organisée par usage. Cette page est le point d'entrée ; e
 - **[Déploiement](deployment/README.md)** — installer ou mettre à jour l'application sur un VPS, Render ou Vercel.
 - **[Exploitation et maintenance](operations/index.md)** — intervenir sur une application déjà installée : base, migrations, sauvegardes, diagnostic.
 - **[Architecture](architecture/target-structure.md)** — organisation technique du code et structure cible.
-- **[Décisions d'architecture](adr/)** — décisions enregistrées et leur justification.
-- **[Recherche et sources](research/)** — notes de recherche et extraits de documentation primaire ; ce ne sont pas des procédures à exécuter telles quelles.
-- **[Documentation des agents](agents/)** — conventions et consignes destinées aux agents du dépôt.
-- **[Audits](audits/)** — constats datés, inventaires et historique des vérifications.
+- **[Décisions d'architecture](adr/README.md)** — décisions enregistrées et leur statut.
+- **[Recherche et sources](research/README.md)** — notes de recherche et extraits de documentation primaire ; ce ne sont pas des procédures à exécuter telles quelles.
+- **[Documentation des agents](agents/README.md)** — conventions et consignes destinées aux agents du dépôt.
+- **[Audits](audits/README.md)** — constats datés, inventaires et historique des vérifications.
 
 ## Règles de lecture
 
@@ -20,6 +20,6 @@ La documentation est organisée par usage. Cette page est le point d'entrée ; e
 4. Avant toute opération destructive (suppression d'une base, reconstruction, restauration), lire les avertissements et vérifier une sauvegarde exploitable.
 5. En cas de divergence, le code et les fichiers de configuration versionnés font foi pour le comportement de l'application ; la documentation officielle de l'hébergeur fait foi pour l'interface et les limites de sa plateforme. Signaler toute divergence au lieu de la masquer.
 
-## État de la réorganisation
+## Audit documentaire
 
-L'inventaire initial et les décisions de devenir sont consignés dans [l'audit documentaire](audits/documentation-inventory.md). Les documents existants ne sont pas supprimés au cours de cette première étape : les liens historiques doivent rester traçables jusqu'à la migration et aux contrôles de liens.
+L'[inventaire documentaire](audits/documentation-inventory.md) décrit le rôle et le devenir proposé des 60 fichiers présents dans `docs/` sur le commit de référence audité. Les documents historiques ne sont déplacés ou supprimés qu'après migration de leur contenu et vérification des liens entrants.
