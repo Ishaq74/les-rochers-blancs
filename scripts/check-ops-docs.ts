@@ -97,11 +97,7 @@ function safeDecode(value: string): string | undefined {
 
 function resolveMarkdownTarget(sourceFile: string, target: string): { file?: string; anchor?: string } {
   const cleaned = target.trim().replace(/^<|>$/g, '');
-  // Leading-slash paths in research snapshots are commonly links copied from
-  // third-party documentation (for example /docs/... on vercel.com), not
-  // repository-root paths. The documentation set uses relative links for
-  // repository files; skip these external-site-relative URLs.
-  if (!cleaned || cleaned.startsWith('/') ||
+  if (!cleaned || cleaned.startsWith('//') ||
       /^(?:https?:|mailto:|tel:|data:|javascript:)/i.test(cleaned)) return {};
 
   const hashIndex = cleaned.indexOf('#');
@@ -114,8 +110,12 @@ function resolveMarkdownTarget(sourceFile: string, target: string): { file?: str
   const decodedPath = pathPart ? safeDecode(pathPart) : '';
   if (decodedPath === undefined) return { file: sourceFile, anchor: '__INVALID_URL_ENCODING__' };
 
+  // A single leading slash is repository-root-relative. Protocol-relative URLs
+  // (//host/path) were excluded above.
   let resolved = decodedPath
-    ? path.resolve(path.dirname(sourceFile), decodedPath)
+    ? decodedPath.startsWith('/')
+      ? path.resolve(root, '.' + decodedPath)
+      : path.resolve(path.dirname(sourceFile), decodedPath)
     : sourceFile;
 
   if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
