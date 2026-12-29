@@ -287,9 +287,9 @@ docs/deployment/vps/node-systemd.md#6-configurer-caddy
 docs/deployment/vps/node-systemd.md#7-controles-sur-lhote-reel
 docs/deployment/vps/node-systemd.md#vps-linux-node-standalone-systemd-et-caddy
 docs/onrender/README.md
+docs/onrender/README.md#documentation-render-sources-primaires
 docs/onrender/README.md#procedures-operatoires
 docs/onrender/README.md#references
-docs/onrender/README.md#references-de-plateforme-render
 docs/onrender/README.md#sources-et-fraicheur
 docs/onrender/domains.md
 docs/onrender/domains.md#domaines-personnalises-sur-render
