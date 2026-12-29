@@ -42,15 +42,15 @@ set -a
 set +a
 
 pnpm db:wait
-pnpm db:baseline
-pnpm db:migrate
-pnpm db:check
-pnpm db:seed
+pnpm exec tsx scripts/db-baseline.ts
+pnpm exec drizzle-kit migrate
+pnpm exec tsx scripts/db-check.ts
+pnpm exec tsx scripts/seed.ts
 ```
 
-Le shell doit pouvoir lire le fichier au format compatible avec son shell ; protégez-le avec des permissions restrictives. Le baseline est une vérification prudente : sur une base neuve, il ne fait rien ; sur un schéma historique complet sans journal, il peut marquer les migrations connues comme appliquées. Il refuse un schéma partiel.
+Les scripts `db:baseline`, `db:check`, `db:seed` et `seed:admin` du `package.json` chargent explicitement `.env`. Pour utiliser `.env.render`, le script ci-dessus appelle directement les fichiers TS/Drizzle après export des variables. Le fichier doit être au format shell-compatible ; protégez-le avec des permissions restrictives, ou injectez les variables avec un gestionnaire de secrets sans le sourcer. Le baseline est une vérification prudente : sur une base neuve, il ne fait rien ; sur un schéma historique complet sans journal, il peut marquer les migrations connues comme appliquées. Il refuse un schéma partiel.
 
-Créez le compte administrateur initial uniquement si nécessaire, avec un mot de passe temporaire fort. Le script `pnpm seed:admin` peut mettre à jour le mot de passe d'un utilisateur existant portant cette adresse ; il ne faut donc pas l'exécuter à l'aveugle.
+Créez le compte administrateur initial uniquement si nécessaire, avec un mot de passe temporaire fort. Utilisez `pnpm exec tsx scripts/create-admin.ts` après avoir exporté les variables. Attention : si l'adresse existe déjà, le script met à jour le mot de passe du compte, mais ne promeut pas un compte utilisateur ordinaire au rôle admin. Vérifiez le compte cible avant toute exécution.
 
 ## 4. Créer le Web Service Docker
 
