@@ -1,31 +1,40 @@
 # Sauvegarder et restaurer
 
-Ce guide décrit les sauvegardes disponibles et ce qu'une restauration exige. Il aboutit à une décision de sauvegarde vérifiée, sans promesse de restauration non testée.
+La sauvegarde doit couvrir les données relationnelles **et** les fichiers persistants. Une sauvegarde PostgreSQL seule ne permet pas de restaurer les uploads ou les documents de facturation.
 
-## Ce que ça suppose
+## Périmètre à sauvegarder
 
-[Base managée Render](../learn.md#base-managee-render), [Migration Drizzle](../learn.md#migration-drizzle) et [Santé et observation](../learn.md#sante-et-observation).
+- Base PostgreSQL : schéma, données et journal des migrations.
+- Fichiers utilisateurs : répertoire configuré par `UPLOADS_DIR`.
+- Documents de facturation : répertoire configuré par `INVOICE_DOCUMENTS_DIR`.
+- Configuration nécessaire à la reprise : noms de variables, chemins, version applicative et procédure de récupération des secrets. Ne sauvegardez pas les secrets dans un fichier non protégé.
 
-## Étapes
+## Sauvegarde locale avec Docker Compose
 
-1. En local, le service `backup` est optionnel : il porte le profil `backup`, cible le conteneur `db` et garde les fichiers 30 jours. Activez ce profil pour produire une sauvegarde locale.
+Le service `backup` du fichier `docker-compose.yml` est optionnel et sauvegarde uniquement le service PostgreSQL `db` avec `pg_dump`, puis compresse la sortie dans `./backups`. Il supprime les fichiers de sauvegarde de plus de 30 jours. Il **ne sauvegarde pas** les volumes `uploads_data` et `invoices_data`, ni les volumes Caddy.
 
-2. Sur Render, les sauvegardes et la restauration à un instant donné dépendent du plan. Vérifiez le comportement réel dans le tableau de bord Render. Ne supposez aucune garantie non confirmée. [Base managée Render](../learn.md#base-managee-render).
-
-3. Une restauration n'a jamais été testée dans cet environnement. Testez une restauration avant de compter dessus. Ne prétendez pas qu'elle fonctionne.
-
-4. Après une restauration éventuelle, rejouez les migrations vers l'avant avec [`pnpm db:migrate`](../reference/pnpm-db-migrate.md). Le guide [Corriger en production](corriger-en-production.md) décrit les limites du retour arrière.
-
-5. Vérifiez la base restaurée avec [`pnpm db:check`](../reference/pnpm-db-check.md). [Santé et observation](../learn.md#sante-et-observation).
-
-## Résultat complet
-
-```text
-# Local : docker compose --profile backup run --rm backup (rétention 30 jours)
-# Render : vérifier les sauvegardes/PITR dans le tableau de bord
-# Restauration : à tester avant de l'utiliser
-pnpm db:migrate
-pnpm db:check
+```bash
+docker compose --profile backup run --rm backup
 ```
 
-La stratégie de sauvegarde est connue et documentée. La restauration reste à tester ; aucune garantie n'est avancée.
+Prévoyez séparément une copie protégée des fichiers persistants et de la sauvegarde SQL hors de l'hôte. Une sauvegarde conservée uniquement sur le même VPS ne protège pas contre la perte de ce VPS.
+
+## Render Postgres
+
+Les fonctions PITR et exports logiques dépendent du plan de la base. Les bases Free n'ont pas de sauvegardes gérées et expirent après 30 jours selon la documentation Render vérifiée le 29 décembre 2026. Les exports logiques sont conservés sept jours ; téléchargez-les pour une conservation plus longue. Voir [Postgres Render](../../onrender/postgres.md).
+
+Le disque persistant Render doit être sauvegardé séparément de Postgres si les fichiers utilisateurs ou factures sont stockés dessus. Ne présumez pas que le backup de la base inclut le disque.
+
+## Restauration
+
+1. Choisissez un environnement isolé et une base cible vide ou dédiée.
+2. Restaurez la base à partir de PITR ou d'un export, en vérifiant précisément la cible. Une commande de restauration peut remplacer ou supprimer des objets existants.
+3. Restaurez les répertoires d'uploads et de factures depuis leurs sauvegardes correspondantes.
+4. Vérifiez les permissions et les chemins configurés.
+5. Appliquez les migrations nécessaires vers l'avant, puis exécutez `pnpm db:check`.
+6. Testez les téléchargements, les images publiques, les factures et les parcours de compte.
+7. Consignez la durée de restauration et les pertes éventuelles.
+
+## État de validation
+
+La présence d'un service de sauvegarde ou d'un export ne prouve pas qu'une restauration fonctionne. La restauration doit être testée régulièrement dans un environnement isolé. Le dépôt ne fournit pas actuellement une sauvegarde automatisée de l'ensemble des volumes applicatifs ; cette partie doit être fournie par l'exploitation de la plateforme ou une stratégie externe.
