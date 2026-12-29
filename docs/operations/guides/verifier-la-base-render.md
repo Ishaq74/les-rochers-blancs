@@ -1,27 +1,26 @@
 # Vérifier la base Render
 
-Ce guide confirme que la base managée est joignable, que la bonne base et le bon utilisateur sont utilisés, et que le TLS est actif.
-
-## Ce que ça suppose
-
-[Base managée Render](../learn.md#base-managee-render), [TLS de la base](../learn.md#tls-de-la-base) et [Santé et observation](../learn.md#sante-et-observation).
+Cette procédure confirme que le service peut joindre PostgreSQL et que son origine publique est configurée. Elle ne remplace pas le contrôle de l'interface Render ni un test fonctionnel complet.
 
 ## Étapes
 
-1. Confirmez dans le tableau de bord Render que [`DATABASE_URL`](../reference/DATABASE_URL.md) porte `?sslmode=require`. Ne lisez jamais cette valeur depuis un fichier commité. [TLS de la base](../learn.md#tls-de-la-base).
+1. Dans l'environnement du Web Service Render, vérifiez que `DATABASE_URL` utilise l'URL interne de la base si elle est dans le même workspace et la même région. Utilisez `?sslmode=require` ; ne publiez jamais la chaîne de connexion.
+2. Lancez `pnpm db:check` depuis un environnement qui possède les dépendances et la `DATABASE_URL` de la base Render. La commande affiche l'hôte, la base, l'utilisateur et le nombre de tables publiques ; elle ne révèle pas le mot de passe.
+3. Vérifiez que `SITE_URL` est défini avec l'origine publique HTTPS. `BETTER_AUTH_URL` n'est qu'un alias de compatibilité lu lorsque `SITE_URL` est absent ; ne le configurez pas comme source principale.
+4. Vérifiez le corps du health check depuis l'extérieur :
 
-2. Lancez [`pnpm db:check`](../reference/pnpm-db-check.md). La commande vérifie la connexion, affiche la base et l'utilisateur courants, puis compte les tables du schéma `public`. [Santé et observation](../learn.md#sante-et-observation).
-
-3. Confirmez que l'origine publique vient de `BETTER_AUTH_URL`, puisque `.env.render` n'a pas de `SITE_URL`. [Origine publique](../learn.md#origine-publique) et [`SITE_URL`](../reference/SITE_URL.md).
-
-4. Vérifiez l'application avec `curl -I` sur `/api/health`. La réponse est `{"status":"ok"}`. [Santé et observation](../learn.md#sante-et-observation).
-
-## Résultat complet
-
-```text
-# Variables Render : DATABASE_URL=...?sslmode=require, BETTER_AUTH_URL=<ORIGINE_PUBLIQUE>
-pnpm db:check
-curl -I https://<ORIGINE_PUBLIQUE>/api/health
+```bash
+curl -fsS https://<DOMAINE_PUBLIC>/api/health
 ```
 
-La base répond, l'utilisateur et le nombre de tables sont ceux attendus, et l'application expose son healthcheck.
+5. Pour examiner les en-têtes HTTP, utilisez une requête HEAD distincte :
+
+```bash
+curl -sSI https://<DOMAINE_PUBLIC>/api/health
+```
+
+## Résultat attendu
+
+Le contrôle SQL se connecte à la base et le health check renvoie un statut 2xx avec un corps de type `{"status":"ok"}`. Un statut 200 ne prouve pas que les emails, uploads ou factures fonctionnent ; vérifiez ces parcours séparément.
+
+Références : [Configuration commune](../../deployment/shared/configuration.md), [Postgres Render](../../onrender/postgres.md), [Health checks Render](../../onrender/health-checks.md).
