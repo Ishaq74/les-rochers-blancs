@@ -1,17 +1,45 @@
 # Limites connues
 
-Liste honnête des points non vérifiés ou absents du dépôt. Une phrase par point, avec sa source.
+Cette page distingue les limites du dépôt, les éléments documentés mais non exécutés en environnement hébergé, et les fonctions qui exigent un service externe. Une procédure écrite n'est pas une preuve de fonctionnement réel.
 
-- Le dépôt ne contient aucun `render.yaml` : toute la configuration est faite dans le tableau de bord Render. Source : [learn.md](../operations/learn.md) et absence de fichier à la racine du dépôt.
-- `.env.render` est ignoré par Git et exclu du build Docker par `.dockerignore` (motif `.env.*`, avec seule exception `!.env.example`), donc il n'entre jamais dans l'image ; il sert seulement aux commandes locales. Source : [.gitignore](../../.gitignore), [.dockerignore](../../.dockerignore), [Dockerfile](../../Dockerfile).
-- Il n'y a ni APM ni suivi d'erreurs centralisé : la télémétrie Astro et le notificateur pnpm sont désactivés. Source : [learn.md](../operations/learn.md#santé-et-observation) et [README.md](../../README.md).
-- Aucun chemin de migration pré-déploiement n'est vérifié dans l'image runtime : elle ne contient ni `drizzle/`, ni `drizzle-kit`, ni `drizzle.config.ts`. Source : [Dockerfile](../../Dockerfile), cible `runtime`, et [Reconstruire depuis zéro](from-zero.md).
-- La chaîne exacte « Waiting for internal health check... » n'est documentée dans aucune des quatre pages officielles consultées. Source : [render-health-primary.md](../research/render-health-primary.md), sections 2 et 7.
-- Les trois validations officielles (XSD CII, Schematron EN 16931 via Saxon, PDF/A-3b via VeraPDF) passent dans les environnements équipés et en CI, mais les outils ne sont pas installés dans l'image runtime actuelle ; une émission hors de ces environnements conserve `valid:false` et `conformanceClaimed:false`. Source : [check.yml](../../.github/workflows/check.yml), [Dockerfile](../../Dockerfile), [french-invoicing-compliance.md](../research/french-invoicing-compliance.md).
-- Aucune conformité NF525/NF203 ni transmission à une plateforme agréée n'est revendiquée. Source : [ADR 0008](../adr/0008-facturx-en16931-single-pipeline.md).
-- Docker Compose conserve uploads et factures dans des volumes nommés ; sur Render, un Web Service payant avec un disque persistant `/app/storage` est requis avant ces flux (une seule instance, zero-downtime deploy désactivé), et Vercel n'a aucune persistance locale démontrée pour ces fichiers. Source : [docker-compose.yml](../../docker-compose.yml), [Persistent Disks](https://render.com/docs/disks), [guide Render](RENDER-DE-A-Z.md), [guide Vercel](../operations/guides/deployer-sur-vercel.md).
-- La syntaxe du `Caddyfile` est validée localement et en CI avec Caddy 2.11.9, mais les contrôles `curl -I` restent à faire sur chaque hôte Compose/VPS réel. Render et Vercel n'utilisent pas le service Caddy du dépôt. Source : [check.yml](../../.github/workflows/check.yml), [README.md](../../README.md).
-- Les valeurs légales du seed viennent de sources publiques (INSEE/RNE et site officiel) et doivent être confirmées par le propriétaire ; le fichier de seed porte la mention « aucune conformité légale n'est certifiée ici ». Source : [02-site-settings.data.ts](../../src/database/data/02-site-settings.data.ts) et [legal-identity-sources.md](../research/legal-identity-sources.md).
-- La cible Vercel est vérifiée seulement par son build, sans smoke d'exécution déployé. Source : [verification.md](verification.md#cibles-de-build).
+## Déploiement et hébergement
 
-Voir aussi : [Reconstruire depuis zéro](from-zero.md), [Vérification](verification.md), [docs/onrender](../onrender/README.md).
+- Le dépôt ne contient pas de `render.yaml` : la configuration Render est réalisée dans le tableau de bord.
+- Le build Vercel passe en CI, mais aucun smoke test de runtime Vercel n'est établi ici.
+- Le build Docker et la stack Docker Compose complète ne sont pas validés par le contrôle CI décrit dans [Vérification](verification.md).
+- Le build Node standalone et le smoke test local ne prouvent pas qu'un VPS réel a été installé, que systemd redémarre le service ou que Caddy sert effectivement le trafic.
+- Les sources IONOS citées dans le guide VPS décrivent IONOS Cloud (DCD/Compute Engine) ; elles ne démontrent pas que les mêmes écrans existent dans l'offre VPS grand public.
+- Le dépôt ne démontre pas un déploiement Render réel récent. La documentation Render doit être relue contre les pages officielles avant une opération.
+
+## Base et migrations
+
+- L'image Docker runtime est minimale et ne contient pas l'outillage Drizzle ; ne pas supposer qu'une commande de migration lancée dans ce runtime dispose des fichiers nécessaires.
+- Le chemin exact des migrations Render doit être vérifié contre l'image réellement utilisée et la commande de pré-déploiement configurée.
+- `pnpm check:migrations` vérifie l'applicabilité sur une base jetable, pas une migration sans interruption ni un retour arrière sur production.
+- Une restauration de base doit être testée ; l'existence d'une sauvegarde ou d'un export n'en garantit pas l'exploitabilité.
+
+## Stockage et services externes
+
+- Docker Compose conserve uploads et factures dans des volumes nommés ; les sauvegardes doivent inclure ces volumes.
+- Render exige un disque persistant adapté au chemin de stockage configuré. Les contraintes du disque choisi (instance, disponibilité et stratégie de déploiement) doivent être relues dans la documentation Render actuelle.
+- Vercel ne doit pas être considéré comme un stockage persistant pour les uploads et les PDF ; prévoir un stockage externe durable avant d'activer ces flux en production.
+- Le mode email `LOG` ne délivre pas de message. Un fournisseur SMTP/API réel doit être configuré et testé pour les flux qui envoient des emails.
+
+## Facturation et conformité
+
+- Les outils de validation XSD, Schematron EN 16931 et PDF/A ne sont pas tous présents dans l'image runtime actuelle ; les validations disponibles en CI ne prouvent pas que chaque émission de production sera officiellement validée.
+- Aucune conformité NF525/NF203 ni transmission à une plateforme agréée n'est revendiquée par l'ADR de facturation.
+- Les identifiants légaux du vendeur doivent être confirmés par le propriétaire ; la documentation technique ne constitue pas une validation juridique ou fiscale.
+
+## Observabilité et exploitation
+
+- Aucun APM ni suivi d'erreurs centralisé n'est établi par les contrôles documentés ; prévoir une stratégie de logs, alertes et rétention.
+- L'invalidation du cache de fraîcheur est locale au processus ; plusieurs replicas peuvent temporairement servir des données CMS périmées.
+- La syntaxe Caddy validée en CI ne prouve pas que DNS, TLS, reverse proxy et headers sont corrects sur le serveur cible.
+
+## Procédures à risque
+
+- [RENDER-DE-A-Z.md](RENDER-DE-A-Z.md) et [from-zero.md](from-zero.md) décrivent une reconstruction qui supprime des ressources. Ce ne sont pas des guides de mise à jour ordinaire.
+- Avant suppression ou restauration, vérifier une sauvegarde exploitable de la base **et** des fichiers ; consigner un plan de retour arrière.
+
+Voir aussi [Vérification](verification.md), [Checklist de production](shared/production-checklist.md), [PostgreSQL et migrations](shared/database-and-migrations.md) et [Stockage persistant](shared/persistent-storage.md).
