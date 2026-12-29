@@ -36,7 +36,7 @@ Ces chemins sont vérifiés par [prod-smoke.mjs](../../scripts/prod-smoke.mjs) s
 | `/sitemap-index.xml` | Le sitemap répond en XML, utilise l'origine configurée et ne contient pas localhost. |
 | `/robots.txt` | Le fichier répond en texte, pointe vers le sitemap attendu et ne contient pas localhost. |
 
-La règle de health check Render est décrite dans [Health checks](../onrender/health-checks.md). Le smoke test ne remplace pas un contrôle sur le domaine public réel.
+La règle de health check Render est décrite dans [Health checks](render/reference/health-checks.md). Le smoke test ne remplace pas un contrôle sur le domaine public réel.
 
 ## Vérifications manuelles avant mise en ligne
 
