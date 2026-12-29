@@ -62,6 +62,10 @@ S2 rappelle : « Bind your HTTP server to 0.0.0.0 and the port specified by the 
 
 Les ports réservés par Render, inutilisables, sont `18012`, `18013` et `19099` (S1).
 
+### Réglage propre à ce dépôt
+
+Le Dockerfile de l'application définit `HOST=0.0.0.0` et `PORT=4321`, expose le port `4321` et vérifie `/api/health` sur `localhost:4321` dans son `HEALTHCHECK`. Comme Render attend par défaut le port `10000`, configurez explicitement `PORT=4321` dans le Web Service pour aligner le port de routage Render et les réglages de l'image. Si ce port change, mettez aussi à jour et testez le Dockerfile. Source plateforme : [Web Services](https://render.com/docs/web-services).
+
 ## 3. Déploiement
 
 Sources : S1 — https://render.com/docs/web-services ; S2 — https://render.com/docs/troubleshooting-deploys ; S3 — https://render.com/docs/health-checks.
