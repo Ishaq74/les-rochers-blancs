@@ -1,9 +1,5 @@
 # ASTRO_ADAPTER
 
-```text
-ASTRO_ADAPTER=vercel
-```
+> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — ASTRO_ADAPTER](../../deployment/shared/reference/ASTRO_ADAPTER.md).
 
-`ASTRO_ADAPTER` sélectionne l'adaptateur au moment du build. Sans valeur, le projet utilise `@astrojs/node` en mode `standalone`. Avec `vercel`, il utilise `@astrojs/vercel`. La variable est lue par la configuration Astro et n'affecte pas le runtime.
-
-Voir [Cible de build](../learn.md#cible-de-build).
+Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
