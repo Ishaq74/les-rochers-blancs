@@ -30,9 +30,13 @@ Selon la documentation Render vérifiée le 29 décembre 2026 :
 
 Vérifiez les limites actuelles dans [Persistent Disks](https://render.com/docs/disks) avant de choisir un plan ou d'organiser une bascule.
 
-## Sauvegarde
+## Sauvegarde et snapshots Render
 
-Les sauvegardes PostgreSQL ne couvrent pas les fichiers du disque. Ajoutez une sauvegarde distincte des uploads et des documents de facturation, de préférence vers un stockage hors du service et testez leur restauration.
+La documentation Render indique que les disques persistants reçoivent automatiquement un snapshot toutes les 24 heures ; les snapshots sont conservés sept jours dans la même région. Une restauration remplace l'état entier du disque par celui du snapshot : les changements postérieurs sont perdus et il n'est pas possible de restaurer seulement une partie du disque.
+
+Ces snapshots sont utiles pour une récupération ponctuelle, mais ne remplacent pas une sauvegarde indépendante et de longue durée des uploads et des documents de facturation. Les sauvegardes PostgreSQL ne couvrent pas les fichiers du disque. Ajoutez une sauvegarde distincte vers un stockage hors du service et testez leur restauration.
+
+Source de plateforme : [Persistent Disks — Disk snapshots](https://render.com/docs/disks#disk-snapshots) (revérifié le 29 décembre 2026).
 
 ## Vérification après déploiement
 
