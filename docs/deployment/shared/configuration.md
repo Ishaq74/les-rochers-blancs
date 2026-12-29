@@ -28,6 +28,10 @@ La liste exhaustive et les valeurs d'exemple sont dans [`.env.example`](../../..
 - `TRUSTED_PROXY_IPS` ne doit contenir que les proxys réellement maîtrisés. Ne pas copier l'allowlist Docker Compose vers un VPS ou inversement.
 - `ASTRO_ADAPTER=vercel` sélectionne la cible Vercel au build ; sans cette variable, la cible Node standalone est utilisée.
 
+## Fiches de référence détaillées
+
+Chaque variable possède une fiche dédiée sous [Références de configuration](reference/README.md). Les fiches couvrent notamment `DATABASE_URL`, `SITE_URL`, `BETTER_AUTH_SECRET`, `ASTRO_ADAPTER`, `HOST`, `PORT`, `PGSSLMODE`, `UPLOADS_DIR` et les paramètres d'attente PostgreSQL.
+
 ## Source de vérité et contrôle
 
 Avant une mise en production, comparer les variables configurées avec `.env.example`, les références individuelles et le code qui les lit. Une variable documentée mais non lue, ou une variable lue mais absente du catalogue, doit être traitée comme un défaut documentaire.
