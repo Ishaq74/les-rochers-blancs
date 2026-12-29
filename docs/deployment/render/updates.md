@@ -20,12 +20,12 @@ set -a
 set +a
 
 pnpm db:wait
-pnpm db:baseline
-pnpm db:migrate
-pnpm db:check
+pnpm exec tsx scripts/db-baseline.ts
+pnpm exec drizzle-kit migrate
+pnpm exec tsx scripts/db-check.ts
 ```
 
-Ne lancez pas cette séquence simultanément depuis plusieurs opérateurs ou processus. Si l'opération échoue, arrêtez le déploiement applicatif et diagnostiquez la base avant toute nouvelle tentative.
+Les scripts npm `pnpm db:baseline` et `pnpm db:check` chargent explicitement `.env` ; pour `.env.render`, utilisez directement les scripts TS comme ci-dessus après export des variables. Le fichier doit être shell-compatible et protégé, ou les variables doivent être injectées par un gestionnaire de secrets. Ne lancez pas cette séquence simultanément depuis plusieurs opérateurs ou processus. Si l'opération échoue, arrêtez le déploiement applicatif et diagnostiquez la base avant toute nouvelle tentative.
 
 ## Déployer la version
 
