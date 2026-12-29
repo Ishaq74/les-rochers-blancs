@@ -61,7 +61,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | `deployment/RENDER-DE-A-Z.md` | **Fait sur la branche** : remplacé par un document historique averti qui renvoie vers installation, mise à jour et reconstruction séparées ; le détail opératoire canonique est dans `deployment/render/`. |
 | `deployment/from-zero.md` | **Fait sur la branche** : page historique conservant les anciennes ancres et renvoyant aux runbooks Render canoniques. |
 | `deployment/known-limits.md` | **Fait sur la branche** : limites classées par hébergement, base/migrations, stockage, facturation et exploitation. |
-| `deployment/pre-prod-audit.md` | Déplacer à terme sous `audits/` avec sa date et son caractère historique ; ne pas le présenter comme audit courant. |
+| `deployment/pre-prod-audit.md` | **Fait sur la branche** : rapport archivé sous `audits/pre-prod-audit-2026-12-18.md` ; l'ancien chemin reste une page de compatibilité qui conserve ses ancres. |
 | `deployment/verification.md` | **Fait sur la branche** : séparation entre preuve CI, validation hébergée et tests manuels à faire. |
 
 ### Références Render — 5 fichiers
