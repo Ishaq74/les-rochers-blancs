@@ -32,7 +32,7 @@ Sur une base neuve, le baseline ne remplace pas les migrations : `db:migrate` do
 
 Les alias suivants du `package.json` appellent explicitement `tsx --env-file=.env` : `pnpm db:baseline`, `pnpm db:check`, `pnpm db:seed`, `pnpm seed:admin` et `pnpm check:migrations`. Ils exigent donc un vrai fichier `.env` à la racine. Un `env_file:` Docker Compose ou une directive systemd `EnvironmentFile=` injecte des variables dans le processus, mais ne crée pas ce fichier.
 
-Quand les variables sont fournies par un gestionnaire de secrets, un fichier système ou un environnement hébergé, exécutez directement les scripts avec `pnpm exec` comme dans l'exemple ci-dessus. Dans Docker Compose, le service `migrate` monte explicitement `.env` dans le conteneur ; ce n'est pas le cas du service `seed-admin` (voir [le guide Compose](../vps/docker-compose.md#bootstrap-administrateur-limite-actuelle)).
+Quand les variables sont fournies par un gestionnaire de secrets, un fichier système ou un environnement hébergé, exécutez directement les scripts avec `pnpm exec` comme dans l'exemple ci-dessus. Dans Docker Compose, le service `migrate` monte explicitement `.env` dans le conteneur ; ce n'est pas le cas du service `seed-admin` (voir [le guide Compose](../vps/docker-compose.md#bootstrap-administrateur-point-non-valide)).
 
 ## Règles de sécurité
 
