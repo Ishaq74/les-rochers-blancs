@@ -20,7 +20,7 @@ Les guides historiques de déploiement restent temporairement disponibles, mais 
 ## Références techniques
 
 Les fiches existantes sont conservées pendant la migration :
-- [Variables et configuration](reference/DATABASE_URL.md) — consulter aussi [la configuration commune](../deployment/shared/configuration.md).
+- [Variables de configuration](../deployment/shared/reference/README.md) — consulter aussi [la configuration commune](../deployment/shared/configuration.md).
 - [Commandes base de données](reference/pnpm-db-migrate.md) — consulter aussi [PostgreSQL et migrations](../deployment/shared/database-and-migrations.md).
 
 ## Concepts
