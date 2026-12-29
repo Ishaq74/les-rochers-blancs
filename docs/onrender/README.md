@@ -1,10 +1,18 @@
-# Documentation Render — sources primaires
+# Références de plateforme Render
 
-Cette section documente la reconstruction de l'environnement Render à partir de zéro. Chaque fait est cité : il renvoie à une page officielle `render.com/docs` ou à un fichier du dépôt. Aucun libellé d'interface non documenté n'est utilisé. Quand un libellé n'est pas documenté, la page le dit dans une section « Non documenté ».
+Ce répertoire contient des fiches de référence factuelles basées sur les pages officielles Render. Elles décrivent les capacités et les limites de la plateforme ; elles ne sont pas des parcours complets de déploiement.
 
-- [Postgres](postgres.md) — créer, connecter, sécuriser, sauvegarder et supprimer une base.
-- [Health checks](health-checks.md) — succès, délais, messages d'erreur exacts et plan Free.
-- [Web Service](web-service.md) — champs du tableau de bord, port et déploiement.
-- [Domaines personnalisés](domains.md) — les trois étapes, TLS et sous-domaine `onrender.com`.
+## Références
 
-La procédure pas à pas est dans [Reconstruire depuis zéro](../deployment/from-zero.md).
+- [Postgres](postgres.md) — création, URLs internes/externes, TLS, pooling, sauvegarde et suppression.
+- [Web Service](web-service.md) — paramètres du service, port binding, déploiement et Pre-Deploy.
+- [Health checks](health-checks.md) — statuts acceptés, délais, erreurs et plan Free.
+- [Domaines personnalisés](domains.md) — DNS, certificats TLS et sous-domaine `onrender.com`.
+
+## Procédures opératoires
+
+Pour installer, mettre à jour ou reconstruire un environnement, utilisez les pages canoniques de [Déploiement Render](../deployment/render/README.md).
+
+## Sources et fraîcheur
+
+Les extraits historiques et les sources sont conservés dans [`docs/research/`](../research/README.md). Les fonctionnalités et limites des plans Render évoluent : relisez les pages officielles liées dans chaque fiche avant toute opération.
