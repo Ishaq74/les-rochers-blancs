@@ -1,28 +1,20 @@
 # Renseigner les mentions légales
 
-Ce guide met à jour les mentions légales depuis le back-office. Il aboutit à une valeur corrigée dans le CMS, sans modification des fichiers de seed.
-
-## Ce que ça suppose
-
-[Seed et compte admin](../learn.md#seed-et-compte-admin), [Contenu légal dans le CMS](../learn.md#contenu-legal-dans-le-cms) et [Santé et observation](../learn.md#sante-et-observation).
+Ce guide décrit la mise à jour du contenu publié depuis le back-office. Il ne constitue pas un avis juridique ni une validation des identifiants de l'entreprise.
 
 ## Étapes
 
-1. Connectez-vous à `/admin` avec le compte administrateur créé au bootstrap. [Seed et compte admin](../learn.md#seed-et-compte-admin).
+1. Connectez-vous à `/admin` avec un compte administrateur.
+2. Modifiez le contenu légal dans le CMS et enregistrez.
+3. Vérifiez chaque langue publiée, puis ouvrez la page publique correspondante.
+4. Vérifiez les informations structurées qui dépendent de l'identité de l'émetteur, notamment les champs de facturation alimentés par `INVOICE_ISSUER_*`.
+5. Faites confirmer les mentions, l'adresse, les identifiants SIREN/TVA et les informations obligatoires par le propriétaire. Les valeurs d'exemple dans le dépôt ne sont pas une preuve de conformité actuelle.
+6. Ne modifiez pas les fichiers `src/database/data/*.data.ts` pour corriger le contenu de production et ne relancez pas le seed pour appliquer une correction éditoriale.
 
-2. Modifiez les mentions légales dans `/admin`, puis enregistrez. Les chambres et les menus se corrigent au même endroit. [Contenu légal dans le CMS](../learn.md#contenu-legal-dans-le-cms).
+## Vérification
 
-3. Ne modifiez pas `src/database/data/*.data.ts` et ne relancez pas [`pnpm db:seed`](../reference/pnpm-db-seed.md) pour appliquer la correction : un seed relancé réinsère les lignes supprimées dans `/admin`. [Seed et compte admin](../learn.md#seed-et-compte-admin).
-
-4. Confirmez les valeurs légales avant la mise en ligne. Cette porte est décrite dans le [README](../../../README.md), sans la répéter ici.
-
-5. Vérifiez la page publique après enregistrement. [Santé et observation](../learn.md#sante-et-observation).
-
-## Résultat complet
-
-```text
-/admin  : modifier les mentions légales, puis enregistrer
-vérification : page publique et curl -I https://<ORIGINE_PUBLIQUE>/<PAGE_LEGALE>
+```bash
+curl -fsS https://<DOMAINE_PUBLIC>/<CHEMIN_LEGAL>
 ```
 
-La valeur légale est corrigée dans le CMS. Les fichiers de seed et les tables de production restent inchangés.
+Le contenu est corrigé dans le CMS. La validation juridique et fiscale reste une responsabilité distincte de la mise à jour technique.
