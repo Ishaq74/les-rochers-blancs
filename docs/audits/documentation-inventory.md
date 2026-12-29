@@ -156,7 +156,13 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 12. **Caddy sur VPS :** le `Caddyfile` consomme `SITE_URL` et `APP_UPSTREAM`, alors que seul `SITE_URL` figure dans `.env.example`. Le guide Node/systemd explique maintenant que ces valeurs doivent aussi être disponibles dans l'environnement du service Caddy, et montre la validation avec les variables explicites.
 13. **Comptage de l'architecture :** le relevé des blobs Git sur le commit audité confirme 14 modules et 223 fichiers sous `src/modules/`, ainsi que 34 fichiers `src/core/`, 263 `src/components/`, 41 `src/pages/` et 32 fichiers de données sous `src/database/data/`. L'instantané dans `architecture/target-structure.md` a été corrigé et lié au SHA de référence.
 
-### Contrôle documentaire
+#
+
+14. **Port Render par défaut :** Render attend par défaut le port `10000`, tandis que le Dockerfile de ce dépôt définit `HOST=0.0.0.0`, `PORT=4321`, expose `4321` et exécute son `HEALTHCHECK` sur `localhost:4321`. Le guide Render demande maintenant de définir explicitement `PORT=4321` dans le service pour aligner le routage et l'image. Le fait plateforme est sourcé dans [Render Web Services](https://render.com/docs/web-services), vérifié le 29 décembre 2026.
+15. **PostgreSQL Render :** la documentation officielle consultée le 29 décembre 2026 indique que la version PostgreSQL proposée par défaut est 18 et que les connexions internes exigent le même compte Render et la même région. Le projet est actuellement aligné sur PostgreSQL 17 ; le runbook demande donc une sélection explicite de cette version.
+16. **Email sur Render Free :** Render bloque le port TCP sortant 25 sur tous les services et les ports SMTP 465/587 sur les Web Services Free. Les runbooks précisent qu'un provider API (RESEND/BREVO) passe par HTTPS, alors que NODEMAILER SMTP sur 465/587 nécessite une instance payante. Le disque persistant requis pour les uploads et factures nécessite lui aussi un service payant. Source : [Render Outbound Connection Limits](https://render.com/docs/outbound-connections), vérifié le 29 décembre 2026.
+
+## Contrôle documentaire
 
 Le script `scripts/check-ops-docs.ts` a été réaligné sur les règles actuelles :
 - parcours récursif de Markdown dans `docs/` et prise en compte du README racine pour les liens ;
