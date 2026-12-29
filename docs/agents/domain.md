@@ -14,18 +14,18 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 Single-context repo (most repos):
 
-```
+```text
 /
 ├── GLOSSARY.md
 ├── docs/adr/
 │   ├── 0001-event-sourced-orders.md
 │   └── 0002-postgres-for-write-model.md
 └── src/
-```
+```text
 
 Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
 
-```
+```text
 /
 ├── GLOSSARY-MAP.md
 ├── docs/adr/                          ← system-wide decisions
@@ -36,7 +36,7 @@ Multi-context repo (presence of `GLOSSARY-MAP.md` at the root):
     └── billing/
         ├── GLOSSARY.md
         └── docs/adr/
-```
+```text
 
 ## Use the glossary's vocabulary
 
