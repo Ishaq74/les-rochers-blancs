@@ -1,25 +1,24 @@
 # Déployer sur Render
 
-Cette page rassemble le parcours Render. Les documents existants restent en place pendant la migration ; ne pas suivre plusieurs procédures concurrentes.
+Choisissez la procédure correspondant à l'opération voulue. Les pages de référence factuelles Render sont dans [`docs/onrender/`](../../onrender/README.md) ; les recherches et sources primaires sont dans [`docs/research/`](../../research/README.md).
 
-- [Guide Render complet existant](../RENDER-DE-A-Z.md)
-- [Procédure courte historique](../../operations/guides/deployer-sur-render.md)
-- [Reconstruire depuis zéro — procédure historique](../from-zero.md)
-- [PostgreSQL Render](../../onrender/postgres.md)
-- [Web Service Render](../../onrender/web-service.md)
-- [Health checks Render](../../onrender/health-checks.md)
-- [Domaines Render](../../onrender/domains.md)
-- [Limites connues](../known-limits.md)
-- [Vérification](../verification.md)
+## Procédures canoniques
 
-## Attention : trois opérations différentes
+- [Première installation](first-install.md) — créer une nouvelle base et un Web Service sans supprimer de ressource existante.
+- [Mettre à jour un déploiement](updates.md) — déployer une version en préservant les données.
+- [Migrations Drizzle](migrations.md) — exécuter les migrations dans un contexte qui possède les outils requis.
+- [Disque persistant](persistent-disk.md) — stockage des uploads et documents de facturation.
+- [Reconstruction d'un environnement existant](rebuild-existing.md) — opération à risque, après sauvegardes testées.
 
-1. **Installation initiale** : créer les ressources et déployer sans supprimer de données existantes.
-2. **Mise à jour** : déployer une nouvelle version en préservant la base et le disque.
-3. **Reconstruction** : supprimer/recréer des ressources. Cette opération est destructive et ne doit jamais être confondue avec un déploiement normal.
+## Références de plateforme
 
-Le guide `RENDER-DE-A-Z.md` contient actuellement des étapes de suppression/recréation. Tant qu'il n'a pas été scindé et revu, ne pas l'utiliser comme procédure de mise à jour d'une production existante.
+- [Postgres](../../onrender/postgres.md)
+- [Web Service](../../onrender/web-service.md)
+- [Health checks](../../onrender/health-checks.md)
+- [Domaines personnalisés](../../onrender/domains.md)
 
-## Niveau de validation
+## Qualification actuelle
 
-La configuration et les procédures sont documentées, mais la CI ne construit pas actuellement l'image Docker complète. Une procédure décrite n'est donc pas une preuve de déploiement Render réel. Vérifier le build Docker, le chemin des migrations, le disque persistant et le smoke test sur un environnement Render contrôlé avant de déclarer cette cible validée.
+La CI du dépôt ne construit pas encore l'image Docker complète et ne réalise pas de smoke test sur un service Render réel. La documentation ne doit donc pas présenter Render comme validé par un déploiement réel récent. Voir [Vérification](../verification.md) et [Limites connues](../known-limits.md).
+
+Les anciennes pages [RENDER-DE-A-Z.md](../RENDER-DE-A-Z.md) et [from-zero.md](../from-zero.md) sont conservées pour compatibilité/historique ; ne les utilisez pas comme procédure de mise à jour.
