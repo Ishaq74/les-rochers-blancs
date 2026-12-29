@@ -50,7 +50,7 @@ L'identité du service et du groupe doit être remplacée par les valeurs créé
 
 ## 4. Appliquer les migrations
 
-Dans un shell de maintenance, chargez les variables puis lancez la séquence :
+Dans un shell de maintenance, chargez les variables puis lancez les scripts directement :
 
 ```bash
 set -a
@@ -58,13 +58,13 @@ set -a
 set +a
 
 cd /srv/les-rochers-blancs
-pnpm db:wait
-pnpm db:baseline
-pnpm db:migrate
-pnpm db:check
+pnpm exec tsx scripts/db-wait.ts
+pnpm exec tsx scripts/db-baseline.ts
+pnpm exec drizzle-kit migrate
+pnpm exec tsx scripts/db-check.ts
 ```
 
-La commande suppose que le shell peut lire le fichier d'environnement. Le baseline ne doit pas être utilisé pour masquer un schéma partiel ou une migration échouée.
+Ces commandes utilisent les variables exportées et n'exigent pas de fichier `.env` à la racine du dépôt. Les alias `pnpm db:baseline` et `pnpm db:check` définis dans `package.json` chargent explicitement `.env` ; ils ne conviennent pas tels quels à un `EnvironmentFile` système si aucun `.env` local n'existe. Le baseline ne doit jamais masquer un schéma partiel ou une migration échouée.
 
 ## 5. Déclarer le service systemd
 
@@ -106,12 +106,7 @@ SITE_URL=https://<DOMAINE_PUBLIC>
 APP_UPSTREAM=127.0.0.1:4321
 ```
 
-Ces variables doivent être disponibles dans l'environnement du service Caddy, pas uniquement dans celui de l'application Node. Configurez un fichier d'environnement ou un override systemd pour Caddy selon la distribution, puis validez le Caddyfile :
-
-```bash
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-```
+Ces variables doivent être disponibles dans l'environnement du service Caddy, pas uniquement dans celui de l'application Node. Configurez un fichier d'environnement ou un override systemd pour Caddy selon la distribution. Pour valider le Caddyfile depuis un shell, fournissez également les deux variables au processus de validation ; elles ne sont pas automatiquement héritées du service systemd.
 
 Le port applicatif `4321` ne doit pas être exposé au public si Caddy est le seul reverse proxy ; ouvrez publiquement les ports nécessaires au SSH et au trafic web selon votre politique réseau.
 
