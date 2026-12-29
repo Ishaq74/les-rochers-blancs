@@ -1,6 +1,6 @@
 # Reconstruction d'un environnement Render existant
 
-<badge color="danger">Opération potentiellement destructive</badge>
+> **Attention — opération potentiellement destructive.**
 
 Ce parcours n'est **pas** la procédure normale d'installation ou de mise à jour. Pour déployer une nouvelle version en conservant les données, suivre [Mettre à jour un déploiement Render](updates.md).
 
