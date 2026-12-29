@@ -26,3 +26,27 @@ Les fiches existantes sont conservées pendant la migration :
 ## Concepts
 
 [Learn](learn.md) contient encore des concepts de déploiement et d'exploitation mélangés. Il sera décomposé lors de la migration complète ; pour les instructions opératoires, privilégier les parcours et guides listés ci-dessus.
+
+## Anciennes sections — compatibilité
+
+Les sections ci-dessous conservent les anciennes ancres de navigation. Les procédures actuelles sont classées dans les sections ci-dessus.
+
+## Opérations — base Render, déploiement et maintenance
+
+Voir le présent index et [Déploiement](../deployment/README.md).
+
+## Quick starts
+
+Les démarrages de plateforme se trouvent dans [Déploiement](../deployment/README.md).
+
+## Learn
+
+Les concepts post-déploiement sont dans [Learn](learn.md).
+
+## Guides
+
+Les guides de maintenance sont listés dans [Guides de maintenance](#guides-de-maintenance).
+
+## Reference
+
+Les références sont listées dans [Références techniques](#references-techniques).
