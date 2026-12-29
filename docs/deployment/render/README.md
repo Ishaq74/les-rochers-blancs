@@ -1,6 +1,6 @@
 # Déployer sur Render
 
-Choisissez la procédure correspondant à l'opération voulue. Les pages de référence factuelles Render sont dans [`docs/onrender/`](../../onrender/README.md) ; les recherches et sources primaires sont dans [`docs/research/`](../../research/README.md).
+Choisissez la procédure correspondant à l'opération voulue. Les pages de référence factuelles Render sont dans [`docs/onrender/`](reference/README.md) ; les recherches et sources primaires sont dans [`docs/research/`](../../research/README.md).
 
 ## Procédures canoniques
 
@@ -12,10 +12,10 @@ Choisissez la procédure correspondant à l'opération voulue. Les pages de réf
 
 ## Références de plateforme
 
-- [Postgres](../../onrender/postgres.md)
-- [Web Service](../../onrender/web-service.md)
-- [Health checks](../../onrender/health-checks.md)
-- [Domaines personnalisés](../../onrender/domains.md)
+- [Postgres](reference/postgres.md)
+- [Web Service](reference/web-service.md)
+- [Health checks](reference/health-checks.md)
+- [Domaines personnalisés](reference/domains.md)
 
 ## Qualification actuelle
 
