@@ -58,7 +58,7 @@ Source : S2, « Connect to your database ».
 
 ### Formats exacts tels que documentés (S2)
 
-```
+```text
 postgresql://USER:PASSWORD@INTERNAL_HOST:PORT/DATABASE
 postgresql://USER:PASSWORD@EXTERNAL_HOST:PORT/DATABASE
 ```
