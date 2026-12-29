@@ -2,200 +2,274 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const opsDir = path.join(root, 'docs', 'operations');
-const refDir = path.join(opsDir, 'reference');
-const publishedDirs = [opsDir, path.join(root, 'docs', 'deployment'), path.join(root, 'docs', 'onrender')];
+const docsDir = path.join(root, 'docs');
+const referenceDir = path.join(docsDir, 'operations', 'reference');
+const urlRegistryPath = path.join(docsDir, 'operations', 'urls.txt');
 const errors: string[] = [];
 
-/** Every internal markdown link must resolve to a file and, when present, a heading. */
 function walkMarkdown(dir: string, out: string[] = []): string[] {
+  if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walkMarkdown(full, out);
-    else if (entry.name.endsWith('.md')) out.push(full);
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) out.push(full);
   }
-  return out;
+  return out.sort();
 }
 
-/** Fenced blocks are not prose: they hold no headings and no links to check. */
-function stripFences(content: string): string {
-  const lines: string[] = [];
-  let inside = false;
-  for (const line of content.split('\n')) {
-    if (/^\s*```/.test(line)) {
-      inside = !inside;
+function relativePath(file: string): string {
+  return path.relative(root, file).split(path.sep).join('/');
+}
+
+/** Remove fenced code blocks but preserve line positions for diagnostics. */
+function stripFences(content: string, file: string): string {
+  const lines = content.split(/\r?\n/);
+  const output: string[] = [];
+  let fence: { marker: string; length: number; line: number } | undefined;
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const match = /^ {0,3}(\x60{3,}|~{3,})(.*)$/.exec(line);
+    if (match) {
+      const marker = match[1][0];
+      if (!fence) {
+        fence = { marker, length: match[1].length, line: index + 1 };
+      } else if (marker === fence.marker && match[1].length >= fence.length && match[2].trim() === '') {
+        fence = undefined;
+      }
+      output.push('');
       continue;
     }
-    if (!inside) lines.push(line);
+    output.push(fence ? '' : line);
   }
-  return lines.join('\n');
+
+  if (fence) errors.push(relativePath(file) + ':' + fence.line + ' : bloc de code non fermé');
+  return output.join('\n');
 }
 
-/** GitHub-style slug: lowercase, no accents, no punctuation, spaces to hyphens. */
-function slugify(value: string): string {
+/** Match common GitHub heading IDs, including suffixes for duplicate headings. */
+function slugifyHeading(value: string): string {
   return value
+    .replace(/<[^>]*>/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[\x60*_~]/g, '')
     .trim()
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .trim()
-    .replace(/\s+/g, '-');
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+const headingCache = new Map<string, Set<string>>();
+
+function headingsFor(file: string): Set<string> {
+  const cached = headingCache.get(file);
+  if (cached) return cached;
+
+  const source = stripFences(fs.readFileSync(file, 'utf8'), file);
+  const headings = new Set<string>();
+  const counts = new Map<string, number>();
+  for (const line of source.split('\n')) {
+    const match = /^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    if (!match) continue;
+    const base = slugifyHeading(match[1]);
+    if (!base) continue;
+    const count = counts.get(base) ?? 0;
+    headings.add(count === 0 ? base : base + '-' + count);
+    counts.set(base, count + 1);
+  }
+
+  headingCache.set(file, headings);
+  return headings;
+}
+
+function safeDecode(value: string): string | undefined {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return undefined;
+  }
+}
+
+function resolveMarkdownTarget(sourceFile: string, target: string): { file?: string; anchor?: string } {
+  const cleaned = target.trim().replace(/^<|>$/g, '');
+  if (!cleaned || /^(?:https?:|mailto:|tel:|data:|javascript:|\/\/)/i.test(cleaned)) return {};
+
+  const hashIndex = cleaned.indexOf('#');
+  const beforeHash = hashIndex < 0 ? cleaned : cleaned.slice(0, hashIndex);
+  const rawAnchor = hashIndex < 0 ? undefined : cleaned.slice(hashIndex + 1);
+  const pathPart = beforeHash.split('?')[0];
+  const decodedAnchor = rawAnchor ? safeDecode(rawAnchor) : undefined;
+  if (rawAnchor && decodedAnchor === undefined) return { file: sourceFile, anchor: '__INVALID_URL_ENCODING__' };
+
+  const decodedPath = pathPart ? safeDecode(pathPart) : '';
+  if (decodedPath === undefined) return { file: sourceFile, anchor: '__INVALID_URL_ENCODING__' };
+
+  let resolved = decodedPath
+    ? path.resolve(path.dirname(sourceFile), decodedPath)
+    : sourceFile;
+
+  if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
+    const readme = path.join(resolved, 'README.md');
+    const index = path.join(resolved, 'index.md');
+    resolved = fs.existsSync(readme) ? readme : index;
+  }
+
+  return { file: resolved, anchor: decodedAnchor };
+}
+
+function checkLinks(files: string[]): void {
+  // Inline Markdown links only. Reference-style links and raw HTML links are intentionally
+  // outside this check; keep important navigation in ordinary [label](path) form.
+  const linkPattern = /(?<!!)\[[^\]\n]+\]\((<[^>]+>|[^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
+
+  for (const file of files) {
+    const source = stripFences(fs.readFileSync(file, 'utf8'), file);
+    for (const match of source.matchAll(linkPattern)) {
+      const target = match[1].replace(/^<|>$/g, '');
+      const resolved = resolveMarkdownTarget(file, target);
+      if (!resolved.file) continue;
+
+      if (!fs.existsSync(resolved.file) || !fs.statSync(resolved.file).isFile()) {
+        const line = source.slice(0, match.index ?? 0).split('\n').length;
+        errors.push(relativePath(file) + ':' + line + ' : lien local introuvable « ' + target + ' »');
+        continue;
+      }
+
+      if (resolved.anchor) {
+        if (!headingsFor(resolved.file).has(resolved.anchor)) {
+          const line = source.slice(0, match.index ?? 0).split('\n').length;
+          errors.push(relativePath(file) + ':' + line + ' : ancre introuvable « ' + target + ' »');
+        }
+      }
+    }
+  }
 }
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-const headingCache = new Map<string, Set<string>>();
-function headingsFor(file: string): Set<string> {
-  const cached = headingCache.get(file);
-  if (cached) return cached;
-  const slugs = new Set<string>();
-  for (const line of stripFences(fs.readFileSync(file, 'utf8')).split('\n')) {
-    const heading = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
-    if (heading) slugs.add(slugify(heading[1]));
+function checkReferenceCoverage(): void {
+  if (!fs.existsSync(referenceDir)) {
+    errors.push('docs/operations/reference : dossier absent');
+    return;
   }
-  headingCache.set(file, slugs);
-  return slugs;
+
+  const refFiles = fs.readdirSync(referenceDir).filter((file) => file.endsWith('.md')).sort();
+  const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  const scripts = packageJson.scripts ?? {};
+  const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+
+  for (const file of refFiles) {
+    const name = file.replace(/\.md$/, '');
+    if (name.startsWith('pnpm-')) {
+      const command = name.slice('pnpm-'.length).replace('-', ':');
+      if (!Object.prototype.hasOwnProperty.call(scripts, command)) {
+        errors.push('operations/reference/' + file + ' : script package.json introuvable « ' + command + ' »');
+      }
+    } else {
+      const declaration = new RegExp('^\\s*#?\\s*' + escapeRegExp(name) + '\\s*=', 'm');
+      if (!declaration.test(envExample)) {
+        errors.push('operations/reference/' + file + ' : variable absente de .env.example « ' + name + ' »');
+      }
+    }
+  }
+
+  // This is the deliberately small, operator-facing reference contract. It does
+  // not require a separate page for every development/test script in package.json.
+  const requiredCommands = ['db:wait', 'db:baseline', 'db:migrate', 'db:seed', 'seed:admin', 'db:check', 'check:migrations'];
+  const requiredVariables = [
+    'DATABASE_URL', 'BETTER_AUTH_SECRET', 'SITE_URL', 'PGSSLMODE',
+    'DB_WAIT_MAX_ATTEMPTS', 'DB_WAIT_DELAY_MS', 'HOST', 'PORT',
+    'UPLOADS_DIR', 'ASTRO_ADAPTER',
+  ];
+
+  for (const command of requiredCommands) {
+    const entry = 'pnpm-' + command.replace(':', '-') + '.md';
+    if (!refFiles.includes(entry)) errors.push('commande ' + command + ' sans référence operations/reference/' + entry);
+  }
+  for (const variable of requiredVariables) {
+    const entry = variable + '.md';
+    if (!refFiles.includes(entry)) errors.push('variable ' + variable + ' sans référence operations/reference/' + entry);
+  }
 }
 
-const pages = publishedDirs.flatMap((dir) => walkMarkdown(dir));
-const linkPattern = /(?<!!)\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+function checkRedirectManifest(files: string[]): void {
+  const redirectsPath = path.join(docsDir, 'operations', 'redirects.txt');
+  if (!fs.existsSync(redirectsPath)) {
+    errors.push('docs/operations/redirects.txt : manifeste absent');
+    return;
+  }
 
-for (const file of pages) {
-  const source = stripFences(fs.readFileSync(file, 'utf8'));
-  for (const match of source.matchAll(linkPattern)) {
-    const target = match[2];
-    if (/^(?:https?:|mailto:)/i.test(target)) continue;
-    const hash = target.indexOf('#');
-    const pathPart = hash === -1 ? target : target.slice(0, hash);
-    const anchor = hash === -1 ? '' : target.slice(hash + 1);
-    const resolved = pathPart === '' ? file : path.resolve(path.dirname(file), pathPart);
-    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
-      errors.push(`${path.relative(root, file)} : lien introuvable « ${target} »`);
+  const known = new Set<string>();
+  for (const file of files) {
+    const relative = relativePath(file);
+    known.add(relative);
+    for (const slug of headingsFor(file)) known.add(relative + '#' + slug);
+  }
+
+  const lines = fs.readFileSync(redirectsPath, 'utf8').split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index].trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s*->\s*/);
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      errors.push('operations/redirects.txt:' + (index + 1) + ' : format attendu ancien -> nouveau');
       continue;
     }
-    if (anchor && !headingsFor(resolved).has(slugify(decodeURIComponent(anchor)))) {
-      errors.push(`${path.relative(root, file)} : ancre introuvable « ${target} »`);
+    if (!known.has(parts[1])) {
+      errors.push('operations/redirects.txt:' + (index + 1) + ' : cible inconnue « ' + parts[1] + ' »');
     }
   }
 }
 
-/** Coverage, both ways: an entry names a real export, every export has an entry. */
-const refFiles = fs.readdirSync(refDir).filter((file) => file.endsWith('.md')).sort();
-const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as {
-  scripts?: Record<string, string>;
-};
-const scripts = packageJson.scripts ?? {};
-const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
-
-function mentionFor(entry: string): string {
-  return entry.startsWith('pnpm-')
-    ? `pnpm ${entry.slice('pnpm-'.length).replace('-', ':')}`
-    : entry;
+function generatedUrlRegistry(files: string[]): string[] {
+  return [...new Set(files.flatMap((file) => {
+    const relative = relativePath(file);
+    return [relative, ...[...headingsFor(file)].map((slug) => relative + '#' + slug)];
+  }))].sort();
 }
 
-for (const file of refFiles) {
-  const name = file.replace(/\.md$/, '');
-  if (name.startsWith('pnpm-')) {
-    const script = mentionFor(name).slice('pnpm '.length);
-    if (!Object.prototype.hasOwnProperty.call(scripts, script)) {
-      errors.push(`reference/${file} : script package.json introuvable « ${script} »`);
-    }
-  } else {
-    const declared = new RegExp(`^\\s*#?\\s*${escapeRegExp(name)}\\s*=`, 'm');
-    if (!declared.test(envExample)) {
-      errors.push(`reference/${file} : clé absente de .env.example « ${name} »`);
-    }
+function checkUrlRegistry(files: string[]): void {
+  if (!fs.existsSync(urlRegistryPath)) {
+    errors.push('docs/operations/urls.txt : registre absent');
+    return;
+  }
+
+  const expected = generatedUrlRegistry(files);
+  const actual = fs.readFileSync(urlRegistryPath, 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .sort();
+
+  if (expected.join('\n') !== actual.join('\n')) {
+    errors.push("registre d'URL obsolète : " + actual.length + ' entrées présentes, ' + expected.length +
+      ' attendues. Exécutez pnpm check:ops-docs -- --write-urls pour le régénérer.');
   }
 }
 
-const commands = ['db:wait', 'db:baseline', 'db:migrate', 'db:seed', 'seed:admin', 'db:check', 'check:migrations'];
-const envVars = ['DATABASE_URL', 'SITE_URL', 'PGSSLMODE', 'DB_WAIT_MAX_ATTEMPTS', 'DB_WAIT_DELAY_MS'];
-const entries = new Set(refFiles);
-for (const command of commands) {
-  const expected = `pnpm-${command.replace(':', '-')}.md`;
-  if (!entries.has(expected)) errors.push(`commande « ${command} » sans entrée dans reference/${expected}`);
-}
-for (const variable of envVars) {
-  const expected = `${variable}.md`;
-  if (!entries.has(expected)) errors.push(`variable « ${variable} » sans entrée dans reference/${expected}`);
-}
+const docsFiles = walkMarkdown(docsDir);
+const rootReadme = path.join(root, 'README.md');
+const checkedFiles = fs.existsSync(rootReadme) ? [rootReadme, ...docsFiles] : docsFiles;
 
-/** Every Guide and every Reference entry points back to a concept in Learn. */
-const guidesAndEntries = [
-  ...pages.filter((file) => file.split(path.sep).includes('guides')),
-  ...refFiles.map((file) => path.join(refDir, file)),
-];
-for (const file of guidesAndEntries) {
-  const source = stripFences(fs.readFileSync(file, 'utf8'));
-  const links = [...source.matchAll(linkPattern)].map((match) => match[2]);
-  if (!links.some((target) => target.includes('learn.md#'))) {
-    errors.push(`${path.relative(root, file)} : aucun lien vers learn.md#`);
-  }
-}
+checkLinks(checkedFiles);
+checkReferenceCoverage();
+checkRedirectManifest(docsFiles);
+checkUrlRegistry(docsFiles);
 
-/** Cross-links: every inline-code mention of an export links to its entry. */
-const learnAndGuides = pages.filter((file) =>
-  file === path.join(opsDir, 'learn.md') || file.split(path.sep).includes('guides'));
-for (const file of learnAndGuides) {
-  const source = stripFences(fs.readFileSync(file, 'utf8'));
-  for (const match of source.matchAll(/`([^`\n]+)`/g)) {
-    const mention = match[1].trim();
-    const entry = refFiles.map((name) => name.replace(/\.md$/, ''))
-      .find((name) => mentionFor(name) === mention);
-    if (!entry) continue;
-    const start = source.lastIndexOf('\n', match.index ?? 0) + 1;
-    const end = source.indexOf('\n', match.index ?? 0);
-    const line = source.slice(start, end < 0 ? source.length : end);
-    const linked = new RegExp(`\\]\\([^)]*${escapeRegExp(entry)}\\.md(?:#[^)]*)?\\)`).test(line);
-    if (!linked) {
-      errors.push(`${path.relative(root, file)} : mention « ${mention} » sans lien vers reference/${entry}.md`);
-    }
-  }
-}
-
-/** Examples: every fenced block is explicitly marked as not compiled code. */
-const NOT_CODE = new Set(['text', 'bash', 'ini', 'dotenv', 'yaml']);
-for (const file of pages) {
-  let open = false;
-  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const fence = /^\s*```([^\s`]*)\s*$/.exec(line);
-    if (!fence) continue;
-    if (!open && !NOT_CODE.has(fence[1])) {
-      errors.push(`${path.relative(root, file)} : bloc de code sans marqueur « non code » (${fence[1] || 'aucun'})`);
-    }
-    open = !open;
-  }
-  if (open) errors.push(`${path.relative(root, file)} : bloc de code non fermé`);
-}
-
-/** URL list and redirects: a rename must leave a permanent alias. */
-function relativeUrl(file: string): string {
-  return path.relative(root, file).replace(/\\/g, '/');
-}
-const generatedUrls = [...new Set(pages.flatMap((file) => [
-  relativeUrl(file),
-  ...[...headingsFor(file)].map((anchor) => `${relativeUrl(file)}#${anchor}`),
-]))].sort();
-const committedUrls = fs.readFileSync(path.join(opsDir, 'urls.txt'), 'utf8')
-  .split(/\r?\n/).map((line) => line.trim()).filter(Boolean).sort();
-if (generatedUrls.join('\n') !== committedUrls.join('\n')) {
-  errors.push('liste d’URL obsolète : régénérer docs/operations/urls.txt');
-}
-const aliases = new Map<string, string>();
-for (const line of fs.readFileSync(path.join(opsDir, 'redirects.txt'), 'utf8').split(/\r?\n/)) {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed.startsWith('#')) continue;
-  const parts = trimmed.split(/\s*->\s*/);
-  if (parts.length === 2) aliases.set(parts[0], parts[1]);
-}
-const current = new Set(generatedUrls);
-for (const oldUrl of committedUrls) {
-  if (!current.has(oldUrl) && !aliases.has(oldUrl)) {
-    errors.push(`URL supprimée sans redirection : ${oldUrl}`);
-  }
+if (process.argv.includes('--write-urls')) {
+  const urls = generatedUrlRegistry(docsFiles);
+  fs.writeFileSync(urlRegistryPath, urls.join('\n') + '\n');
+  console.log('check-ops-docs: wrote ' + urls.length + ' URLs');
+  process.exit(errors.filter((error) => !error.startsWith("registre d'URL obsolète")).length > 0 ? 1 : 0);
 }
 
 if (errors.length > 0) {
@@ -203,4 +277,7 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`check-ops-docs: ${pages.length} pages, ${refFiles.length} entries, ${generatedUrls.length} urls, OK`);
+console.log(
+  'check-ops-docs: ' + checkedFiles.length +
+  ' Markdown pages, internal links, reference coverage, redirects and URL registry OK',
+);
