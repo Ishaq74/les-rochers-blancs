@@ -56,10 +56,14 @@ docs/audits/README.md#audits
 docs/audits/documentation-inventory.md
 docs/audits/documentation-inventory.md#architecture-1-fichier
 docs/audits/documentation-inventory.md#audit-de-linventaire-documentaire
+docs/audits/documentation-inventory.md#constats-de-fond-verifies-pendant-la-refonte
 docs/audits/documentation-inventory.md#constats-transverses-a-corriger
+docs/audits/documentation-inventory.md#contradictions-ou-risques-corriges-dans-la-documentation-de-la-branche
+docs/audits/documentation-inventory.md#controle-documentaire
 docs/audits/documentation-inventory.md#decisions-darchitecture-10-fichiers
 docs/audits/documentation-inventory.md#deploiement-6-fichiers
 docs/audits/documentation-inventory.md#documentation-des-agents-3-fichiers
+docs/audits/documentation-inventory.md#etat-de-realisation-au-moment-de-cette-revision
 docs/audits/documentation-inventory.md#exploitation-et-maintenance-27-fichiers
 docs/audits/documentation-inventory.md#limites-de-cet-audit
 docs/audits/documentation-inventory.md#matrice-de-devenir-fichier-par-fichier
