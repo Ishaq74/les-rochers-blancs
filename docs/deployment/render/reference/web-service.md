@@ -44,7 +44,7 @@ Les autres libellés de la liste sont rapportés tels quels, sans description in
 
 Ce que Render documente ([render-web-service-primary.md](../../../research/render-web-service-primary.md), section 4) : la commande s'exécute après le build et avant le déploiement ; elle est recommandée pour les migrations ; elle tourne sur une instance séparée ; les changements faits au système de fichiers ne sont pas repris dans le service déployé ; la limite est de 30 minutes ; elle est réservée aux web services payants. Aucune page lue ne garantit qu'une migration puisse réussir dans une image runtime minimale.
 
-Ce que `Pre-Deploy Command` peut ou ne peut pas exécuter dans notre image n'est pas vérifié ici. Voir l'étape 7 de [Reconstruire depuis zéro](../README.md) et la section [Non documenté](#4-non-documente).
+Ce que `Pre-Deploy Command` peut ou ne peut pas exécuter dans notre image n'est pas vérifié ici. Voir l'étape 7 de [Reconstruire un environnement existant](../rebuild-existing.md) et la section [Non documenté](#4-non-documente).
 
 ## 2. Port binding
 
@@ -88,4 +88,4 @@ Seule la méthode CLI est documentée dans `render.com/docs` — `render service
 - La suppression d'un Web Service depuis le tableau de bord (libellé du bouton, menu, texte de confirmation) : non documentée. Seule la commande CLI est documentée.
 - Toute affirmation de réversibilité ou d'irréversibilité d'une suppression de service, ou un délai de grâce : non documentée.
 
-Voir aussi : [Postgres](postgres.md), [Health checks](health-checks.md), [Domaines personnalisés](domains.md), [Reconstruire depuis zéro](../README.md).
+Voir aussi : [Postgres](postgres.md), [Health checks](health-checks.md), [Domaines personnalisés](domains.md), [Reconstruire un environnement existant](../rebuild-existing.md).
