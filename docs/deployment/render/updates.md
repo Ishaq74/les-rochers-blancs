@@ -8,7 +8,8 @@ Cette procédure concerne une application Render déjà opérationnelle. Elle ne
 2. Lisez les migrations incluses dans la version.
 3. Sauvegardez PostgreSQL et les fichiers persistants si le changement touche les données, le stockage ou une opération risquée.
 4. Vérifiez la compatibilité ascendante de la nouvelle application avec l'ancien schéma, surtout si le déploiement peut être annulé.
-5. Confirmez que les variables Render requises existent toujours.
+5. Confirmez que les variables Render requises existent toujours, notamment `SITE_URL`, `DATABASE_URL` et `PORT=4321`.
+6. Si vous avez modifié le Dockerfile, vérifiez que `PORT`, `EXPOSE`, le `HEALTHCHECK` de l'image et le port attendu par Render restent cohérents.
 
 ## Si la version contient une migration
 
@@ -36,6 +37,7 @@ Les scripts npm `pnpm db:baseline` et `pnpm db:check` chargent explicitement `.e
 ## Après le déploiement
 
 - Vérifiez `/api/health` depuis le domaine public.
+- Vérifiez dans l'environnement du service que `PORT=4321` est toujours défini pour correspondre au Dockerfile actuel.
 - Vérifiez la connexion admin, la lecture du contenu, les emails, les uploads et les documents de facturation selon les composants touchés.
 - Confirmez que les fichiers du disque persistent toujours.
 - Consignez le commit déployé, les résultats et les éventuelles limites.
