@@ -24,7 +24,7 @@ Le dépôt ne contient pas de `render.yaml`. La configuration décrite ici se fa
 
 1. Depuis le tableau de bord Render, créez une base Postgres.
 2. Choisissez la version PostgreSQL **17**, pour rester aligné avec la version déclarée et testée par le dépôt. Render propose PostgreSQL 18 par défaut sur les nouvelles bases ; ne laissez pas le défaut 18 sans avoir qualifié cette version dans le projet. Source : [Render — Create and Connect to Render Postgres](https://render.com/docs/postgresql-creating-connecting), vérifié le 29 décembre 2026.
-3. Choisissez une région et créez la base dans le même workspace que le futur Web Service ; les deux doivent être dans la même région pour accéder au réseau privé.
+3. Choisissez une région et créez la base dans le même compte Render et la même région que le futur Web Service. Ces deux conditions sont requises pour utiliser l'URL interne et le réseau privé. Source : [Render — Connect to your database](https://render.com/docs/postgresql-creating-connecting), vérifié le 29 décembre 2026.
 4. Choisissez un plan adapté à la production. Une base Free expire après 30 jours et n'offre pas de sauvegarde gérée ; ne l'utilisez pas pour une base de production.
 5. Copiez l'Internal Connection String depuis le menu Connect. Ne la publiez pas et ne la commitez pas.
 6. Ajoutez `?sslmode=require` à la chaîne de connexion. Render exige TLS pour les connexions externes ; `require` convient aussi à ses certificats internes auto-signés.
