@@ -106,7 +106,30 @@ SITE_URL=https://<DOMAINE_PUBLIC>
 APP_UPSTREAM=127.0.0.1:4321
 ```
 
-Ces variables doivent être disponibles dans l'environnement du service Caddy, pas uniquement dans celui de l'application Node. Configurez un fichier d'environnement ou un override systemd pour Caddy selon la distribution. Pour valider le Caddyfile depuis un shell, fournissez également les deux variables au processus de validation ; elles ne sont pas automatiquement héritées du service systemd.
+Installez le fichier dans l'emplacement lu par le service Caddy, par exemple :
+
+```bash
+sudo install -m 644 Caddyfile /etc/caddy/Caddyfile
+```
+
+Les variables doivent être disponibles à la fois pour le processus systemd de Caddy et pour sa validation en ligne de commande. L'`EnvironmentFile` de l'application Node n'est pas automatiquement hérité par le service Caddy. Créez un override systemd (adaptez le domaine) :
+
+```ini
+[Service]
+Environment=SITE_URL=https://<DOMAINE_PUBLIC>
+Environment=APP_UPSTREAM=127.0.0.1:4321
+```
+
+Puis appliquez-le :
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart caddy
+```
+
+Le `Caddyfile` du dépôt définit un repli `app:4321` pour Compose ; sur un VPS Node/systemd, `APP_UPSTREAM=127.0.0.1:4321` doit donc être défini explicitement. `APP_UPSTREAM` n'est pas une variable applicative de `.env.example`, c'est une variable consommée par Caddy.
+
+Pour valider depuis un shell, fournissez les variables au processus ; celles du service systemd ne sont pas automatiquement héritées par la commande `sudo caddy validate` :
 
 Le port applicatif `4321` ne doit pas être exposé au public si Caddy est le seul reverse proxy ; ouvrez publiquement les ports nécessaires au SSH et au trafic web selon votre politique réseau.
 
