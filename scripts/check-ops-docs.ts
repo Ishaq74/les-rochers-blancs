@@ -97,7 +97,12 @@ function safeDecode(value: string): string | undefined {
 
 function resolveMarkdownTarget(sourceFile: string, target: string): { file?: string; anchor?: string } {
   const cleaned = target.trim().replace(/^<|>$/g, '');
-  if (!cleaned || /^(?:https?:|mailto:|tel:|data:|javascript:|\/\/)/i.test(cleaned)) return {};
+  // Leading-slash paths in research snapshots are commonly links copied from
+  // third-party documentation (for example /docs/... on vercel.com), not
+  // repository-root paths. The documentation set uses relative links for
+  // repository files; skip these external-site-relative URLs.
+  if (!cleaned || cleaned.startsWith('/') ||
+      /^(?:https?:|mailto:|tel:|data:|javascript:)/i.test(cleaned)) return {};
 
   const hashIndex = cleaned.indexOf('#');
   const beforeHash = hashIndex < 0 ? cleaned : cleaned.slice(0, hashIndex);
