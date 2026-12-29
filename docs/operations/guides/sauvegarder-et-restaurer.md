@@ -38,3 +38,17 @@ Les disques persistants Render reçoivent automatiquement un snapshot toutes les
 ## État de validation
 
 La présence d'un service de sauvegarde ou d'un export ne prouve pas qu'une restauration fonctionne. La restauration doit être testée régulièrement dans un environnement isolé. Le dépôt ne fournit pas actuellement une sauvegarde automatisée de l'ensemble des volumes applicatifs ; cette partie doit être fournie par l'exploitation de la plateforme ou une stratégie externe.
+
+## Anciennes sections — compatibilité
+
+## Ce que ça suppose
+
+Voir [Périmètre à sauvegarder](#perimetre-a-sauvegarder).
+
+## Étapes
+
+Voir les sections [Sauvegarde locale avec Docker Compose](#sauvegarde-locale-avec-docker-compose), [Render Postgres](#render-postgres) et [Restauration](#restauration).
+
+## Résultat complet
+
+Voir [État de validation](#etat-de-validation).
