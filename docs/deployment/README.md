@@ -34,3 +34,7 @@ Une procédure écrite ne prouve pas qu'un déploiement réel a été effectué.
 ## Historique
 
 Les pages historiques restent accessibles pendant la migration afin de préserver les liens entrants. Leur fusion ou déplacement ne sera terminé qu'après comparaison des contenus et vérification des liens.
+
+## Déploiement — reconstruire l'environnement
+
+Ancienne ancre conservée pour compatibilité. Les parcours actuels sont séparés entre [Première installation Render](render/first-install.md), [Mise à jour Render](render/updates.md) et [Reconstruction Render](render/rebuild-existing.md).
