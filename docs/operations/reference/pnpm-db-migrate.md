@@ -4,6 +4,8 @@
 pnpm db:migrate
 ```
 
-`pnpm db:migrate` lance `drizzle-kit migrate`. Il applique les fichiers `drizzle/*.sql` absents du journal `drizzle.__drizzle_migrations`. Il s'exécute après [`pnpm db:baseline`](pnpm-db-baseline.md) et avant le démarrage de l'application.
+`pnpm db:migrate` lance `drizzle-kit migrate`. Le fichier `drizzle.config.ts` lit directement `process.env.DATABASE_URL` ; il faut donc fournir la variable au processus. Le script package ne charge pas `.env` lui-même.
 
-Voir [Migration Drizzle](../learn.md#migration-drizzle).
+La commande applique les fichiers `drizzle/*.sql` absents du journal `drizzle.__drizzle_migrations`. Elle doit être exécutée depuis la racine du dépôt, dans un environnement contenant `drizzle/`, `drizzle.config.ts` et les dépendances Drizzle nécessaires.
+
+Voir [Migration Drizzle](../learn.md#migration-drizzle) et [PostgreSQL et migrations](../../deployment/shared/database-and-migrations.md).
