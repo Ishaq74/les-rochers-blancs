@@ -1,12 +1,12 @@
 # Déployer sur Vercel
 
-- [Guide actuel Vercel](../../operations/guides/deployer-sur-vercel.md)
-- [Recherche et sources Vercel](../../research/vercel-primary.md)
-- [Limites connues](../known-limits.md)
-- [Vérification](../verification.md)
+- [Build SSR, runtime et stockage](runtime-and-storage.md) — configuration, variables, migrations et limites filesystem.
+- [Recherche et sources Vercel](../../research/vercel-primary.md).
+- [Limites connues](../known-limits.md).
+- [Vérification](../verification.md).
 
 ## État de qualification
 
-La CI vérifie un build Vercel. Cela ne valide pas le runtime déployé, les migrations, l'authentification, les uploads ni les PDF de facturation. Le système de fichiers local n'est pas un stockage persistant adapté à une fonction serverless ; les fichiers utilisateurs nécessitent un stockage externe conçu pour cet usage.
+La CI vérifie le build Vercel, mais ne lance pas de smoke test sur un déploiement réel. Le runtime Node des Vercel Functions a un système de fichiers en lecture seule et un répertoire `/tmp` temporaire ; les uploads et documents de facturation nécessitent un stockage objet externe intégré à l'application.
 
-Avant de présenter Vercel comme une cible de production validée, il faut exécuter un smoke test sur un déploiement réel, vérifier le chemin de migration et tester les opérations de lecture/écriture des fichiers avec le stockage externe retenu.
+Tant que le stockage externe n'est pas implémenté et testé, Vercel est une cible de build SSR, pas une cible de production complète qualifiée.
