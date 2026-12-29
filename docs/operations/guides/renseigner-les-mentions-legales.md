@@ -18,3 +18,13 @@ curl -fsS https://<DOMAINE_PUBLIC>/<CHEMIN_LEGAL>
 ```
 
 Le contenu est corrigé dans le CMS. La validation juridique et fiscale reste une responsabilité distincte de la mise à jour technique.
+
+## Anciennes sections — compatibilité
+
+## Ce que ça suppose
+
+Voir [Étapes](#etapes).
+
+## Résultat complet
+
+Voir [Vérification](#verification).
