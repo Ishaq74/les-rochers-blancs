@@ -2,7 +2,7 @@
 
 ## État actuel
 
-`src/` contient (hors `node_modules`) : `core` 34 fichiers, `modules` 222 (14 modules), `components` 261 (dont les primitives Starwind), `pages` 41, `actions` 1, `database/data` 32, plus `auth`, `db`, `i18n`, `layouts`, `smtp`, `styles`, `assets`. Il n'existe **plus** de dossier `src/lib` : ses anciens fichiers (`settings.ts`, `uploads.ts`, `i18n.ts`) ont été déplacés dans `src/core/` et sont référencés sous ce chemin partout dans le dépôt.
+`src/` contient (comptage des blobs Git sur `main` au commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`, inventaire effectué le 29 décembre 2026) : `core` 34 fichiers, `modules` 223 (14 modules), `components` 263, `pages` 41 et `database/data` 32. Il n'existe **plus** de dossier `src/lib` : ses anciens fichiers (`settings.ts`, `uploads.ts`, `i18n.ts`) ont été déplacés dans `src/core/` et sont référencés sous ce chemin partout dans le dépôt. Ces nombres sont un instantané de l'arborescence, pas un contrat architectural.
 
 Les quatorze modules de domaine sont `account`, `blog`, `booking`, `contact`, `content`, `dashboard`, `gallery`, `guest-records`, `hotel`, `invoicing`, `media`, `restaurant`, `reviews`, `settings`. Les contrats partagés vivent dans `src/core`. Le registre d'actions est un adapter unique dans `src/actions/index.ts`. L'ADR 0006 décrit le pattern cible et précède l'ajout des modules `account`, `invoicing` et `settings`.
 
