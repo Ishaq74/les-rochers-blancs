@@ -3,8 +3,9 @@
 - Date de l'inventaire : 29 décembre 2026.
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
-- Méthode : inventaire Git récursif, lecture ciblée du cluster déploiement, des index, des guides de plateforme, du README racine, de `package.json` et du script `scripts/check-ops-docs.ts`. Les documents de recherche volumineux et certaines références spécialisées nécessitent encore une revue de fond avant toute fusion ou suppression.
-- Statut : audit structurel initial, pas certification technique des procédures.
+- Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
+- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 82 fichiers Markdown présents dans `docs/` sur la branche de travail après ajout des index et runbooks. Les 22 ajouts ne doivent pas être confondus avec l'inventaire historique.
+- Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
 
 ## Synthèse
 
@@ -28,7 +29,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | Fichier | Devenir proposé |
 |---|---|
 | `adr/0001-public-origin-single-owner.md` | Conserver comme décision historique ; vérifier cohérence avec la configuration d'origine actuelle. |
-| `adr/0002-review-account-comment-guest.md` | Conserver ; vérifier les liens vers les modules concernés. |
+| `adr/0002-review-account-comment-guest.md` | **Fait sur la branche** : statut « remplacée » ajouté ; l'ADR 0009 et le code du module blog confirment que Comment et Review appartiennent à un Account. Historique préservé. |
 | `adr/0003-presentations-multi-format.md` | Conserver ; vérifier si les formats décrits sont toujours pris en charge. |
 | `adr/0004-slug-derived-from-title.md` | Conserver ; vérifier le comportement réel avant toute modification. |
 | `adr/0005-deepen-shared-modules.md` | Conserver ; comparer la décision à l'architecture actuelle. |
@@ -56,18 +57,18 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 
 | Fichier | Devenir proposé |
 |---|---|
-| `deployment/README.md` | Faire de l'index neutre des trois plateformes ; ne pas présenter Render comme unique parcours. |
-| `deployment/RENDER-DE-A-Z.md` | Scinder en installation initiale et reconstruction destructive ; garder les étapes de suppression derrière un avertissement explicite et un contrôle de sauvegarde. |
-| `deployment/from-zero.md` | Comparer au guide Render complet puis fusionner les informations uniques dans le parcours Render canonique. |
-| `deployment/known-limits.md` | Conserver ; classer les limites par plateforme et indiquer les preuves/états de validation. |
+| `deployment/README.md` | **Fait sur la branche** : index neutre des trois plateformes, règles communes, vérification et limites. |
+| `deployment/RENDER-DE-A-Z.md` | **Fait sur la branche** : remplacé par un document historique averti qui renvoie vers installation, mise à jour et reconstruction séparées ; le détail opératoire canonique est dans `deployment/render/`. |
+| `deployment/from-zero.md` | **Fait sur la branche** : page historique conservant les anciennes ancres et renvoyant aux runbooks Render canoniques. |
+| `deployment/known-limits.md` | **Fait sur la branche** : limites classées par hébergement, base/migrations, stockage, facturation et exploitation. |
 | `deployment/pre-prod-audit.md` | Déplacer à terme sous `audits/` avec sa date et son caractère historique ; ne pas le présenter comme audit courant. |
-| `deployment/verification.md` | Conserver ; séparer les contrôles CI, les tests locaux et les vérifications réelles sur hébergeur. |
+| `deployment/verification.md` | **Fait sur la branche** : séparation entre preuve CI, validation hébergée et tests manuels à faire. |
 
 ### Références Render — 5 fichiers
 
 | Fichier | Devenir proposé |
 |---|---|
-| `onrender/README.md` | Remplacer par un index de références Render depuis le parcours `deployment/render/`. |
+| `onrender/README.md` | **Fait sur la branche** : index de références de plateforme ; les runbooks sont sous `deployment/render/`. |
 | `onrender/domains.md` | Conserver comme référence spécialisée Render, après vérification des liens officiels. |
 | `onrender/health-checks.md` | Conserver comme référence spécialisée Render ; distinguer comportement plateforme et endpoint applicatif. |
 | `onrender/postgres.md` | Conserver comme référence spécialisée Render ; actualiser sauvegardes, rétention, TLS et limites de plan. |
@@ -77,18 +78,18 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 
 | Fichier | Devenir proposé |
 |---|---|
-| `operations/index.md` | Renommer conceptuellement en index de maintenance ; retirer les parcours de premier déploiement et pointer vers `deployment/`. |
-| `operations/learn.md` | Décomposer : concepts communs vers `deployment/shared/`, détails plateforme vers les parcours concernés, opérations vers les guides de maintenance. |
+| `operations/index.md` | **Fait sur la branche** : index centré sur maintenance et incidents ; les déploiements pointent vers `deployment/`. |
+| `operations/learn.md` | **Partiellement fait** : recentré sur l'exploitation post-déploiement ; anciennes ancres Learn maintenues comme liens de compatibilité. Concepts déplacés vers `deployment/shared/` et runbooks plateforme. |
 | `operations/redirects.txt` | Conserver temporairement comme inventaire de compatibilité ; vérifier qu'un mécanisme de redirection réel le consomme avant de lui attribuer cet effet. |
 | `operations/urls.txt` | Conserver comme registre de liens si le script en dépend ; documenter son format et éviter qu'il devienne une seconde source éditoriale. |
-| `operations/guides/appliquer-une-migration.md` | Conserver en maintenance ; préciser prérequis, sauvegarde, environnement et retour arrière. |
-| `operations/guides/corriger-en-production.md` | Conserver ; renforcer le diagnostic non destructif et les critères d'escalade. |
-| `operations/guides/deployer-sur-render.md` | Fusionner les éléments uniques dans le parcours Render canonique, puis laisser un pointeur de compatibilité si nécessaire. |
-| `operations/guides/deployer-sur-vercel.md` | Déplacer à terme vers `deployment/vercel/`; clarifier que le build CI ne valide pas le runtime. |
-| `operations/guides/deployer-sur-vps-ionos.md` | Déplacer à terme vers `deployment/vps/`; distinguer Linux générique, IONOS Cloud et VPS grand public. |
-| `operations/guides/renseigner-les-mentions-legales.md` | Conserver en maintenance/contenu ; vérifier les obligations et faire valider les éléments juridiques. |
-| `operations/guides/sauvegarder-et-restaurer.md` | Conserver ; préciser les types de sauvegarde, la rétention, les tests de restauration et les pertes possibles. |
-| `operations/guides/verifier-la-base-render.md` | Conserver comme procédure de diagnostic Render ou fusionner les éléments de vérification dans le guide de maintenance DB ; éviter le doublon avec les références Postgres. |
+| `operations/guides/appliquer-une-migration.md` | **Réécrit sur la branche** : sauvegarde, distinction base neuve/historique, migrations, variables d'environnement et risques de rollback ; les commandes tiennent compte des options `--env-file`. |
+| `operations/guides/corriger-en-production.md` | **Réécrit sur la branche** : diagnostic non destructif, séparation contenu/code/schéma et limites du rollback. |
+| `operations/guides/deployer-sur-render.md` | **Fait sur la branche** : page de compatibilité, renvoie aux runbooks Render. |
+| `operations/guides/deployer-sur-vercel.md` | **Fait sur la branche** : page de compatibilité vers le guide Vercel canonique, sans procédure concurrente. |
+| `operations/guides/deployer-sur-vps-ionos.md` | **Fait sur la branche** : page de compatibilité vers les guides Node/systemd et Compose ; périmètre IONOS expliqué séparément. |
+| `operations/guides/renseigner-les-mentions-legales.md` | **Réécrit sur la branche** : édition CMS séparée de la validation juridique/fiscale. |
+| `operations/guides/sauvegarder-et-restaurer.md` | **Réécrit sur la branche** : la sauvegarde Compose ne couvre que PostgreSQL ; uploads et factures doivent avoir un plan séparé ; restauration explicitement à tester. |
+| `operations/guides/verifier-la-base-render.md` | **Réécrit sur la branche** : `SITE_URL` est canonique, `BETTER_AUTH_URL` seulement un alias ; distinction entre body de health check et en-têtes HTTP. |
 | `operations/reference/ASTRO_ADAPTER.md` | Garder dans une référence de configuration commune ; vérifier valeurs et sélection réelle dans `astro.config.mjs`. |
 | `operations/reference/BETTER_AUTH_SECRET.md` | Garder dans la référence de configuration ; insister sur secret unique, génération sûre et rotation. |
 | `operations/reference/DATABASE_URL.md` | Garder dans la référence de configuration ; expliquer formats, TLS et différence entre URL interne/externe selon plateforme. |
@@ -132,6 +133,45 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 8. Le script `check-ops-docs.ts` ne parcourt que `operations/`, `deployment/` et `onrender/`. Il ne contrôle pas les autres sections de `docs/`, ni le README racine. Il contrôle des conventions de liens et de couverture, pas l'exactitude des procédures ni le succès d'un déploiement.
 9. Les fichiers `redirects.txt` et `urls.txt` ne prouvent pas à eux seuls qu'une redirection HTTP ou une publication de redirections existe.
 10. Les guides IONOS citent des sources IONOS Cloud ; le périmètre du produit doit être explicite.
+
+
+
+## Constats de fond vérifiés pendant la refonte
+
+### Contradictions ou risques corrigés dans la documentation de la branche
+
+1. **Auteurs de commentaires :** ADR 0002 décrivait encore un commentaire Guest, alors qu'ADR 0009, le module blog et le schéma associent le commentaire à un compte authentifié. ADR 0002 est maintenant explicitement marquée comme remplacée ; son texte historique est conservé.
+2. **Origine publique Render :** une ancienne procédure disait de prendre `BETTER_AUTH_URL` comme origine principale. Le code donne la priorité à `SITE_URL`; `BETTER_AUTH_URL` n'est qu'un alias de compatibilité. La procédure a été corrigée.
+3. **Vérification HTTP :** une ancienne étape utilisait `curl -I` puis affirmait vérifier le corps JSON. Une requête HEAD ne lit pas le corps ; la documentation sépare désormais `curl -fsS` (corps) et `curl -sSI` (en-têtes).
+4. **Sauvegardes Compose :** le service `backup` lance `pg_dump` et garde 30 jours d'archives SQL ; il ne sauvegarde pas les volumes `uploads_data` et `invoices_data`. Le guide de restauration l'explicite.
+5. **Bootstrap admin Compose :** le service `seed-admin` reçoit des variables via `env_file: .env`, mais ne monte pas `.env` comme fichier. Le script package `seed:admin` utilise `tsx --env-file=.env`. Le service de migration, lui, monte le fichier. Le bootstrap admin Compose est donc un **risque de configuration non validé**, pas un parcours réputé testé. La branche décrit un contournement manuel prudent et demande un test Compose réel avant d'affirmer que le bootstrap automatique fonctionne.
+6. **Chargement des variables :** `db:wait` et `db:migrate` lisent l'environnement du processus ; les alias `db:baseline`, `db:check`, `db:seed`, `seed:admin` et `check:migrations` utilisent `tsx --env-file=.env`. Un `EnvironmentFile=` systemd ou un `env_file:` Compose injecte des variables, mais ne crée pas un fichier `.env`. Les runbooks Render/VPS et les fiches de commande précisent désormais cette distinction.
+7. **Migration Render :** le Dockerfile définit une cible `migrate`, mais la cible par défaut `runtime` ne contient ni `drizzle/`, ni `drizzle.config.ts`, ni `drizzle-kit`. Le simple fait que Render propose *Pre-Deploy* ne prouve pas qu'il puisse exécuter les migrations dans l'image runtime. Le runbook choisit l'exécution depuis une machine d'administration.
+8. **IONOS :** les notes de recherche officielles citées concernent IONOS Cloud / DCD / Compute Engine. Elles ne démontrent pas les mêmes écrans pour toutes les offres VPS IONOS grand public ; le guide sépare donc la procédure Linux générique du périmètre Cloud.
+9. **Vercel :** le build Vercel est vérifié en CI, mais pas le runtime hébergé. Les chemins locaux d'uploads et factures ne sont pas un stockage durable pour des fonctions serverless ; un stockage objet intégré au code et des tests réels restent nécessaires.
+
+### Contrôle documentaire
+
+Le script `scripts/check-ops-docs.ts` a été réaligné sur les règles actuelles :
+- parcours récursif de Markdown dans `docs/` et prise en compte du README racine pour les liens ;
+- liens relatifs, ancres, dossiers indexés et blocs de code non fermés ;
+- couverture d'un ensemble explicite de commandes et variables de référence ;
+- validation des destinations du manifeste `redirects.txt` ;
+- comparaison du registre `urls.txt` avec les pages et ancres existantes.
+
+Limites restantes du script : il ne valide pas le contenu technique des commandes, les liens externes, les syntaxes de liens Markdown de référence, ni le comportement des déploiements. Son exécution en CI sur cette branche n'est pas encore confirmée.
+
+## État de réalisation au moment de cette révision
+
+- Architecture et index de navigation : implémentés sur la branche.
+- Runbooks distincts VPS, Render et Vercel : rédigés sur la branche.
+- Anciennes entrées de déploiement : converties en pages de compatibilité ou historiques ; aucune information applicative n'est supprimée de `main`.
+- Matrice de devenir des 60 fichiers initiaux : renseignée.
+- Relecture intégrale des huit dossiers de recherche et de toutes les références métier : encore incomplète.
+- Contrôle automatisé : script modifié, mais la CI PR a échoué et ses logs ne sont pas accessibles via l'intégration disponible ; ne pas déclarer les contrôles verts.
+- Vérification réelle : Docker/Compose complet, Render, Vercel runtime, VPS réel, restauration base + fichiers et bootstrap admin Compose restent à exécuter.
+
+Cet audit reste un document vivant. Il ne faut pas afficher un taux de complétion de 99 % tant que les éléments ci-dessus ne sont pas clos ou explicitement acceptés comme limites.
 
 ## Limites de cet audit
 
