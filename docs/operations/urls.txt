@@ -169,6 +169,7 @@ docs/deployment/shared/configuration.md#reseau-et-runtime
 docs/deployment/shared/configuration.md#source-de-verite-et-controle
 docs/deployment/shared/configuration.md#variables-indispensables
 docs/deployment/shared/database-and-migrations.md
+docs/deployment/shared/database-and-migrations.md#chargement-des-variables-attention-aux-alias-pnpm
 docs/deployment/shared/database-and-migrations.md#connexion
 docs/deployment/shared/database-and-migrations.md#limite-importante
 docs/deployment/shared/database-and-migrations.md#postgresql-et-migrations
@@ -207,6 +208,7 @@ docs/deployment/vps/README.md#deployer-sur-un-vps
 docs/deployment/vps/README.md#niveau-de-validation
 docs/deployment/vps/docker-compose.md
 docs/deployment/vps/docker-compose.md#base-postgresql-managee
+docs/deployment/vps/docker-compose.md#bootstrap-administrateur-point-non-valide
 docs/deployment/vps/docker-compose.md#mise-a-jour
 docs/deployment/vps/docker-compose.md#premier-demarrage
 docs/deployment/vps/docker-compose.md#sauvegarde
@@ -276,7 +278,7 @@ docs/onrender/web-service.md#web-service-sur-render
 docs/operations/guides/appliquer-une-migration.md
 docs/operations/guides/appliquer-une-migration.md#appliquer-une-migration
 docs/operations/guides/appliquer-une-migration.md#etapes
-docs/operations/guides/appliquer-une-migration.md#exemple-de-sequence
+docs/operations/guides/appliquer-une-migration.md#exemple-de-sequence-sans-fichier-env
 docs/operations/guides/appliquer-une-migration.md#references
 docs/operations/guides/appliquer-une-migration.md#regles-a-respecter
 docs/operations/guides/corriger-en-production.md
