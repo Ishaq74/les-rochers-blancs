@@ -24,7 +24,7 @@ La source de vérité des variables du projet est [`.env.example`](../.env.examp
 
 ## 6. Définir le `Health Check Path`
 
-Le chemin applicatif retenu est `/api/health`. Voir [Health checks Render](../onrender/health-checks.md) et [Première installation](render/first-install.md#7-configurer-le-health-check-et-le-domaine).
+Le chemin applicatif retenu est `/api/health`. Voir [Health checks Render](render/reference/health-checks.md) et [Première installation](render/first-install.md#7-configurer-le-health-check-et-le-domaine).
 
 ## 7. Migrations : décision à prendre
 
