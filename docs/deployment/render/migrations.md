@@ -9,11 +9,11 @@ La cible Docker `migrate` contient ces ressources, et le fichier Compose local l
 1. Vérifiez que le commit qui doit être déployé contient toutes les migrations attendues.
 2. Depuis une machine d'administration, installez les dépendances avec `pnpm install --frozen-lockfile`.
 3. Fournissez la chaîne `DATABASE_URL` Render à l'environnement de ce processus.
-4. Exécutez `pnpm db:wait`, `pnpm db:baseline`, `pnpm db:migrate` puis `pnpm db:check`.
+4. Exportez `DATABASE_URL` et les autres variables nécessaires dans le processus, puis exécutez `pnpm db:wait`, `pnpm exec tsx scripts/db-baseline.ts`, `pnpm exec drizzle-kit migrate` et `pnpm exec tsx scripts/db-check.ts`.
 5. En cas d'échec, ne lancez pas le déploiement applicatif et n'essayez pas de contourner le journal Drizzle par un `push` manuel.
 6. Déployez l'application seulement après validation de la base.
 
-Les commandes doivent être lancées depuis le commit exact dont le code est déployé. Protégez le fichier de variables local et ne copiez jamais la chaîne de connexion dans les logs.
+Les scripts `db:baseline` et `db:check` définis dans `package.json` chargent explicitement `.env`; pour un fichier `.env.render`, appelez les scripts TS directement après avoir exporté les variables. Le fichier doit être shell-compatible et protégé, ou les valeurs doivent être injectées par un gestionnaire de secrets. Les commandes doivent être lancées depuis le commit exact dont le code est déployé. Ne copiez jamais la chaîne de connexion dans les logs.
 
 ## Pourquoi ne pas utiliser aveuglément Pre-Deploy
 
