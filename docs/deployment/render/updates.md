@@ -13,7 +13,11 @@ Cette procédure concerne une application Render déjà opérationnelle. Elle ne
 
 ## Si la version contient une migration
 
-Le runtime Docker courant n'embarque pas l'outillage Drizzle. Exécutez la migration depuis une machine d'administration qui possède la version exacte du dépôt à déployer et ses dépendances de développement.
+Le runtime Docker courant n'embarque pas l'outillage Drizzle. Exécutez la migration depuis une machine d'administration qui possède la version exacte du dépôt à déployer et ses dépendances de développement. Depuis la racine du dépôt, installez d'abord les dépendances :
+
+```bash
+pnpm install --frozen-lockfile
+```
 
 ```bash
 set -a
@@ -46,4 +50,4 @@ Les scripts npm `pnpm db:baseline` et `pnpm db:check` chargent explicitement `.e
 
 Un disque persistant est accessible à une seule instance et désactive le déploiement zero-downtime. Un déploiement peut donc entraîner une courte interruption. Ne promettez pas une mise à jour sans interruption pour cette configuration.
 
-Références : [Render deploys](https://render.com/docs/deploys), [Persistent disks](https://render.com/docs/disks), [Postgres sur Render](../../onrender/postgres.md).
+Références : [Render deploys](https://render.com/docs/deploys), [Persistent disks](https://render.com/docs/disks), [Postgres sur Render](reference/postgres.md).
