@@ -11,6 +11,7 @@ La documentation est organisée par usage. Cette page est le point d'entrée ; e
 - **[Recherche et sources](research/README.md)** — notes de recherche et extraits de documentation primaire ; ce ne sont pas des procédures à exécuter telles quelles.
 - **[Documentation des agents](agents/README.md)** — conventions et consignes destinées aux agents du dépôt.
 - **[Audits](audits/README.md)** — constats datés, inventaires et historique des vérifications.
+- **[Archives](archive/README.md)** — instantanés datés des anciennes versions de documents remaniés.
 
 ## Règles de lecture
 
