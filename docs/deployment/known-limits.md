@@ -24,6 +24,7 @@ Cette page distingue les limites du dépôt, les éléments documentés mais non
 - Render exige un disque persistant adapté au chemin de stockage configuré. Les contraintes du disque choisi (instance, disponibilité et stratégie de déploiement) doivent être relues dans la documentation Render actuelle.
 - Vercel ne doit pas être considéré comme un stockage persistant pour les uploads et les PDF ; prévoir un stockage externe durable avant d'activer ces flux en production.
 - Le mode email `LOG` ne délivre pas de message. Un fournisseur SMTP/API réel doit être configuré et testé pour les flux qui envoient des emails.
+- Render bloque le port sortant TCP `25` sur tous ses services et les ports SMTP `465/587` sur les Web Services Free. Une instance Free doit utiliser l'API REST du fournisseur ; `NODEMAILER` SMTP sur `465/587` nécessite un service payant. De plus, un Web Service Free ne peut pas attacher de disque persistant, requis par ce dépôt pour les uploads et documents de facturation. Source : [Render — Outbound Connection Limits](https://render.com/docs/outbound-connections) et [Deploy for Free](https://render.com/docs/free).
 
 ## Facturation et conformité
 
