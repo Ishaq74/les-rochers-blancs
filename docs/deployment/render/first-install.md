@@ -5,9 +5,9 @@ Ce parcours crée un nouvel environnement Render sans supprimer de ressource exi
 ## Ce que le dépôt attend
 
 - Un Web Service Render construit depuis le [Dockerfile](../../../Dockerfile) à la racine du dépôt.
-- Une base PostgreSQL managée, de préférence dans la même région que le Web Service.
+- Une base PostgreSQL managée en PostgreSQL 17, dans le même workspace et la même région que le Web Service.
 - `DATABASE_URL`, `BETTER_AUTH_SECRET` et `SITE_URL` configurés dans Render.
-- Un disque persistant monté sur `/app/storage` pour les fichiers téléversés et les documents de facturation.
+- Un disque persistant monté sur `/app/storage` pour les fichiers téléversés et les documents de facturation. Les disques persistants nécessitent un Web Service payant ; un service Free ne convient pas à cette application en production.
 - Un fournisseur email réel pour les flux qui délivrent des messages.
 - Les migrations et le seed exécutés avec les outils présents dans le dépôt, avant d'exposer l'application.
 
@@ -23,10 +23,11 @@ Le dépôt ne contient pas de `render.yaml`. La configuration décrite ici se fa
 ## 2. Créer PostgreSQL
 
 1. Depuis le tableau de bord Render, créez une base Postgres.
-2. Choisissez une région ; utilisez la même région que le futur Web Service pour accéder au réseau privé.
-3. Choisissez un plan adapté à la production. Une base Free expire après 30 jours et n'offre pas de sauvegarde gérée ; ne l'utilisez pas pour une base de production.
-4. Copiez l'Internal Connection String depuis le menu Connect. Ne la publiez pas et ne la commitez pas.
-5. Ajoutez `?sslmode=require` à la chaîne de connexion. Render exige TLS pour les connexions externes ; `require` convient aussi à ses certificats internes auto-signés.
+2. Choisissez la version PostgreSQL **17**, pour rester aligné avec la version déclarée et testée par le dépôt. Render propose PostgreSQL 18 par défaut sur les nouvelles bases ; ne laissez pas le défaut 18 sans avoir qualifié cette version dans le projet.
+3. Choisissez une région et créez la base dans le même workspace que le futur Web Service ; les deux doivent être dans la même région pour accéder au réseau privé.
+4. Choisissez un plan adapté à la production. Une base Free expire après 30 jours et n'offre pas de sauvegarde gérée ; ne l'utilisez pas pour une base de production.
+5. Copiez l'Internal Connection String depuis le menu Connect. Ne la publiez pas et ne la commitez pas.
+6. Ajoutez `?sslmode=require` à la chaîne de connexion. Render exige TLS pour les connexions externes ; `require` convient aussi à ses certificats internes auto-signés.
 
 Référence : [Postgres sur Render](reference/postgres.md).
 
@@ -61,7 +62,7 @@ Créez le compte administrateur initial uniquement si nécessaire, avec un mot d
 5. Utilisez la même région que PostgreSQL.
 6. Activez le déploiement automatique uniquement après avoir vérifié que la branche liée est bien celle qui doit partir en production.
 
-Render utilise le `CMD` de la dernière cible du Dockerfile, ici `runtime`. L'image fixe `HOST=0.0.0.0` et fournit `PORT=4321` par défaut ; Render peut injecter sa propre valeur `PORT`. Ne configurez pas un port différent sans aligner l'application et le réglage de la plateforme.
+Render attend par défaut le port `10000` et permet de le remplacer par une variable `PORT` configurée dans le service. Le Dockerfile de ce dépôt fixe `HOST=0.0.0.0`, `PORT=4321`, expose `4321` et son instruction Docker `HEALTHCHECK` interroge `localhost:4321`. Configurez donc explicitement `PORT=4321` dans l'environnement Render (étape 5) : cela aligne le port attendu par Render, le port d'écoute de l'application et le healthcheck de l'image. Si vous choisissez un autre port, modifiez et validez aussi les valeurs correspondantes dans le Dockerfile.
 
 Référence : [Docker on Render](https://render.com/docs/docker) et [Deploying on Render](https://render.com/docs/deploys).
 
@@ -74,10 +75,17 @@ Configurez les valeurs dans Environment côté Render :
 | `DATABASE_URL` | Internal Connection String, avec `?sslmode=require`. |
 | `BETTER_AUTH_SECRET` | Secret aléatoire d'au moins 32 caractères. |
 | `SITE_URL` | Origine publique HTTPS, sans chemin ni identifiants. |
+| `PORT` | `4321` — doit être aligné sur le `PORT`, l'`EXPOSE` et le `HEALTHCHECK` définis dans le Dockerfile de ce dépôt. |
 | `INVOICE_ISSUER_*` | Identité vendeur vérifiée ; ne pas recopier une valeur non confirmée. |
 | `SMTP_PROVIDER` | `NODEMAILER`, `RESEND` ou `BREVO` avec les clés correspondantes. `LOG` ne délivre aucun email. |
 
 Render ne crée pas automatiquement une variable `DATABASE_URL` pour le service ; vous devez la renseigner. Ne configurez pas `TRUSTED_PROXY_IPS` sur Render : l'application utilise le mécanisme de détection de la plateforme.
+
+### Emails et restrictions réseau Render
+
+Render bloque les connexions sortantes TCP vers le port `25` sur tous les services. Les ports SMTP `465` et `587` sont également bloqués sur les Web Services Free ; ces services doivent utiliser l'API REST de leur fournisseur. Sur un service payant, un fournisseur tiers peut être utilisé via `465` ou `587`, ou via son API REST. Dans ce dépôt, `RESEND` et `BREVO` utilisent leurs API ; `NODEMAILER` utilise SMTP. La cible de production exigeant aussi un disque persistant, utilisez un Web Service payant si vous devez conserver uploads et factures sur Render.
+
+Source : [Render — Outbound Connection Limits](https://render.com/docs/outbound-connections).
 
 ## 6. Ajouter le disque persistant
 
