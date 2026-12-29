@@ -112,7 +112,7 @@ Installez le fichier dans l'emplacement lu par le service Caddy, par exemple :
 sudo install -m 644 Caddyfile /etc/caddy/Caddyfile
 ```
 
-Les variables doivent être disponibles à la fois pour le processus systemd de Caddy et pour sa validation en ligne de commande. L'`EnvironmentFile` de l'application Node n'est pas automatiquement hérité par le service Caddy. Créez un override systemd (adaptez le domaine) :
+Les variables doivent être disponibles à la fois pour le processus systemd de Caddy et pour sa validation en ligne de commande. L'`EnvironmentFile` de l'application Node n'est pas automatiquement hérité par le service Caddy. Créez un override systemd avec `sudo systemctl edit caddy`, puis ajoutez (en remplaçant le domaine) :
 
 ```ini
 [Service]
@@ -120,16 +120,16 @@ Environment=SITE_URL=https://<DOMAINE_PUBLIC>
 Environment=APP_UPSTREAM=127.0.0.1:4321
 ```
 
-Puis appliquez-le :
+Le `Caddyfile` du dépôt définit un repli `app:4321` pour Compose ; sur un VPS Node/systemd, `APP_UPSTREAM=127.0.0.1:4321` doit donc être défini explicitement. `APP_UPSTREAM` n'est pas une variable applicative de `.env.example`, c'est une variable consommée par Caddy.
+
+Les variables de l'override systemd ne sont pas automatiquement héritées par une commande de validation lancée dans un shell. Validez d'abord le fichier en fournissant explicitement les deux valeurs, puis rechargez le service :
 
 ```bash
 sudo systemctl daemon-reload
+sudo env SITE_URL=https://<DOMAINE_PUBLIC> APP_UPSTREAM=127.0.0.1:4321 caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl restart caddy
+sudo systemctl status caddy --no-pager
 ```
-
-Le `Caddyfile` du dépôt définit un repli `app:4321` pour Compose ; sur un VPS Node/systemd, `APP_UPSTREAM=127.0.0.1:4321` doit donc être défini explicitement. `APP_UPSTREAM` n'est pas une variable applicative de `.env.example`, c'est une variable consommée par Caddy.
-
-Pour valider depuis un shell, fournissez les variables au processus ; celles du service systemd ne sont pas automatiquement héritées par la commande `sudo caddy validate` :
 
 Le port applicatif `4321` ne doit pas être exposé au public si Caddy est le seul reverse proxy ; ouvrez publiquement les ports nécessaires au SSH et au trafic web selon votre politique réseau.
 
