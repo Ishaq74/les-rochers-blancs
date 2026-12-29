@@ -1,0 +1,120 @@
+# Première installation sur Render
+
+Ce parcours crée un nouvel environnement Render sans supprimer de ressource existante. Pour une mise à jour, voir [Mettre à jour un déploiement Render](updates.md). Pour une suppression/recréation volontaire, lire [Reconstruction d'un environnement existant](rebuild-existing.md).
+
+## Ce que le dépôt attend
+
+- Un Web Service Render construit depuis le [Dockerfile](../../../Dockerfile) à la racine du dépôt.
+- Une base PostgreSQL managée, de préférence dans la même région que le Web Service.
+- `DATABASE_URL`, `BETTER_AUTH_SECRET` et `SITE_URL` configurés dans Render.
+- Un disque persistant monté sur `/app/storage` pour les fichiers téléversés et les documents de facturation.
+- Un fournisseur email réel pour les flux qui délivrent des messages.
+- Les migrations et le seed exécutés avec les outils présents dans le dépôt, avant d'exposer l'application.
+
+Le dépôt ne contient pas de `render.yaml`. La configuration décrite ici se fait dans le tableau de bord.
+
+## 1. Préparer les valeurs locales
+
+1. Vérifiez la branche et le commit à déployer.
+2. Préparez un fichier local `.env.render` à partir de [`.env.example`](../../../.env.example). Ce fichier doit rester ignoré par Git et ne doit pas entrer dans l'image Docker.
+3. Définissez au minimum `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SITE_URL`, l'identité vendeur nécessaire à la facturation et les variables du fournisseur email choisi.
+4. Ne conservez pas `ADMIN_PASSWORD` comme variable persistante de service après le bootstrap initial.
+
+## 2. Créer PostgreSQL
+
+1. Depuis le tableau de bord Render, créez une base Postgres.
+2. Choisissez une région ; utilisez la même région que le futur Web Service pour accéder au réseau privé.
+3. Choisissez un plan adapté à la production. Une base Free expire après 30 jours et n'offre pas de sauvegarde gérée ; ne l'utilisez pas pour une base de production.
+4. Copiez l'Internal Connection String depuis le menu Connect. Ne la publiez pas et ne la commitez pas.
+5. Ajoutez `?sslmode=require` à la chaîne de connexion. Render exige TLS pour les connexions externes ; `require` convient aussi à ses certificats internes auto-signés.
+
+Référence : [Postgres sur Render](../../onrender/postgres.md).
+
+## 3. Installer le schéma et les données
+
+Avant la première mise en ligne, exécutez les migrations depuis une machine d'administration qui possède le dépôt, Node.js, pnpm et les dépendances de développement. Le conteneur runtime du dépôt ne contient pas `drizzle/`, `drizzle.config.ts` ni `drizzle-kit`.
+
+Depuis la racine du dépôt, après avoir rempli `.env.render`, exportez ses variables dans le shell puis exécutez :
+
+```bash
+set -a
+. ./.env.render
+set +a
+
+pnpm db:wait
+pnpm db:baseline
+pnpm db:migrate
+pnpm db:check
+pnpm db:seed
+```
+
+Le shell doit pouvoir lire le fichier au format compatible avec son shell ; protégez-le avec des permissions restrictives. Le baseline est une vérification prudente : sur une base neuve, il ne fait rien ; sur un schéma historique complet sans journal, il peut marquer les migrations connues comme appliquées. Il refuse un schéma partiel.
+
+Créez le compte administrateur initial uniquement si nécessaire, avec un mot de passe temporaire fort. Le script `pnpm seed:admin` peut mettre à jour le mot de passe d'un utilisateur existant portant cette adresse ; il ne faut donc pas l'exécuter à l'aveugle.
+
+## 4. Créer le Web Service Docker
+
+1. Créez un Web Service depuis le dépôt GitHub.
+2. Choisissez la branche de production, en général `main`.
+3. Choisissez le runtime Docker.
+4. Laissez le contexte à la racine du dépôt et utilisez `./Dockerfile`.
+5. Utilisez la même région que PostgreSQL.
+6. Activez le déploiement automatique uniquement après avoir vérifié que la branche liée est bien celle qui doit partir en production.
+
+Render utilise le `CMD` de la dernière cible du Dockerfile, ici `runtime`. L'image fixe `HOST=0.0.0.0` et fournit `PORT=4321` par défaut ; Render peut injecter sa propre valeur `PORT`. Ne configurez pas un port différent sans aligner l'application et le réglage de la plateforme.
+
+Référence : [Docker on Render](https://render.com/docs/docker) et [Deploying on Render](https://render.com/docs/deploys).
+
+## 5. Configurer les variables du service
+
+Configurez les valeurs dans Environment côté Render :
+
+| Variable | Règle |
+|---|---|
+| `DATABASE_URL` | Internal Connection String, avec `?sslmode=require`. |
+| `BETTER_AUTH_SECRET` | Secret aléatoire d'au moins 32 caractères. |
+| `SITE_URL` | Origine publique HTTPS, sans chemin ni identifiants. |
+| `INVOICE_ISSUER_*` | Identité vendeur vérifiée ; ne pas recopier une valeur non confirmée. |
+| `SMTP_PROVIDER` | `NODEMAILER`, `RESEND` ou `BREVO` avec les clés correspondantes. `LOG` ne délivre aucun email. |
+
+Render ne crée pas automatiquement une variable `DATABASE_URL` pour le service ; vous devez la renseigner. Ne configurez pas `TRUSTED_PROXY_IPS` sur Render : l'application utilise le mécanisme de détection de la plateforme.
+
+## 6. Ajouter le disque persistant
+
+Ajoutez un disque persistant au Web Service et définissez son mount path à :
+
+```text
+/app/storage
+```
+
+C'est le parent des chemins runtime `/app/storage/uploads` et `/app/storage/invoices`. Seuls les fichiers situés sous le mount path persistent.
+
+Un disque Render est attaché à une seule instance et désactive les déploiements zero-downtime. Prévoyez une interruption lors des déploiements et ne planifiez pas plusieurs instances avec ce disque. Sauvegardez les fichiers du disque indépendamment de PostgreSQL.
+
+Référence actuelle : [Render Persistent Disks](https://render.com/docs/disks).
+
+## 7. Configurer le health check et le domaine
+
+- Health Check Path : `/api/health`.
+- Une réponse `2xx` ou `3xx` dans les cinq secondes est considérée comme saine.
+- Ajoutez le domaine personnalisé dans Render et configurez les DNS selon les valeurs affichées.
+- Vérifiez que `SITE_URL` correspond exactement à l'origine publique retenue.
+
+Références : [Health checks](../../onrender/health-checks.md) et [Domaines personnalisés](../../onrender/domains.md).
+
+## 8. Vérifier avant d'ouvrir au public
+
+- [ ] Le déploiement est terminé et le service est disponible.
+- [ ] `/api/health` renvoie un statut 2xx et `{"status":"ok"}`.
+- [ ] Le domaine et TLS fonctionnent depuis l'extérieur.
+- [ ] La connexion admin fonctionne.
+- [ ] Un email de test est réellement délivré.
+- [ ] Un upload est conservé après un redémarrage contrôlé.
+- [ ] Un document de facturation est généré et relu.
+- [ ] Les sauvegardes PostgreSQL et fichiers ont une stratégie distincte.
+
+Voir [Checklist de production](../shared/production-checklist.md) et [Vérification](../verification.md).
+
+## Limite importante : migrations Render
+
+Le Dockerfile a une cible `migrate` qui contient les fichiers Drizzle et les dépendances de développement, mais la cible par défaut `runtime` ne les contient pas. Le fait que Render propose une commande *Pre-Deploy* ne signifie pas que cette commande peut accéder à la cible Docker `migrate`. Le parcours documenté ici exécute donc les migrations depuis une machine d'administration avant le déploiement. Toute automatisation différente doit être construite et vérifiée explicitement.
