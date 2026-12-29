@@ -67,6 +67,16 @@ docs/audits/documentation-inventory.md#ordre-de-traitement
 docs/audits/documentation-inventory.md#recherche-et-sources-8-fichiers
 docs/audits/documentation-inventory.md#references-render-5-fichiers
 docs/audits/documentation-inventory.md#synthese
+docs/audits/pre-prod-audit-2026-12-18.md
+docs/audits/pre-prod-audit-2026-12-18.md#1-securite
+docs/audits/pre-prod-audit-2026-12-18.md#2-donnees-et-facturation
+docs/audits/pre-prod-audit-2026-12-18.md#3-ci-build-deploiement-et-docs
+docs/audits/pre-prod-audit-2026-12-18.md#4-i18n-accessibilite-seo-contenu-legal
+docs/audits/pre-prod-audit-2026-12-18.md#5-standards-architecture-dette
+docs/audits/pre-prod-audit-2026-12-18.md#6-tests-et-seams
+docs/audits/pre-prod-audit-2026-12-18.md#audit-integral-avant-mise-en-production
+docs/audits/pre-prod-audit-2026-12-18.md#decision
+docs/audits/pre-prod-audit-2026-12-18.md#suivi-post-audit-19-decembre-2026
 docs/deployment/README.md
 docs/deployment/README.md#deployer-lapplication
 docs/deployment/README.md#distinguer-les-operations
