@@ -1,9 +1,5 @@
 # BETTER_AUTH_SECRET
 
-```text
-BETTER_AUTH_SECRET=<SECRET_AU_MOINS_32_CARACTERES>
-```
+> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — BETTER_AUTH_SECRET](../../deployment/shared/reference/BETTER_AUTH_SECRET.md).
 
-`BETTER_AUTH_SECRET` est la clé des sessions d'`Account`. Elle doit contenir au moins 32 caractères aléatoires et ne jamais être commitée. L'application la lit au runtime depuis l'environnement de l'hôte.
-
-Voir [Configuration du runtime](../learn.md#configuration-du-runtime).
+Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
