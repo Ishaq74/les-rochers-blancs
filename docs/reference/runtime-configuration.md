@@ -11,10 +11,8 @@ Cette page est la référence centrale des variables de configuration. Les parco
 
 ## Inventaire des variables et paramètres effectivement pris en charge
 
-Le tableau suivant croise les 41 clés restantes de `.env.example` avec les lectures du code, les scripts de maintenance, le Dockerfile, Compose et Caddy. Il distingue la sensibilité, le moment de lecture, le caractère requis ou facultatif, le défaut réellement constaté, la source propriétaire et la cible d'hébergement. La présence dans `.env.example` ne signifie pas que chaque variable est requise partout.
+Le tableau suivant croise les 42 clés distinctes de `.env.example` avec les lectures du code, les scripts de maintenance, le Dockerfile, Compose et Caddy. Il ajoute deux entrées complémentaires hors de ce catalogue : `BETTER_AUTH_URL` (alias historique) et `APP_UPSTREAM` (variable du Caddyfile). Il distingue la sensibilité, le moment de lecture, le caractère requis ou facultatif, le défaut réellement constaté, la source propriétaire et la cible d'hébergement. La présence dans `.env.example` ne signifie pas que chaque variable est requise partout.
 
-| Variable | Sensibilité | Phase de lecture | Exigence / défaut observé | Source dans le dépôt | Portée |
-|---|---|---|---|---|---|
 | Variable | Sensibilité | Phase de lecture | Exigence / défaut observé | Source dans le dépôt | Portée |
 |---|---|---|---|---|---|
 | `ASTRO_ADAPTER` | Non secret | Build | Facultative ; absent = Node standalone, `vercel` = adaptateur Vercel. | [`astro.config.mjs`](../../astro.config.mjs) | Build Node ou Vercel ; ne configure pas le runtime. |
@@ -23,7 +21,7 @@ Le tableau suivant croise les 41 clés restantes de `.env.example` avec les lect
 | `DB_WAIT_DELAY_MS` | Non secret | One-shot / démarrage | Facultative ; défaut `2000` ms. | [`scripts/db-wait.ts`](../../scripts/db-wait.ts) | Compose, CI et scripts de provisioning qui appellent `db:wait`. |
 | `DB_WAIT_MAX_ATTEMPTS` | Non secret | One-shot / démarrage | Facultative ; défaut `30` tentatives. | [`scripts/db-wait.ts`](../../scripts/db-wait.ts) | Compose, CI et scripts de provisioning qui appellent `db:wait`. |
 | `HOST` | Non secret | Runtime Node | Le Dockerfile fixe `0.0.0.0`. Sur un lancement hors image, vérifier le comportement de l'adaptateur Node. | [`Dockerfile`](../../Dockerfile), [`src/env.d.ts`](../../src/env.d.ts) | Node standalone, Docker et Render Docker ; pas une variable Vercel à transposer. |
-| `PGSSLMODE` | Non secret, sécurité de connexion | Runtime DB | Facultative ; défaut calculé. Priorité : `sslmode` dans `DATABASE_URL`, puis `PGSSLMODE`, puis loopback/`db` sans TLS et hôte distant en production avec TLS. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts) | Connexions PostgreSQL sur toutes les cibles. |
+| `PGSSLMODE` | Non secret, sécurité de connexion | Runtime DB | Facultative ; défaut calculé. Priorité : `sslmode` dans `DATABASE_URL`, puis `PGSSLMODE`, puis loopback/`db` sans TLS et hôte distant en production avec TLS. `verify-ca` et `verify-full` sont normalisés en `require` ; aucune validation CA/nom d'hôte n'est configurée. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts) | Connexions PostgreSQL sur toutes les cibles. |
 | `PORT` | Non secret | Runtime Node | Le Dockerfile fixe `4321` ; Render doit rester aligné sur ce port si l'image n'est pas modifiée. | [`Dockerfile`](../../Dockerfile), [référence Web Service Render](../deployment/render/reference/web-service.md) | Node standalone, Docker, Render Docker ; Vercel gère l'écoute via ses fonctions. |
 | `SITE_URL` | Origine publique, non secret | Build/configuration et runtime | Requise ; URL absolue http(s), sans credentials ni chemin ; HTTPS en production sauf localhost. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts), [`astro.config.mjs`](../../astro.config.mjs) | Toutes les cibles applicatives. |
 | `UPLOADS_DIR` | Non secret, chemin de stockage | Runtime | Facultative ; défaut `storage/uploads`. Docker fixe `/app/storage/uploads`. | [`src/core/uploads.ts`](../../src/core/uploads.ts), [`Dockerfile`](../../Dockerfile) | VPS, Compose et Render avec volume/disque persistant ; non durable sur Vercel sans stockage objet intégré. |
@@ -120,7 +118,9 @@ Adresse d'écoute du serveur Node standalone. `0.0.0.0` rend le service joignabl
 PGSSLMODE=require
 ```
 
-Repli TLS quand `DATABASE_URL` ne contient pas de `sslmode`. Les valeurs explicites admises sont `disable`, `require`, `verify-ca` et `verify-full`. Un `sslmode` dans l'URL gagne toujours. Sans valeur explicite, les hôtes loopback et l'hôte Compose `db` restent sans TLS ; les hôtes distants utilisent TLS en production. Toute autre valeur est rejetée.
+Repli TLS quand `DATABASE_URL` ne contient pas de `sslmode`. Les valeurs explicites reconnues par le code sont `disable`, `require`, `verify-ca` et `verify-full`. Un `sslmode` dans l'URL gagne toujours. Sans valeur explicite, les hôtes loopback et l'hôte Compose `db` restent sans TLS ; les hôtes distants utilisent TLS en production. Toute autre valeur est rejetée.
+
+**Limite importante :** dans `src/core/deployment-config.ts`, `verify-ca` et `verify-full` sont tous deux ramenés à la valeur `require`. Le dépôt active donc TLS, mais ne configure ni certificat CA ni vérification du nom d'hôte pour ces deux libellés. Ne pas interpréter `verify-ca` ou `verify-full` comme une validation effective du certificat. Une vérification d'identité stricte nécessiterait un changement applicatif distinct, hors de ce chantier documentaire.
 
 ## SERVER PORT
 

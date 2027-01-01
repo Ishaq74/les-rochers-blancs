@@ -6,7 +6,7 @@ L'application utilise PostgreSQL via Drizzle. La connexion est fournie par `DATA
 
 - Base locale : le Compose de développement démarre le service `db` et utilise généralement `sslmode=disable`.
 - Base distante en production : définir explicitement `?sslmode=require` dans `DATABASE_URL`.
-- La résolution TLS suit la priorité documentée dans [`PGSSLMODE`](../../operations/reference/PGSSLMODE.md) : paramètre `sslmode` de l'URL, puis `PGSSLMODE`, puis comportement par défaut selon hôte et environnement.
+- La résolution TLS suit la priorité documentée dans [`PGSSLMODE`](../../reference/runtime-configuration.md#postgresql-ssl-mode) : paramètre `sslmode` de l'URL, puis `PGSSLMODE`, puis comportement par défaut selon hôte et environnement.
 
 Ne jamais afficher une URL de connexion réelle dans un ticket, une capture ou un journal partagé.
 
