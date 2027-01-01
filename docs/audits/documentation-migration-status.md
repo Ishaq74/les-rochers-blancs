@@ -14,7 +14,7 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 | Références transversales regroupées | `runtime-configuration.md` croise les 42 clés de `.env.example` avec les lectures du code, les phases, secrets/données publiques, défauts et cibles ; `commands.md` documente effets, préconditions, risques et disponibilité CI. L'entrée fantôme `ADMIN_NAME` a été retirée. | Mis en place ; contrôles QA propres aux tests hors catalogue de déploiement |
 | Architecture et ADR | `docs/architecture/README.md` ajouté ; `target-structure.md` et les ADR conservent leur rôle. | Mis en place |
 | Research par famille | Les huit recherches ont été regroupées sous `platforms/`, `compliance/`, `legal/`, `architecture/`; le README indique désormais date, sources, statut et documents soutenus. | Déplacé sans réécriture du contenu ; relecture critique intégrale à terminer |
-| Références Render | `docs/onrender/` a été supprimé ; les quatre fiches canoniques sont sous `docs/deployment/render/reference/` et les recherches sous `docs/research/platforms/render/`. | Mis en place ; liens internes à confirmer en CI finale | 
+| Références Render | `docs/onrender/` a été supprimé ; les quatre fiches canoniques sont sous `docs/deployment/render/reference/` et les recherches sous `docs/research/platforms/render/`. | Mis en place ; liens contrôlés par `check:docs` sur la tête de cette branche | 
 | Agents | L'index Agents est conservé ; `AGENTS.md` et les trois skills qui pointaient vers l'ancienne recherche Astro ou l'ancien parcours Render ont été actualisés sans déplacer le corpus `.agents/skills/`. | Mis en place |
 | Audit historique | Le rapport préproduction est archivé dans `docs/audits/2026-12-pre-production.md`; l'ancien chemin est conservé. | Mis en place |
 
@@ -22,9 +22,9 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 
 | Contrôle attendu | Réalisation | État |
 |---|---|---|
-| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert en CI : workflow #53166765299, commit `47802b8d48f3745fc4e60a9697521958ede2097e` |
-| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert en CI : 146 fichiers Markdown contrôlés par workflow #53162429506 |
-| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert en CI : 146 fichiers Markdown, aucun lien local, ancre ou fence en erreur |
+| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert en CI : workflow #53167090966, commit `a319cfae5540ede577c1aea515cf8f6cb4ffcc9e` |
+| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert en CI : 148 fichiers Markdown contrôlés par workflow #53162429506 |
+| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert en CI : 148 fichiers Markdown, aucun lien local, ancre ou fence en erreur |
 | Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré ; le nouveau contrôle a passé à nouveau sur le SHA final ci-dessus |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
 
@@ -34,7 +34,7 @@ La revue de `scripts/seed.ts`, `scripts/seed-manifest.ts` et `src/database/data/
 
 ## Blocages et validations opérationnelles — non déclarées faites
 
-Le workflow #53166765299 sur le commit `47802b8d48f3745fc4e60a9697521958ede2097e` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. Le contrôle documentaire a réussi juste avant : `check-docs: 146 Markdown files; local links, anchors and fenced blocks OK`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé.
+Le workflow #53167090966 sur le commit `a319cfae5540ede577c1aea515cf8f6cb4ffcc9e` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. Le contrôle documentaire a réussi juste avant : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé.
 
 | Sujet | Preuve nécessaire avant de déclarer validé |
 |---|---|
