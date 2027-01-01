@@ -4,9 +4,11 @@ La documentation est organisée par usage. Cette page est le point d'entrée ; e
 
 ## Choisir son parcours
 
-- **[Déploiement](deployment/README.md)** — installer ou mettre à jour l'application sur un VPS, Render ou Vercel.
-- **[Exploitation et maintenance](operations/index.md)** — intervenir sur une application déjà installée : base, migrations, sauvegardes, diagnostic.
-- **[Architecture](architecture/target-structure.md)** — organisation technique du code et structure cible.
+- **[Démarrage du projet](getting-started/README.md)** — comprendre les prérequis et lancer l'application localement.
+- **[Déploiement](deployment/README.md)** — choisir VPS, Render ou Vercel ; comparer les contraintes et suivre l'installation ou la mise à jour.
+- **[Exploitation et maintenance](operations/README.md)** — intervenir après mise en ligne : base, migrations, sauvegardes, incidents et contenus.
+- **[Références transversales](reference/README.md)** — retrouver les variables runtime/build et les commandes du dépôt sans multiplier les petites fiches.
+- **[Architecture](architecture/README.md)** — organisation technique du code, structure cible et liens vers les ADR.
 - **[Décisions d'architecture](adr/README.md)** — décisions enregistrées et leur statut.
 - **[Recherche et sources](research/README.md)** — notes de recherche et extraits de documentation primaire ; ce ne sont pas des procédures à exécuter telles quelles.
 - **[Documentation des agents](agents/README.md)** — conventions et consignes destinées aux agents du dépôt.
@@ -23,4 +25,4 @@ La documentation est organisée par usage. Cette page est le point d'entrée ; e
 
 ## Audit documentaire
 
-L'[inventaire documentaire](audits/documentation-inventory.md) décrit le rôle et le devenir proposé des 60 fichiers présents dans `docs/` sur le commit de référence audité. Les documents historiques ne sont déplacés ou supprimés qu'après migration de leur contenu et vérification des liens entrants.
+L'[inventaire documentaire](audits/documentation-inventory.md) décrit le rôle et le devenir des 60 fichiers présents dans `docs/` sur le commit de référence audité. La [matrice de migration](audits/documentation-migration-status.md) consigne les écarts entre le plan directeur et leur mise en œuvre. Les documents historiques ne sont déplacés qu'après migration du contenu et vérification des liens entrants.
