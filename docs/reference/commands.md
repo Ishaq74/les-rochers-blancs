@@ -17,7 +17,7 @@ Cette page regroupe les commandes opérationnelles et de validation qui posséda
 | [`pnpm db:baseline`](#pnpm-db-baseline) | Marque les migrations connues comme appliquées pour un schéma historique complet. | Uniquement schéma complet et journal vide ; refuse un schéma partiel. |
 | [`pnpm db:check`](#pnpm-db-check) | Vérifie la connexion et l'état de la base. | Nécessite la bonne `DATABASE_URL`. |
 | [`pnpm db:migrate`](#pnpm-db-migrate) | Applique les migrations versionnées manquantes. | Modifie le schéma ; sauvegarde préalable en production. |
-| [`pnpm db:seed`](#pnpm-db-seed) | Insère les données de référence du manifeste. | Peut réinsérer des données supprimées dans le CMS. |
+| [`pnpm db:seed`](#pnpm-db-seed) | Supprime puis recrée les lignes ciblées par le manifeste. | Peut réinitialiser des personnalisations CMS ; sauvegarde et revue du manifeste avant exécution. |
 | [`pnpm db:wait`](#pnpm-db-wait) | Attend la disponibilité de PostgreSQL. | Variables déjà injectées au processus ; pas de chargement automatique de `.env`. |
 | [`pnpm seed:admin`](#pnpm-seed-admin) | Crée ou met à jour le mot de passe du compte indiqué. | Peut réinitialiser le mot de passe d'un utilisateur existant ; contrôler l'adresse. |
 
@@ -65,9 +65,11 @@ Lance `drizzle-kit migrate`. Le fichier `drizzle.config.ts` lit directement `pro
 pnpm db:seed
 ```
 
-Exécute `scripts/seed.ts`, qui passe par `scripts/seed-manifest.ts` et le manifeste `src/database/data/manifest.ts`. Le script package charge explicitement `.env` via `tsx --env-file=.env`. Si les variables sont injectées ailleurs, utiliser `pnpm exec tsx scripts/seed.ts` dans le processus déjà configuré.
+Exécute `scripts/seed.ts`, qui importe le runner `scripts/seed-manifest.ts` et le manifeste `src/database/data/manifest.ts`. Le script package charge explicitement `.env` via `tsx --env-file=.env`. Si les variables sont injectées ailleurs, utiliser `pnpm exec tsx scripts/seed.ts` dans le processus déjà configuré.
 
-Le seed insère avec `onConflictDoNothing()` sur les clés naturelles. Le relancer ne remplace pas les lignes existantes, mais il réinsère celles qui ont été supprimées depuis `/admin`. Ce n'est pas une commande générique de remise à zéro du contenu éditorial.
+**Ce n'est pas un insert sans effet sur les lignes existantes.** Dans une transaction, le runner charge les jeux de données, parcourt le manifeste en ordre FK inverse, supprime les lignes qui correspondent aux clés naturelles des données (par défaut `id`, `slug`, `settingKey`, `sectionKey`, avec des exceptions déclarées dans le manifeste), puis réinsère les valeurs versionnées dans l'ordre du manifeste. `onConflictDoNothing()` n'intervient qu'après cette suppression ciblée ; il ne rend donc pas le seed non destructif.
+
+Les lignes ciblées de `site_settings`, `cms_content`, des pages légales et d'autres tables du manifeste peuvent être remplacées par leur contenu versionné. Les lignes qui ne correspondent pas aux clés du manifeste ne sont pas supprimées par ce mécanisme. Avant une exécution en production : examiner `src/database/data/manifest.ts` et les fichiers de données concernés, sauvegarder la base, vérifier l'environnement/`DATABASE_URL`, puis planifier l'effet sur les personnalisations CMS. Ne pas utiliser comme opération de maintenance courante ni comme reset générique.
 
 ## pnpm db wait
 
@@ -111,7 +113,7 @@ La table suivante décrit les autres commandes déclarées. La colonne CI indiqu
 | `pnpm db:push` | `drizzle-kit push` | Synchronise directement le schéma avec la base cible sans le processus versionné de migrations. | À ne pas utiliser comme substitut improvisé aux migrations ni comme raccourci de production. | Pas appelée. |
 | `pnpm db:studio` | `drizzle-kit studio` | Ouvre l'interface d'inspection et de manipulation Drizzle sur la base configurée. | Vérifier la cible et traiter l'interface comme un accès potentiellement modifiant des données. | Pas appelée. |
 | `pnpm smtp:check` | `tsx --env-file=.env src/smtp/commands/smtp.check.ts` | Vérifie la configuration/provider puis tente l'envoi d'un email de test vers `SMTP_TEST_TO` ou l'adresse expéditeur. | Peut envoyer un vrai email. Avec `SMTP_PROVIDER=LOG`, le message est seulement journalisé ; il n'est pas délivré. Exige `.env`. | Pas appelée dans le workflow général. |
-| `pnpm seed:blog` | `tsx --env-file=.env scripts/seed-manifest.ts` | Exécute le seed déclaratif du manifeste de données. | Le runner supprime d'abord les lignes ciblées par clés naturelles puis les réinsère ; peut remplacer des éditions CMS correspondant aux clés du manifeste. Contrôler le manifeste et la base cible avant exécution. | Pas appelée sous ce nom ; le workflow lance `pnpm db:seed`. |
+| `pnpm seed:blog` | `tsx --env-file=.env scripts/seed-manifest.ts` | Lance directement le même runner que `pnpm db:seed`. | Même effet destructif ciblé : suppression puis recréation de lignes du manifeste ; peut remplacer des éditions CMS correspondant aux clés naturelles. Contrôler le manifeste et la base cible avant exécution. | Pas appelée sous ce nom ; le workflow lance `pnpm db:seed`. |
 | `pnpm test` | `node --env-file=.env ./node_modules/vitest/vitest.mjs run` | Exécute toute la suite Vitest. | Exige un fichier `.env` ; certains tests ont besoin des services déclarés dans le workflow, notamment PostgreSQL. | Appelé par `pnpm check`. |
 | `pnpm test:unit` | `node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/unit` | Exécute uniquement les tests unitaires. | Exige `.env` même si les tests ciblés n'utilisent pas tous la base. | Pas appelée séparément. |
 | `pnpm test:integration` | `node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/integration` | Exécute les tests d'intégration. | Préparer la base et les services attendus par les tests ; ne pas pointer vers une base de production. | Pas appelée séparément. |
