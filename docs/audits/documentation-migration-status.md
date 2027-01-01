@@ -13,7 +13,7 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 | Références transversales regroupées | `docs/reference/runtime-configuration.md` et `commands.md` regroupent les anciennes fiches en deux références avec ancres. Les anciennes URLs deviennent des renvois. | Mis en place ; revue d'exhaustivité du code à terminer |
 | Architecture et ADR | `docs/architecture/README.md` ajouté ; `target-structure.md` et les ADR conservent leur rôle. | Mis en place |
 | Research par famille | Les huit recherches ont été regroupées sous `platforms/`, `compliance/`, `legal/`, `architecture/`; les anciens chemins pointent vers les nouveaux. | Déplacé sans réécriture du contenu ; relecture critique intégrale à terminer |
-| Agents | L'index Agents est conservé et les chemins de recherche utilisés par `AGENTS.md` ont été actualisés. | Mis en place |
+| Agents | L'index Agents est conservé ; `AGENTS.md` et les trois skills qui pointaient vers l'ancienne recherche Astro ou l'ancien parcours Render ont été actualisés sans déplacer le corpus `.agents/skills/`. | Mis en place |
 | Audit historique | Le rapport préproduction est archivé dans `docs/audits/2026-12-pre-production.md`; l'ancien chemin est conservé. | Mis en place |
 
 ## Contrôles automatisés
