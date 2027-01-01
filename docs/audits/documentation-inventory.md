@@ -4,7 +4,7 @@
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
 - Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
-- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 96 fichiers Markdown présents dans `docs/` sur la branche de travail après ajout des index, runbooks, références Render regroupées, archives et archive d'audit. Les 36 ajouts ne doivent pas être confondus avec l'inventaire historique.
+- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 107 fichiers Markdown présents dans `docs/` sur la branche de travail après ajout des index, runbooks, références Render regroupées, références de configuration canoniques et archives. Les 47 ajouts ne doivent pas être confondus avec l'inventaire historique.
 - Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
 
 ## Synthèse
@@ -90,7 +90,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | `operations/guides/renseigner-les-mentions-legales.md` | **Réécrit sur la branche** : édition CMS séparée de la validation juridique/fiscale. |
 | `operations/guides/sauvegarder-et-restaurer.md` | **Réécrit sur la branche** : la sauvegarde Compose ne couvre que PostgreSQL ; uploads et factures doivent avoir un plan séparé ; restauration explicitement à tester. |
 | `operations/guides/verifier-la-base-render.md` | **Réécrit sur la branche** : `SITE_URL` est canonique, `BETTER_AUTH_URL` seulement un alias ; distinction entre body de health check et en-têtes HTTP. |
-| `operations/reference/ASTRO_ADAPTER.md` | Garder dans une référence de configuration commune ; vérifier valeurs et sélection réelle dans `astro.config.mjs`. |
+| `operations/reference/ASTRO_ADAPTER.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/ASTRO_ADAPTER.md`, désormais canonique. |
 | `operations/reference/BETTER_AUTH_SECRET.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/BETTER_AUTH_SECRET.md`, désormais canonique. |
 | `operations/reference/DATABASE_URL.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DATABASE_URL.md`, désormais canonique. |
 | `operations/reference/DB_WAIT_DELAY_MS.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DB_WAIT_DELAY_MS.md`, désormais canonique. |
@@ -121,18 +121,18 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | `research/vercel-primary.md` | Conserver comme dossier de sources ; distinguer documentation plateforme et compatibilité effective de l'application. |
 | `research/vps-ionos-primary.md` | Conserver comme dossier de sources ; clarifier le périmètre IONOS Cloud versus VPS grand public. |
 
-## Constats transverses à corriger
+## Constats transverses initiaux et traitement
 
-1. Trois entrées Render coexistent : `deployment/RENDER-DE-A-Z.md`, `deployment/from-zero.md` et `operations/guides/deployer-sur-render.md`. Elles doivent aboutir à un seul parcours canonique.
-2. `deployment/README.md` décrit actuellement la reconstruction Render et renvoie les autres plateformes vers `operations/` : le point d'entrée est donc asymétrique.
-3. `operations/index.md` mélange déploiement initial, base Render et maintenance ; son lien « Guides » pointe vers un seul guide Render.
-4. Le guide Render complet commence par la suppression de ressources : ce n'est pas une procédure sûre de mise en service standard.
-5. Les guides VPS et Vercel sont rangés sous `operations/guides/`, alors qu'il s'agit de déploiement.
-6. Les cinq fiches `onrender/` forment une seconde porte d'entrée Render.
-7. Le README racine porte lui aussi des instructions de déploiement : il doit orienter vers les guides canoniques et éviter les procédures concurrentes.
-8. Le script `check-ops-docs.ts` ne parcourt que `operations/`, `deployment/` et `onrender/`. Il ne contrôle pas les autres sections de `docs/`, ni le README racine. Il contrôle des conventions de liens et de couverture, pas l'exactitude des procédures ni le succès d'un déploiement.
-9. Les fichiers `redirects.txt` et `urls.txt` ne prouvent pas à eux seuls qu'une redirection HTTP ou une publication de redirections existe.
-10. Les guides IONOS citent des sources IONOS Cloud ; le périmètre du produit doit être explicite.
+1. **Entrées Render concurrentes — traité :** les anciennes pages `RENDER-DE-A-Z.md`, `from-zero.md` et le guide Render sous `operations/guides/` sont maintenant des pages historiques/de compatibilité. Les runbooks canoniques sont sous `deployment/render/`.
+2. **Index de déploiement asymétrique — traité :** `deployment/README.md` est devenu un point d'entrée neutre pour VPS, Render et Vercel.
+3. **Mélange déploiement/maintenance — traité :** `operations/index.md` pointe vers le déploiement et se concentre sur les opérations post-installation.
+4. **Reconstruction destructive — traité :** installation initiale, mise à jour et reconstruction Render ont des procédures séparées ; la procédure destructive est signalée.
+5. **Guides VPS/Vercel mal rangés — traité :** les pages sous `operations/guides/` sont des pointeurs de compatibilité vers `deployment/vps/` et `deployment/vercel/`.
+6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les anciens chemins `onrender/` restent des pointeurs.
+7. **README racine concurrent — traité :** le README racine renvoie vers l'index documentaire et garde les informations de développement local.
+8. **Contrôle documentaire trop restreint — script réécrit, exécution CI non confirmée :** le nouveau script parcourt récursivement `docs/` et prend en compte le README racine. Il contrôle les liens locaux, les ancres, les blocs de code, les références de commandes/variables, le manifeste d'alias et le registre d'URL. Il ne valide toujours pas l'exactitude technique des procédures, les liens externes ni les déploiements réels.
+9. **Manifestes d'URL — limite toujours présente :** `redirects.txt` et `urls.txt` sont des registres documentaires ; ils ne configurent aucune redirection HTTP.
+10. **Périmètre IONOS — traité dans la documentation :** le guide distingue IONOS Cloud/DCD des offres VPS grand public et sépare ces détails du parcours générique Linux.
 
 
 
@@ -180,7 +180,7 @@ Limites restantes du script : il ne valide pas le contenu technique des commande
 - Anciennes entrées de déploiement : converties en pages de compatibilité ou historiques ; aucune information applicative n'est supprimée de `main`.
 - Matrice de devenir des 60 fichiers initiaux : renseignée.
 - Relecture intégrale des huit dossiers de recherche et de toutes les références métier : encore incomplète.
-- Contrôle automatisé : script modifié, mais la CI PR a échoué et ses logs ne sont pas accessibles via l'intégration disponible ; ne pas déclarer les contrôles verts.
+- Contrôle automatisé : le script a été réécrit, mais n'a pas encore été exécuté par `pnpm check:ops-docs` sur la tête courante. Le run GitHub Actions du 1er janvier 2027 s'est arrêté à `pnpm audit` avec 13 vulnérabilités signalées (2 high, 9 moderate, 2 low), avant `pnpm check`. Le PR ne modifie ni `package.json`, ni `pnpm-lock.yaml`, ni le workflow ; ces alertes proviennent donc de l'arbre de dépendances déjà présent sur `main`. Ne pas déclarer la CI verte.
 - Vérification réelle : Docker/Compose complet, Render, Vercel runtime, VPS réel, restauration base + fichiers et bootstrap admin Compose restent à exécuter.
 
 Cet audit reste un document vivant. Il ne faut pas afficher un taux de complétion de 99 % tant que les éléments ci-dessus ne sont pas clos ou explicitement acceptés comme limites.
