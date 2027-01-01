@@ -4,7 +4,7 @@
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
 - Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
-- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 145 fichiers Markdown présents dans `docs/` sur la branche après ajout des index de sous-dossiers Research. Le comptage courant inclut aussi les pages de compatibilité ; il ne modifie pas le périmètre historique initial de 60 fichiers. Le comptage décrit l'état actuel de la branche et ne modifie pas le périmètre historique initial de 60 fichiers.
+- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 147 fichiers Markdown présents dans `docs/` sur la branche après ajout des index de sous-dossiers Research. Le comptage courant inclut aussi les pages de compatibilité ; il ne modifie pas le périmètre historique initial de 60 fichiers. Le comptage décrit l'état actuel de la branche et ne modifie pas le périmètre historique initial de 60 fichiers.
 - Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
 
 ## Synthèse
@@ -22,7 +22,7 @@
 
 ## État courant de l'arborescence sur la branche de travail
 
-Le comptage Git récursif effectué sur la tête courante de la branche donne **145 fichiers Markdown sous `docs/`**, dont `docs/README.md`. Il ne s'agit pas de 145 nouveaux documents de contenu : les chiffres incluent les archives, les index et les anciens chemins conservés comme alias.
+Le comptage Git récursif effectué sur la tête courante de la branche donne **147 fichiers Markdown sous `docs/`**, dont `docs/README.md`. Il ne s'agit pas de 145 nouveaux documents de contenu : les chiffres incluent les archives, les index et les anciens chemins conservés comme alias.
 
 | Dossier | Markdown sur la branche | Rôle courant |
 |---|---:|---|
@@ -31,7 +31,7 @@ Le comptage Git récursif effectué sur la tête courante de la branche donne **
 | `architecture/` | 2 | Arborescence cible préservée et index d'architecture. |
 | `archive/` | 8 | Sept instantanés historiques et leur index. |
 | `audits/` | 5 | Inventaire, matrice de migration, audit pré-production archivé et index. |
-| `deployment/` | 38 | Parcours VPS, Render, Vercel, références plateforme et règles communes. |
+| `deployment/` | 40 | Parcours VPS, Render, Vercel, Quick Starts et références plateforme. |
 | `getting-started/` | 2 | Démarrage local et guide de développement. |
 | `onrender/` | 5 | Anciens chemins de référence conservés comme compatibilité. |
 | `operations/` | 42 | Concepts, base, fournisseurs, incidents, sauvegarde/restauration, contenu et alias historiques. |
