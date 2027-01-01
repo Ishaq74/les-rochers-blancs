@@ -4,25 +4,15 @@ Ce répertoire conserve les recherches, extraits et vérifications de sources. C
 
 ## Plateformes
 
-### Render
-
-- [Health checks, erreurs et domaines](platforms/render/health-checks.md).
-- [PostgreSQL, connexions, TLS et sauvegardes](platforms/render/postgres.md).
-- [Web Service, Docker, déploiements et configuration](platforms/render/web-service.md).
-
-### Vercel
-
-- [Sources primaires Vercel et adaptateur Astro](platforms/vercel/primary-sources.md).
-
-### VPS et IONOS
-
-- [VPS IONOS et sources Cloud](platforms/vps/ionos.md) — distingue les éléments documentés pour IONOS Cloud des offres VPS grand public.
+- [Render](platforms/render/README.md) — health checks, Postgres et Web Service.
+- [Vercel](platforms/vercel/README.md) — projet, adaptateur Astro, runtime et stockage.
+- [VPS / IONOS](platforms/vps/README.md) — sources IONOS Cloud et limites de leur périmètre.
 
 ## Conformité, juridique et architecture
 
-- [Conformité de facturation française](compliance/french-invoicing.md).
-- [Sources de l'identité légale](legal/identity-sources.md).
-- [Références de projets Astro](architecture/astro-reference-repositories.md).
+- [Conformité de facturation française](compliance/README.md).
+- [Sources d'identité légale](legal/README.md).
+- [Références de projets Astro](architecture/README.md).
 
 ## Règles de lecture
 

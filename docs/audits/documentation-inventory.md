@@ -4,7 +4,7 @@
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
 - Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
-- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 107 fichiers Markdown présents dans `docs/` sur la branche de travail après ajout des index, runbooks, références Render regroupées, références de configuration canoniques et archives. Les 47 ajouts ne doivent pas être confondus avec l'inventaire historique.
+- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 138 fichiers Markdown présents dans `docs/` sur la branche après ajout des parcours Getting Started, des références centrales, des sous-index Operations, des destinations Research et des pages de compatibilité. Le comptage décrit l'état actuel de la branche et ne modifie pas le périmètre historique initial de 60 fichiers.
 - Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
 
 ## Synthèse
@@ -61,7 +61,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | `deployment/RENDER-DE-A-Z.md` | **Fait sur la branche** : remplacé par un document historique averti qui renvoie vers installation, mise à jour et reconstruction séparées ; le détail opératoire canonique est dans `deployment/render/`. |
 | `deployment/from-zero.md` | **Fait sur la branche** : page historique conservant les anciennes ancres et renvoyant aux runbooks Render canoniques. |
 | `deployment/known-limits.md` | **Fait sur la branche** : limites classées par hébergement, base/migrations, stockage, facturation et exploitation. |
-| `deployment/pre-prod-audit.md` | **Fait sur la branche** : rapport archivé sous `audits/pre-prod-audit-2026-12-18.md` ; l'ancien chemin reste une page de compatibilité qui conserve ses ancres. |
+| `deployment/pre-prod-audit.md` | **Fait sur la branche** : rapport archivé sous `audits/2026-12-pre-production.md` ; l'ancien chemin reste une page de compatibilité qui conserve ses ancres. |
 | `deployment/verification.md` | **Fait sur la branche** : séparation entre preuve CI, validation hébergée et tests manuels à faire. |
 
 ### Références Render — 5 fichiers
@@ -79,7 +79,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | Fichier | Devenir proposé |
 |---|---|
 | `operations/index.md` | **Fait sur la branche** : index centré sur maintenance et incidents ; les déploiements pointent vers `deployment/`. |
-| `operations/learn.md` | **Partiellement fait** : recentré sur l'exploitation post-déploiement ; anciennes ancres Learn maintenues comme liens de compatibilité. Concepts déplacés vers `deployment/shared/` et runbooks plateforme. |
+| `operations/learn.md` | **Partiellement fait** : recentré sur l'exploitation post-déploiement ; anciennes ancres Learn maintenues comme liens de compatibilité. Concepts canoniques séparés sous `operations/concepts/`; les anciennes ancres Learn sont conservées comme renvois. |
 | `operations/redirects.txt` | Conserver temporairement comme inventaire de compatibilité ; vérifier qu'un mécanisme de redirection réel le consomme avant de lui attribuer cet effet. |
 | `operations/urls.txt` | Conserver comme registre de liens si le script en dépend ; documenter son format et éviter qu'il devienne une seconde source éditoriale. |
 | `operations/guides/appliquer-une-migration.md` | **Réécrit sur la branche** : sauvegarde, distinction base neuve/historique, migrations, variables d'environnement et risques de rollback ; les commandes tiennent compte des options `--env-file`. |
@@ -90,36 +90,36 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | `operations/guides/renseigner-les-mentions-legales.md` | **Réécrit sur la branche** : édition CMS séparée de la validation juridique/fiscale. |
 | `operations/guides/sauvegarder-et-restaurer.md` | **Réécrit sur la branche** : la sauvegarde Compose ne couvre que PostgreSQL ; uploads et factures doivent avoir un plan séparé ; restauration explicitement à tester. |
 | `operations/guides/verifier-la-base-render.md` | **Réécrit sur la branche** : `SITE_URL` est canonique, `BETTER_AUTH_URL` seulement un alias ; distinction entre body de health check et en-têtes HTTP. |
-| `operations/reference/ASTRO_ADAPTER.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/ASTRO_ADAPTER.md`, désormais canonique. |
-| `operations/reference/BETTER_AUTH_SECRET.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/BETTER_AUTH_SECRET.md`, désormais canonique. |
-| `operations/reference/DATABASE_URL.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DATABASE_URL.md`, désormais canonique. |
-| `operations/reference/DB_WAIT_DELAY_MS.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DB_WAIT_DELAY_MS.md`, désormais canonique. |
-| `operations/reference/DB_WAIT_MAX_ATTEMPTS.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/DB_WAIT_MAX_ATTEMPTS.md`, désormais canonique. |
-| `operations/reference/HOST.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/HOST.md`, désormais canonique. |
-| `operations/reference/PGSSLMODE.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/PGSSLMODE.md`, désormais canonique. |
-| `operations/reference/PORT.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/PORT.md`, désormais canonique. |
-| `operations/reference/SITE_URL.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/SITE_URL.md`, désormais canonique. |
-| `operations/reference/UPLOADS_DIR.md` | Ancien chemin conservé comme renvoi vers `deployment/shared/reference/UPLOADS_DIR.md`, désormais canonique. |
-| `operations/reference/pnpm-check-migrations.md` | Garder dans la référence des commandes de développement/CI, pas dans les variables de configuration. |
-| `operations/reference/pnpm-db-baseline.md` | Garder dans la référence des commandes DB ; mettre en évidence les préconditions strictes et le refus sur schéma partiel. |
-| `operations/reference/pnpm-db-check.md` | Garder dans la référence des commandes DB. |
-| `operations/reference/pnpm-db-migrate.md` | Garder dans la référence des commandes DB ; avertir des effets sur le schéma. |
-| `operations/reference/pnpm-db-seed.md` | Garder dans la référence des commandes DB ; distinguer données de démonstration et données de production. |
-| `operations/reference/pnpm-db-wait.md` | Garder dans la référence des commandes DB ; préciser timeout et comportement d'échec. |
-| `operations/reference/pnpm-seed-admin.md` | Garder dans la référence des commandes DB/admin ; préciser le caractère bootstrap et la gestion du secret. |
+| `operations/reference/ASTRO_ADAPTER.md` | Ancien chemin conservé comme renvoi vers `docs/reference/runtime-configuration.md#astro-adapter`. |
+| `operations/reference/BETTER_AUTH_SECRET.md` | Ancien chemin conservé comme renvoi vers la section `BETTER_AUTH_SECRET` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/DATABASE_URL.md` | Ancien chemin conservé comme renvoi vers la section `DATABASE_URL` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/DB_WAIT_DELAY_MS.md` | Ancien chemin conservé comme renvoi vers la section `DB_WAIT_DELAY_MS` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/DB_WAIT_MAX_ATTEMPTS.md` | Ancien chemin conservé comme renvoi vers la section `DB_WAIT_MAX_ATTEMPTS` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/HOST.md` | Ancien chemin conservé comme renvoi vers la section `HOST` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/PGSSLMODE.md` | Ancien chemin conservé comme renvoi vers la section `PGSSLMODE` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/PORT.md` | Ancien chemin conservé comme renvoi vers la section `PORT` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/SITE_URL.md` | Ancien chemin conservé comme renvoi vers la section `SITE_URL` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/UPLOADS_DIR.md` | Ancien chemin conservé comme renvoi vers la section `UPLOADS_DIR` de `docs/reference/runtime-configuration.md`. |
+| `operations/reference/pnpm-check-migrations.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
+| `operations/reference/pnpm-db-baseline.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
+| `operations/reference/pnpm-db-check.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
+| `operations/reference/pnpm-db-migrate.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
+| `operations/reference/pnpm-db-seed.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
+| `operations/reference/pnpm-db-wait.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
+| `operations/reference/pnpm-seed-admin.md` | Ancien chemin conservé comme renvoi vers la section dédiée de `docs/reference/commands.md`. |
 
 ### Recherche et sources — 8 fichiers
 
 | Fichier | Devenir proposé |
 |---|---|
-| `research/french-invoicing-compliance.md` | Conserver comme recherche datée ; séparer les conclusions validées des notes exploratoires et actualiser les références réglementaires. |
-| `research/legal-identity-sources.md` | Conserver comme registre de sources ; vérifier dates et autorité des sources. |
-| `research/reference-repos-astro.md` | Conserver comme recherche technique ; ne pas présenter les dépôts tiers comme garanties de compatibilité. |
-| `research/render-health-primary.md` | Conserver comme dossier de sources ; extraire les règles opératoires actuelles dans le guide Render. |
-| `research/render-postgres-primary.md` | Conserver comme dossier de sources ; vérifier la fraîcheur des limites de plans et de sauvegarde. |
-| `research/render-web-service-primary.md` | Conserver comme dossier de sources ; extraire les étapes utiles sans dupliquer l'intégralité des pages de référence. |
-| `research/vercel-primary.md` | Conserver comme dossier de sources ; distinguer documentation plateforme et compatibilité effective de l'application. |
-| `research/vps-ionos-primary.md` | Conserver comme dossier de sources ; clarifier le périmètre IONOS Cloud versus VPS grand public. |
+| `research/french-invoicing-compliance.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/compliance/french-invoicing.md`. Relecture critique intégrale encore requise. |
+| `research/legal-identity-sources.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/legal/identity-sources.md`. Relecture critique intégrale encore requise. |
+| `research/reference-repos-astro.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/architecture/astro-reference-repositories.md`. Relecture critique intégrale encore requise. |
+| `research/render-health-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/health-checks.md`. Relecture critique intégrale encore requise. |
+| `research/render-postgres-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/postgres.md`. Relecture critique intégrale encore requise. |
+| `research/render-web-service-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/web-service.md`. Relecture critique intégrale encore requise. |
+| `research/vercel-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/vercel/primary-sources.md`. Relecture critique intégrale encore requise. |
+| `research/vps-ionos-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/vps/ionos.md`. Relecture critique intégrale encore requise. |
 
 ## Constats transverses initiaux et traitement
 
@@ -164,35 +164,35 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 
 ## Contrôle documentaire
 
-Le script `scripts/check-ops-docs.ts` a été réaligné sur les règles actuelles :
-- parcours récursif de Markdown dans `docs/` et prise en compte du README racine pour les liens ;
-- liens relatifs, ancres, dossiers indexés et blocs de code non fermés ;
-- couverture d'un ensemble explicite de commandes et variables de référence ;
-- validation des destinations du manifeste `redirects.txt` ;
-- comparaison du registre `urls.txt` avec les pages et ancres existantes.
+Le nouveau contrôle `scripts/check-docs.ts` remplace progressivement le périmètre étroit de l'ancien script :
+- parcours récursif des Markdown sous `docs/`, plus README racine, AGENTS, standards et glossaire ;
+- liens locaux relatifs et root-relative `/docs/`, ancres de titres et dossiers indexés ;
+- fences équilibrées sans liste fermée de langages ;
+- commande `pnpm check:docs`, appelée individuellement dans le workflow avant `pnpm audit` et à la fin de `pnpm check`.
 
-Limites restantes du script : il ne valide pas le contenu technique des commandes, les liens externes, les syntaxes de liens Markdown de référence, ni le comportement des déploiements. Son exécution en CI sur cette branche n'est pas encore confirmée.
+Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Il doit encore être exécuté et ses faux positifs/cas réels traités avant retrait de l'ancien `check-ops-docs.ts` et de ses manifestes.
 
 ## État de réalisation au moment de cette révision
 
-- Architecture et index de navigation : implémentés sur la branche.
-- Runbooks distincts VPS, Render et Vercel : rédigés sur la branche.
-- Anciennes entrées de déploiement : converties en pages de compatibilité ou historiques ; aucune information applicative n'est supprimée de `main`.
-- Matrice de devenir des 60 fichiers initiaux : renseignée.
-- Relecture intégrale des huit dossiers de recherche et de toutes les références métier : encore incomplète.
-- Contrôle automatisé : le script a été réécrit, mais n'a pas encore été exécuté par `pnpm check:ops-docs` sur la tête courante. Le run GitHub Actions du 1er janvier 2027 s'est arrêté à `pnpm audit` avec 13 vulnérabilités signalées (2 high, 9 moderate, 2 low), avant `pnpm check`. Le PR ne modifie ni `package.json`, ni `pnpm-lock.yaml`, ni le workflow ; ces alertes proviennent donc de l'arbre de dépendances déjà présent sur `main`. Ne pas déclarer la CI verte.
-- Vérification réelle : Docker/Compose complet, Render, Vercel runtime, VPS réel, restauration base + fichiers et bootstrap admin Compose restent à exécuter.
+- Carte globale, Getting Started, index Architecture/ADR/Agents/Audits/Research, et index Deployment : mis en place.
+- Références variables et commandes regroupées sous `docs/reference/` ; les anciens chemins sont des stubs vers les ancres centrales.
+- Operations réparti par concepts, base, incidents, sauvegarde/restauration et contenu ; anciens chemins `guides/` conservés comme renvois.
+- Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
+- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances ; aucun résultat de workflow sur la nouvelle tête n'est encore disponible. Le run précédent sur l'ancienne tête s'arrêtait à `pnpm audit` (13 vulnérabilités : 2 high, 9 moderate, 2 low). L'audit n'a pas été contourné et aucune dépendance n'a été volontairement montée de version.
+- La revue critique intégrale des huit dossiers de recherche et la revue d'exhaustivité des variables lues par le code restent nécessaires.
+- Docker Compose complet, bootstrap admin, restauration PostgreSQL + fichiers et qualification VPS/Render/Vercel réels restent non testés.
 
 Cet audit reste un document vivant. Il ne faut pas afficher un taux de complétion de 99 % tant que les éléments ci-dessus ne sont pas clos ou explicitement acceptés comme limites.
 
 ## Limites de cet audit
 
-Cet inventaire est complet sur le plan des chemins (60/60 fichiers Markdown sous `docs/`). Il ne constitue pas encore une revue ligne par ligne ni une validation d'exécution de chacun des 60 documents. Les déplacements, fusions et suppressions sont donc des décisions proposées, pas des opérations déjà réalisées. Avant de supprimer une page ou de fusionner un contenu, comparer son texte intégral, ses liens entrants et les références de code/CI qui la consomment.
+L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de référence audité, pas à l'état courant de la branche. Sur la branche de travail, le dépôt contient maintenant 138 pages Markdown sous `docs/`, y compris les destinations canoniques et les stubs de compatibilité. Cette refonte ne constitue pas une relecture ligne par ligne ni une validation d'exécution de chacun des documents. Avant de supprimer un stub, comparer son texte source, ses liens entrants et les références de code/CI qui le consomment.
 
 ## Travaux restants avant une fusion sereine
 
-1. Terminer la relecture critique intégrale des huit dossiers de recherche et des références métier/réglementaires, en vérifiant les dates, les autorités des sources et les conclusions reprises dans les runbooks.
-2. Faire exécuter `pnpm check:ops-docs` et `pnpm check` sur la tête courante. Le run actuel s'arrête avant ces étapes à cause de `pnpm audit` ; résoudre ou accepter explicitement les vulnérabilités préexistantes sans les masquer.
-3. Construire et démarrer la stack Docker Compose sur un environnement jetable ; vérifier `migrate`, le bootstrap admin, les volumes, Caddy et la restauration PostgreSQL + fichiers.
-4. Qualifier les procédures sur de vrais environnements VPS, Render et Vercel si ces cibles doivent être annoncées comme production-ready. Le statut actuel reste celui d'une documentation de déploiement avec limites de validation explicites.
-5. Une fois les contrôles passés, relire le diff final et fusionner en squash ; supprimer la branche de travail si l'outil d'administration du dépôt permet cette action.
+1. Exécuter `pnpm check:docs` sur la tête courante et corriger toutes les erreurs de liens/ancres/fences ; vérifier que l'étape dédiée du workflow se déclenche.
+2. Exécuter `pnpm check` et `pnpm check:migrations` après le contrôle documentaire ; le workflow de l'ancienne tête restait bloqué sur `pnpm audit` avec 13 alertes. Résoudre ou accepter explicitement ces vulnérabilités sans baisser le seuil ni masquer l'audit.
+3. Terminer la revue critique des huit corpus Research et la revue des lectures d'environnement du code contre la référence centrale.
+4. Construire et démarrer Docker Compose sur un hôte jetable ; vérifier migration, bootstrap admin, volumes, health checks, Caddy, emails et restauration PostgreSQL + fichiers.
+5. Faire qualifier les procédures sur les VPS, Render et Vercel réels si ces cibles doivent être annoncées comme production-ready.
+6. Relire le diff final, rendre la PR prête uniquement lorsque les portes de validation sont closes, puis fusionner en squash ; supprimer la branche si souhaité.

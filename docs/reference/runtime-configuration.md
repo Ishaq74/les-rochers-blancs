@@ -11,7 +11,7 @@ Cette page est la référence centrale des variables de configuration. Les parco
 
 ## Inventaire des noms déclarés dans `.env.example`
 
-Le tableau recense les noms rencontrés dans le fichier d'exemple, y compris les options commentées. La colonne de catégorie facilite la navigation ; le fichier d'exemple et les sections détaillées restent la source de valeur et de comportement.
+Le tableau d'inventaire ci-dessous est complété par le catalogue détaillé des autres variables plus bas. Les lignes commentées désignent des options ou exemples facultatifs ; elles ne sont pas nécessairement injectées à chaque démarrage.
 
 | Variable | Domaine |
 |---|---|
@@ -112,13 +112,53 @@ UPLOADS_DIR=/srv/les-rochers-blancs/uploads
 
 Répertoire d'écriture des fichiers envoyés depuis l'administration. Sur un VPS, il doit être persistant et accessible en écriture au compte de service. Sur une plateforme serverless, le filesystem local n'est pas un stockage durable.
 
-## Variables liées à une plateforme ou à un service
+## Autres variables de configuration présentes dans le catalogue
 
+Le tableau ci-dessous complète les sections détaillées ci-dessus. Il reprend les noms déclarés ou commentés dans `.env.example` et les paramètres pris en charge par les runbooks. Les lignes commentées sont facultatives ou illustratives ; elles ne sont pas toutes nécessaires sur chaque plateforme.
+
+| Variable | Domaine | Rôle et précaution |
+|---|---|---|
+| `ADMIN_EMAIL` | Bootstrap admin | Adresse du compte ciblé par le bootstrap administrateur ; contrôler qu'elle ne désigne pas déjà un compte ordinaire. |
+| `ADMIN_NAME` | Bootstrap admin | Nom facultatif du nouveau compte administrateur. |
+| `ADMIN_PASSWORD` | Secret bootstrap admin | Mot de passe temporaire du bootstrap ; le script accepte 12 à 128 caractères. Ne pas le stocker dans Git. |
+| `ADMIN_PASSWORD_FILE` | Secret bootstrap admin | Chemin d'un fichier contenant le mot de passe ; le fichier doit être monté et lisible dans le conteneur ou processus. |
+| `ALLOW_LEGACY_UPLOAD_FALLBACK` | Uploads | Opt-in permettant la lecture historique depuis `public/uploads` quand `UPLOADS_DIR` est défini. |
+| `BREVO_API_KEY` | Email | Clé secrète API Brevo, utilisée seulement si `SMTP_PROVIDER=BREVO`. |
+| `CONTACT_EMAIL` | Email | Adresse de destination des notifications de contact. |
+| `INVOICE_DOCUMENTS_DIR` | Facturation et stockage | Répertoire durable des documents de facturation, distinct des uploads publics. |
+| `INVOICE_ISSUER_ADDRESS` | Identité facturation | Adresse de l'émetteur ; confirmer avec le propriétaire. |
+| `INVOICE_ISSUER_CITY` | Identité facturation | Ville de l'émetteur ; confirmer avec le propriétaire. |
+| `INVOICE_ISSUER_COUNTRY` | Identité facturation | Code pays de l'émetteur ; exemple fourni `FR`. |
+| `INVOICE_ISSUER_EMAIL` | Identité facturation | Email de l'émetteur utilisé par le pipeline de facturation. |
+| `INVOICE_ISSUER_NAME` | Identité facturation | Nom légal/commercial de l'émetteur ; confirmer avant émission. |
+| `INVOICE_ISSUER_POSTAL_CODE` | Identité facturation | Code postal de l'émetteur ; confirmer avec le propriétaire. |
+| `INVOICE_ISSUER_SIREN` | Identité facturation | Identifiant légal ; reste absent/null tant qu'il n'est pas configuré et vérifié. |
+| `INVOICE_ISSUER_VAT_ID` | Identité facturation | Identifiant TVA ; reste absent/null tant qu'il n'est pas configuré et vérifié. |
+| `INVOICE_SCHEMAS_DIR` | Validation facture | Chemin facultatif vers les artefacts XSD/Schematron locaux pour validation officielle. |
+| `NODE_ENV` | Runtime | Le Dockerfile fixe `production` dans l'image runtime. Dans un run local non Docker, la valeur par défaut est `development` ; ne pas écraser le réglage de l'image par inadvertance. |
+| `POSTGRES_PASSWORD` | PostgreSQL Compose | Secret exigé par le service `db` local ; doit correspondre au mot de passe encodé dans `DATABASE_URL`. |
+| `PUBLIC_ORIGIN` | SSR / authentification | Fallback facultatif pour le client auth quand `window` est indisponible ; `SITE_URL` reste l'origine canonique. |
+| `RESEND_API_KEY` | Email | Clé secrète API Resend, utilisée seulement si `SMTP_PROVIDER=RESEND`. |
+| `SAXON_CP` | Validation facture | Classpath facultatif pour Saxon HE, qui exécute le Schematron EN 16931. |
+| `SMTP_FROM_EMAIL` | Email | Adresse expéditeur des emails transactionnels. |
+| `SMTP_FROM_NAME` | Email | Nom affiché de l'expéditeur des emails transactionnels. |
+| `SMTP_HOST` | Email SMTP | Hôte SMTP obligatoire quand `SMTP_PROVIDER=NODEMAILER`. |
+| `SMTP_PASS` | Secret SMTP | Mot de passe SMTP ; secret à conserver dans le gestionnaire de secrets. |
+| `SMTP_PORT` | Email SMTP | Port SMTP ; valeur illustrative par défaut 587 dans `.env.example`. |
+| `SMTP_PROVIDER` | Email | Backend `NODEMAILER`, `RESEND`, `BREVO` ou `LOG`. `LOG` écrit une outbox locale et ne délivre aucun message. |
+| `SMTP_SECURE` | Email SMTP | Indique TLS implicite pour SMTP ; `true` correspond typiquement au port 465, false au STARTTLS. |
+| `SMTP_TEST_TO` | Email SMTP | Adresse destinataire d'un email de test SMTP. |
+| `SMTP_USER` | Secret SMTP | Identifiant SMTP ; traiter comme secret selon le fournisseur. |
+| `TRUSTED_PROXY_IPS` | Réseau et sécurité | Liste séparée par virgules d'IP de reverse proxies explicitement approuvés ; ne pas copier une valeur Compose vers un VPS sans vérifier le pair réel. |
+| `VERAPDF_PATH` | Validation facture | Chemin absolu facultatif vers l'exécutable veraPDF pour la validation PDF/A. |
+
+## Alias et variables de services
+
+- `BETTER_AUTH_URL` est un alias historique déprécié, mentionné dans `.env.example` mais non proposé comme variable principale. Il n'est lu que lorsque `SITE_URL` est absent.
+- `ADMIN_PASSWORD_FILE` est accepté par le bootstrap admin même si l'exemple de fichier montre surtout `ADMIN_PASSWORD`; le fichier doit être monté et lisible dans le processus.
 - `APP_UPSTREAM` est consommée par le `Caddyfile` pour définir le serveur amont ; ce n'est pas une variable applicative de `.env.example`. Voir [VPS Node/systemd](../deployment/vps/node-systemd.md).
-- `TRUSTED_PROXY_IPS` ne doit contenir que les proxys réellement maîtrisés. Ne copiez pas automatiquement l'allowlist Compose sur un VPS.
-- `INVOICE_DOCUMENTS_DIR` doit être traité comme un stockage durable distinct des uploads publics.
-- `SMTP_PROVIDER=LOG` journalise sans délivrer. Les flux qui nécessitent un email doivent disposer d'un fournisseur réel et être testés.
-- Les paramètres vendeur `INVOICE_ISSUER_*` sont des données de configuration à confirmer par le propriétaire ; les exemples ne constituent pas une validation légale ou fiscale.
+- Les noms et les exemples sont recensés dans `.env.example`. Cette table n'affirme pas que chaque clé est obligatoire sur chaque cible.
+
 
 ## Règles de propriété
 
