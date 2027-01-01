@@ -189,11 +189,10 @@ Cet audit reste un document vivant. Il ne faut pas afficher un taux de compléti
 
 Cet inventaire est complet sur le plan des chemins (60/60 fichiers Markdown sous `docs/`). Il ne constitue pas encore une revue ligne par ligne ni une validation d'exécution de chacun des 60 documents. Les déplacements, fusions et suppressions sont donc des décisions proposées, pas des opérations déjà réalisées. Avant de supprimer une page ou de fusionner un contenu, comparer son texte intégral, ses liens entrants et les références de code/CI qui la consomment.
 
-## Ordre de traitement
+## Travaux restants avant une fusion sereine
 
-1. Finaliser la revue de fond des contenus et de leurs dépendances.
-2. Stabiliser les pages communes : configuration, base/migrations, stockage, sauvegardes et vérification.
-3. Établir les parcours VPS, Render et Vercel avec les niveaux de preuve clairement indiqués.
-4. Migrer les pages, conserver des pointeurs temporaires et mettre à jour tous les liens entrants.
-5. Adapter `check-ops-docs.ts` à l'architecture retenue sans imposer de liens artificiels.
-6. Exécuter les contrôles documentaires et les tests pertinents ; consigner ce qui n'a pas pu être vérifié sur un hébergeur réel.
+1. Terminer la relecture critique intégrale des huit dossiers de recherche et des références métier/réglementaires, en vérifiant les dates, les autorités des sources et les conclusions reprises dans les runbooks.
+2. Faire exécuter `pnpm check:ops-docs` et `pnpm check` sur la tête courante. Le run actuel s'arrête avant ces étapes à cause de `pnpm audit` ; résoudre ou accepter explicitement les vulnérabilités préexistantes sans les masquer.
+3. Construire et démarrer la stack Docker Compose sur un environnement jetable ; vérifier `migrate`, le bootstrap admin, les volumes, Caddy et la restauration PostgreSQL + fichiers.
+4. Qualifier les procédures sur de vrais environnements VPS, Render et Vercel si ces cibles doivent être annoncées comme production-ready. Le statut actuel reste celui d'une documentation de déploiement avec limites de validation explicites.
+5. Une fois les contrôles passés, relire le diff final et fusionner en squash ; supprimer la branche de travail si l'outil d'administration du dépôt permet cette action.
