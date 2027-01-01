@@ -22,10 +22,10 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 
 | Contrôle attendu | Réalisation | État |
 |---|---|---|
-| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Dernier passage connu vert : workflow #53168893209, commit `92f5727e7654b3e63572b580453623124e85317f` ; nouveau passage requis après les corrections de ce commit. |
-| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Dernier passage connu vert : 148 fichiers Markdown contrôlés par workflow #53168893209 ; nouveau passage requis après les corrections de ce commit |
-| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Dernier passage connu vert : 148 fichiers Markdown, aucun lien local, ancre ou fence en erreur, workflow #53168893209 ; nouveau passage requis après les corrections de ce commit |
-| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré après les contrôles verts du nouveau vérificateur ; le CI du commit suivant doit confirmer les liens des notes révisées |
+| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert en CI : workflow #53170619753, commit `8cb0461fcd27268707ead1329200b58c98016a7a`. |
+| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert en CI : 148 fichiers Markdown contrôlés par workflow #53170619753 sur le commit `8cb0461fcd27268707ead1329200b58c98016a7a`. |
+| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert en CI : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`, workflow #53170619753, commit `8cb0461fcd27268707ead1329200b58c98016a7a`. |
+| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré après les contrôles verts du nouveau vérificateur, confirmés par le workflow #53170619753. |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
 
 ## Sécurité des commandes de seed
@@ -34,7 +34,7 @@ La revue de `scripts/seed.ts`, `scripts/seed-manifest.ts` et `src/database/data/
 
 ## Blocages et validations opérationnelles — non déclarées faites
 
-Le workflow #53168893209 sur le commit `92f5727e7654b3e63572b580453623124e85317f` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. Le contrôle documentaire a réussi juste avant : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé. Le nouveau commit de revue documentaire doit relancer ce workflow avant de considérer les contrôles documentaires comme à jour.
+Le workflow #53170619753 sur le commit `8cb0461fcd27268707ead1329200b58c98016a7a` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. Le contrôle documentaire a réussi juste avant : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé.
 
 | Sujet | Preuve nécessaire avant de déclarer validé |
 |---|---|
