@@ -84,12 +84,14 @@ Le tableau du §6 décrit l'avant-tranche. Ce qui est désormais livré et fusio
 | Concern | État local | Où regarder |
 | --- | --- | --- |
 | Blog | Pages publiques `/[lang]/blog`, `/[lang]/blog/category/[slug]`, `/[lang]/blog/[...slug]`, catégories traduites, `BlogPosting` JSON-LD et cocon sémantique `fr/en/ar/zh` | `src/pages/[lang]/blog/`, `src/modules/blog/` |
-| Seed | Données numérotées, manifest ordonné, runner générique idempotent | `src/database/data/`, `scripts/seed-manifest.ts`, `tests/unit/database/seed-manifest.test.ts` |
+| Seed | Données numérotées, manifeste ordonné et runner déterministe ; le rejeu remplace les lignes gérées par les clés naturelles du manifeste | `src/database/data/`, `scripts/seed-manifest.ts`, `tests/unit/database/seed-manifest.test.ts` |
 | Commentaires | `submitComment` (honeypot) et `CommentThread` publics, modération admin | `src/modules/blog/actions`, `src/modules/blog/components/ui` |
 | Avis / réactions | `post_reviews`, votes utiles, `post_reactions` (une réaction par compte), barre de partage | `src/db/schema.ts`, `drizzle/0000_init.sql` (migration initiale unique), `src/modules/blog/components/single` |
 | SEO rédactionnel | Skill dédié, titres 60–80 caractères, intro Who/What/When/Where/Why | `.agents/skills/seo-writing/SKILL.md` |
 
 La galerie autonome a elle aussi été complétée : textes alternatifs et légendes localisées, seed déterministe, JSON-LD `ImageGallery` et lien dans la navbar. Le carrousel de la section chambres utilisait déjà ces images. `BLOG_TODO.md` a été supprimé : ses points sont traités. Aucun écart fonctionnel documenté ne reste ouvert. Les conventions apprises sont désormais dans les skills `.agents/skills/{database,design-system,seo-writing}/`.
+
+**Caveat ajouté après la revue des seeds du 29 décembre 2026 :** « déterministe » ne signifie pas « non destructif ». Le runner de ce dépôt supprime puis réinsère les lignes correspondant aux clés naturelles du manifeste ; un rejeu peut donc remplacer une personnalisation CMS portée par ces mêmes lignes. Les commandes et les préconditions de sauvegarde sont documentées dans [la référence des commandes](../../reference/commands.md) et [la note sur les données seed](../../operations/concepts/reference-data-and-seed.md). Ce correctif de lecture ne modifie pas le constat historique du 12 décembre.
 
 ## 8. DataView admin (2026-12-21)
 

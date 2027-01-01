@@ -4,6 +4,8 @@
 
 Date : 2026-12-16. Périmètre : reconstruction « from zero » d'une base Render Postgres. Recherche **uniquement** sur les pages officielles `render.com/docs` : aucun blog, aucune source secondaire, aucune supposition. Chaque affirmation est rattachée à une clé de source ; les passages entre guillemets sont les **phrases exactes** de la documentation (en anglais), reproduites telles quelles.
 
+**Revalidation ciblée du 2027-01-01 :** la [documentation officielle Render Postgres Recovery and Backups](https://render.com/docs/postgresql-backups) a été reconsultée. Elle confirme PITR pour les bases payantes avec une fenêtre de trois jours sur Hobby et sept jours sur Pro ou supérieur ; elle confirme également une rétention de sept jours pour les exports logiques et l'absence d'exports logiques gérés pour les bases Free. Cela ne remplace pas un test de restauration sur une base et des fichiers de l'application.
+
 > Les pages sont aussi servies en Markdown à `<URL>.md` (ex. `https://render.com/docs/postgresql-backups.md`) ; les URL citées ci-dessous sont les URL canoniques demandées. Aucune page `api-docs.render.com` ni `dashboard.render.com` n'a été ouverte : seules les pages `render.com/docs` l'ont été.
 
 ## Liste des sources

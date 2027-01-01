@@ -4,6 +4,8 @@
 
 Date : 2026-12-16, complétée le 19 décembre 2026. Périmètre : **document de recherche**. Les sections 1 à 6 et 8 utilisent uniquement des pages primaires officielles `render.com/docs` ; la section 7 ajoute un article officiel Render et la documentation officielle Cloudflare pour l'adresse client. Aucun blog ni wiki tiers. Chaque affirmation est rattachée à une URL exacte et, autant que possible, à la phrase exacte (en anglais) telle que publiée ; les choix d'implémentation du dépôt sont distingués des faits documentés. Les pages canoniques ont été récupérées dans leur rendu Markdown officiel (`https://render.com/docs/<slug>.md`) ; l'index officiel `https://render.com/llms.txt` a servi à retrouver les pages liées. Aucun libellé de champ ou de bouton n'est inventé : lorsqu'un libellé n'apparaît pas dans les pages lues, il est classé dans « Non documenté ici ».
 
+**Revalidation ciblée du 2027-01-01 :** les pages officielles [Web Services](https://render.com/docs/web-services) et [Deploying on Render](https://render.com/docs/deploys) ont été reconsultées. Elles confirment l'écoute requise sur `0.0.0.0` et le port par défaut `10000`, ainsi que le fait que les déploiements automatiques suivent la branche liée ; la documentation des déploiements précise que l'exception de zéro-downtime est notamment le service avec disque persistant. Les autres détails d'interface de cette recherche restent des observations datées : vérifier le dashboard réel avant une opération destructive.
+
 ## Liste des sources
 
 | Clé | Page primaire (URL canonique) | Rendu Markdown récupéré | Couverture |

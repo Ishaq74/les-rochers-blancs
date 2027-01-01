@@ -4,6 +4,8 @@
 
 Date : 2026-12-16. Question : pour une reconstruction « from zero » et pour diagnostiquer un déploiement Render bloqué sur « Waiting for internal health check », que disent **exactement** les docs officielles de Render ? Périmètre : recherche uniquement — aucun code, configuration, commit ni modification hors de ce fichier.
 
+**Revalidation ciblée du 2027-01-01 :** les pages officielles [Health Checks](https://render.com/docs/health-checks) et [Troubleshooting Your Deploy](https://render.com/docs/troubleshooting-deploys) ont été reconsultées. Elles confirment les éléments centraux de cette note : health check HTTP réussi en `2xx`/`3xx` sous cinq secondes, distinction entre nouveau déploiement et instance déjà en service, et exclusion du chemin de health check d'un rate limiter applicatif qui pourrait compter ces requêtes. Les autres détails historiques du plan Free, des domaines et de l'interface restent à revérifier avant une action sur le dashboard.
+
 Sources : pages **primaires** uniquement, sur `render.com/docs`. Chaque affirmation ci-dessous est rattachée à une source et cite une phrase **verbatim** (traduction française uniquement dans les commentaires, jamais à la place de la citation). Les pages ont été lues en rendu Markdown ; les URL `/docs/<page>.md` servent le même corps de documentation que les URL `/docs/<page>` indiquées.
 
 ## Liste des sources
