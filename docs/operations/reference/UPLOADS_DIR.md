@@ -1,5 +1,5 @@
 # UPLOADS_DIR
 
-> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — UPLOADS_DIR](../../deployment/shared/reference/UPLOADS_DIR.md).
+> Ancienne fiche conservée pour compatibilité.
 
-Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
+La référence canonique est [Configuration runtime et de build](../../reference/runtime-configuration.md#uploads-directory).

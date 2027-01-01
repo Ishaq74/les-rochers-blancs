@@ -1,11 +1,5 @@
-> Référence canonique de configuration. L'ancienne adresse `docs/operations/reference/PORT.md` est conservée comme renvoi de compatibilité.
-
 # PORT
 
-```text
-PORT=4321
-```
+> Ancienne fiche conservée pour compatibilité. La définition canonique est centralisée.
 
-`PORT` est le port d'écoute du serveur Node standalone. Le serveur compilé lit cette variable au démarrage ; sans valeur, il utilise le port par défaut de l'adaptateur. Sur un VPS, la valeur doit correspondre au port visé par le reverse proxy.
-
-Voir [Configuration commune](../configuration.md) et [références de déploiement](README.md).
+La référence complète est [Configuration runtime et de build](../../../reference/runtime-configuration.md#server-port) dans `docs/deployment/shared/reference/`, ou [la référence centrale](../../reference/runtime-configuration.md#server-port) depuis l'ancien chemin Operations.

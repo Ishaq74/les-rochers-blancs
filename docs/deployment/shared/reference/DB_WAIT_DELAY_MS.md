@@ -1,11 +1,5 @@
-> Référence canonique de configuration. L'ancienne adresse `docs/operations/reference/DB_WAIT_DELAY_MS.md` est conservée comme renvoi de compatibilité.
-
 # DB_WAIT_DELAY_MS
 
-```text
-DB_WAIT_DELAY_MS=2000
-```
+> Ancienne fiche conservée pour compatibilité. La définition canonique est centralisée.
 
-`DB_WAIT_DELAY_MS` est le délai en millisecondes entre deux tentatives de [`pnpm db:wait`](../../../operations/reference/pnpm-db-wait.md). La valeur doit être un entier non négatif ; sinon `pnpm db:wait` échoue immédiatement.
-
-Voir [Configuration commune](../configuration.md) et [références de déploiement](README.md).
+La référence complète est [Configuration runtime et de build](../../../reference/runtime-configuration.md#db-wait-delay-ms) dans `docs/deployment/shared/reference/`, ou [la référence centrale](../../reference/runtime-configuration.md#db-wait-delay-ms) depuis l'ancien chemin Operations.

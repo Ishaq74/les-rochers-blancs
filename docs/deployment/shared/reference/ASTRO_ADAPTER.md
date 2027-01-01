@@ -1,11 +1,5 @@
-> Référence canonique de configuration. L'ancienne adresse `docs/operations/reference/ASTRO_ADAPTER.md` est conservée comme renvoi de compatibilité.
-
 # ASTRO_ADAPTER
 
-```text
-ASTRO_ADAPTER=vercel
-```
+> Ancienne fiche conservée pour compatibilité. La définition canonique est centralisée.
 
-`ASTRO_ADAPTER` sélectionne l'adaptateur au moment du build. Sans valeur, le projet utilise `@astrojs/node` en mode `standalone`. Avec `vercel`, il utilise `@astrojs/vercel`. La variable est lue par la configuration Astro et n'affecte pas le runtime.
-
-Voir [Configuration commune](../configuration.md) et [références de déploiement](README.md).
+La référence complète est [Configuration runtime et de build](../../../reference/runtime-configuration.md#astro-adapter) dans `docs/deployment/shared/reference/`, ou [la référence centrale](../../reference/runtime-configuration.md#astro-adapter) depuis l'ancien chemin Operations.

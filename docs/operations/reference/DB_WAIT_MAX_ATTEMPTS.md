@@ -1,5 +1,5 @@
 # DB_WAIT_MAX_ATTEMPTS
 
-> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — DB_WAIT_MAX_ATTEMPTS](../../deployment/shared/reference/DB_WAIT_MAX_ATTEMPTS.md).
+> Ancienne fiche conservée pour compatibilité.
 
-Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
+La référence canonique est [Configuration runtime et de build](../../reference/runtime-configuration.md#db-wait-max-attempts).

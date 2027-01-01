@@ -1,5 +1,5 @@
 # BETTER_AUTH_SECRET
 
-> **Ancien chemin conservé pour compatibilité.** La fiche canonique se trouve désormais dans [Référence de configuration — BETTER_AUTH_SECRET](../../deployment/shared/reference/BETTER_AUTH_SECRET.md).
+> Ancienne fiche conservée pour compatibilité.
 
-Voir aussi [Configuration commune](../../deployment/shared/configuration.md).
+La référence canonique est [Configuration runtime et de build](../../reference/runtime-configuration.md#better-auth-secret).
