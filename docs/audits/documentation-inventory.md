@@ -101,8 +101,8 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 |---|---|
 | `operations/index.md` | **Fait sur la branche** : index centré sur maintenance et incidents ; les déploiements pointent vers `deployment/`. |
 | `operations/learn.md` | **Partiellement fait** : recentré sur l'exploitation post-déploiement ; anciennes ancres Learn maintenues comme liens de compatibilité. Concepts canoniques séparés sous `operations/concepts/`; les anciennes ancres Learn sont conservées comme renvois. |
-| `operations/redirects.txt` | Conserver temporairement comme inventaire de compatibilité ; vérifier qu'un mécanisme de redirection réel le consomme avant de lui attribuer cet effet. |
-| `operations/urls.txt` | Conserver comme registre de liens si le script en dépend ; documenter son format et éviter qu'il devienne une seconde source éditoriale. |
+| `operations/redirects.txt` | Retiré : aucun mécanisme de redirection HTTP ne consommait ce manifeste ; les anciennes pages utiles restent des stubs Markdown. |
+| `operations/urls.txt` | Retiré avec l'ancien vérificateur ; le nouveau contrôle résout directement les chemins et ancres des fichiers présents. |
 | `operations/guides/appliquer-une-migration.md` | **Réécrit sur la branche** : sauvegarde, distinction base neuve/historique, migrations, variables d'environnement et risques de rollback ; les commandes tiennent compte des options `--env-file`. |
 | `operations/guides/corriger-en-production.md` | **Réécrit sur la branche** : diagnostic non destructif, séparation contenu/code/schéma et limites du rollback. |
 | `operations/guides/deployer-sur-render.md` | **Fait sur la branche** : page de compatibilité, renvoie aux runbooks Render. |
@@ -151,8 +151,8 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 5. **Guides VPS/Vercel mal rangés — traité :** les pages sous `operations/guides/` sont des pointeurs de compatibilité vers `deployment/vps/` et `deployment/vercel/`.
 6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les anciens chemins `onrender/` restent des pointeurs.
 7. **README racine concurrent — traité :** le README racine renvoie vers l'index documentaire et garde les informations de développement local.
-8. **Contrôle documentaire trop restreint — script réécrit, exécution CI non confirmée :** le nouveau script parcourt récursivement `docs/` et prend en compte le README racine. Il contrôle les liens locaux, les ancres, les blocs de code, les références de commandes/variables, le manifeste d'alias et le registre d'URL. Il ne valide toujours pas l'exactitude technique des procédures, les liens externes ni les déploiements réels.
-9. **Manifestes d'URL — limite toujours présente :** `redirects.txt` et `urls.txt` sont des registres documentaires ; ils ne configurent aucune redirection HTTP.
+8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53162087544 sur le commit `d7fb7fc9c55901802f1a6bfe4b0157baa65c5d79` le 1er janvier 2027. Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
+9. **Anciens manifestes d'URL — retirés :** `urls.txt` et `redirects.txt` n'étaient consommés par aucun mécanisme de redirection réel ; ils ont été supprimés avec l'ancien vérificateur.
 10. **Périmètre IONOS — traité dans la documentation :** le guide distingue IONOS Cloud/DCD des offres VPS grand public et sépare ces détails du parcours générique Linux.
 
 
@@ -191,7 +191,7 @@ Le nouveau contrôle `scripts/check-docs.ts` remplace progressivement le périm�
 - fences équilibrées sans liste fermée de langages ;
 - commande `pnpm check:docs`, appelée individuellement dans le workflow avant `pnpm audit` et à la fin de `pnpm check`.
 
-Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Il doit encore être exécuté et ses faux positifs/cas réels traités avant retrait de l'ancien `check-ops-docs.ts` et de ses manifestes.
+Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé dans le workflow #53162087544 ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
 
 ## État de réalisation au moment de cette révision
 
@@ -199,7 +199,7 @@ Limites restantes : le nouveau script ne valide pas le contenu technique des pro
 - Références variables et commandes regroupées sous `docs/reference/` ; les anciens chemins sont des stubs vers les ancres centrales.
 - Operations réparti par concepts, base, incidents, sauvegarde/restauration et contenu ; anciens chemins `guides/` conservés comme renvois.
 - Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
-- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances ; aucun résultat de workflow sur la nouvelle tête n'est encore disponible. Le run précédent sur l'ancienne tête s'arrêtait à `pnpm audit` (13 vulnérabilités : 2 high, 9 moderate, 2 low). L'audit n'a pas été contourné et aucune dépendance n'a été volontairement montée de version.
+- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `d7fb7fc9c55901802f1a6bfe4b0157baa65c5d79` (workflow #53162087544). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
 - La revue critique intégrale des huit dossiers de recherche et la revue d'exhaustivité des variables lues par le code restent nécessaires.
 - Docker Compose complet, bootstrap admin, restauration PostgreSQL + fichiers et qualification VPS/Render/Vercel réels restent non testés.
 
@@ -211,8 +211,8 @@ L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de 
 
 ## Travaux restants avant une fusion sereine
 
-1. Exécuter `pnpm check:docs` sur la tête courante et corriger toutes les erreurs de liens/ancres/fences ; vérifier que l'étape dédiée du workflow se déclenche.
-2. Exécuter `pnpm check` et `pnpm check:migrations` après le contrôle documentaire ; le workflow de l'ancienne tête restait bloqué sur `pnpm audit` avec 13 alertes. Résoudre ou accepter explicitement ces vulnérabilités sans baisser le seuil ni masquer l'audit.
+1. Traiter ou accepter explicitement les 13 vulnérabilités qui bloquent `pnpm audit` (2 high, 9 moderate, 2 low) ; ne pas baisser le seuil ni masquer l'audit. Le contrôle `pnpm check:docs` est déjà vert sur le dernier commit testé.
+2. Une fois l'audit passé, exécuter `pnpm check:migrations`, `pnpm check` et les builds Node/Vercel sur la tête finale.
 3. Terminer la revue critique des huit corpus Research et la revue des lectures d'environnement du code contre la référence centrale.
 4. Construire et démarrer Docker Compose sur un hôte jetable ; vérifier migration, bootstrap admin, volumes, health checks, Caddy, emails et restauration PostgreSQL + fichiers.
 5. Faire qualifier les procédures sur les VPS, Render et Vercel réels si ces cibles doivent être annoncées comme production-ready.

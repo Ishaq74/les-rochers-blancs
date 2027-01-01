@@ -34,7 +34,6 @@
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx --env-file=.env scripts/check-migrations.ts",
     "check:docs": "tsx scripts/check-docs.ts",
-    "check:ops-docs": "tsx scripts/check-ops-docs.ts",
     "check:contrast": "tsx scripts/check-contrast.ts",
     "qa:smoke": "node --env-file=.env scripts/qa-smoke.mjs",
     "qa:browser": "node --env-file=.env scripts/browser-smoke.mjs",

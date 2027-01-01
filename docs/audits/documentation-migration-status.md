@@ -23,7 +23,7 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 | Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Implémenté ; exécution CI en attente |
 | Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Implémenté ; exécution CI en attente |
 | `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Implémenté ; exécution CI en attente |
-| Ancien `check-ops-docs.ts` | Conservé provisoirement jusqu'à obtention d'un résultat vert du nouveau contrôle ; ses manifestes `urls.txt` / `redirects.txt` ne doivent pas être conservés comme mécanisme de redirection réel. | Retrait après validation du nouveau check |
+| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` sur le commit `d7fb7fc9c55901802f1a6bfe4b0157baa65c5d79` (workflow #53162087544). `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés ; aucun mécanisme de redirection réel ne les consommait. | Retiré après équivalence du contrôle liens/ancres/fences |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
 
 ## Validations opérationnelles — non déclarées faites

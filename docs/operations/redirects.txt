@@ -1,8 +1,0 @@
-# Registre de compatibilité des anciennes URL/ancres documentaires.
-# Format : ancienne-cible -> nouvelle-cible
-# Ce fichier est un manifeste de migration vérifié par scripts/check-ops-docs.ts.
-# Il ne configure PAS de redirection HTTP, GitHub Pages ou autre serveur web.
-# Les anciennes pages sont conservées comme liens de compatibilité tant qu'aucun système de redirection n'est déployé.
-docs/deployment/verification.md#cibles-de-build -> docs/deployment/verification.md#cibles-et-maturite
-docs/deployment/verification.md#commandes-locales -> docs/deployment/verification.md#controles-automatises
-docs/deployment/verification.md#controles-publics -> docs/deployment/verification.md#controles-publics-du-smoke-test
