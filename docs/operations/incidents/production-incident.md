@@ -18,7 +18,7 @@ pnpm db:check
 curl -fsS https://<DOMAINE_PUBLIC>/api/health
 ```
 
-Le premier contrôle exige une `DATABASE_URL` valide dans l'environnement du processus. Le second contrôle le corps de la réponse HTTP ; utilisez `curl -I` uniquement lorsque vous voulez examiner les en-têtes.
+Le premier alias charge `.env` avec `tsx --env-file=.env` et exige donc ce fichier à la racine du dépôt. Si l'environnement cible injecte directement les variables et qu'aucun `.env` n'existe, exportez `DATABASE_URL` et exécutez `pnpm exec tsx scripts/db-check.ts`. Le second contrôle le corps de la réponse HTTP ; utilisez `curl -I` uniquement lorsque vous voulez examiner les en-têtes.
 
 ## Ce que le guide ne promet pas
 

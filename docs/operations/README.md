@@ -6,6 +6,7 @@ Cette rubrique concerne une application déjà installée. Elle ne contient pas 
 
 - [Concepts d'exploitation](concepts/README.md) — seed, administration, santé, cache et limites partagées.
 - [Base de données](database/README.md) — attendre PostgreSQL, appliquer et vérifier les migrations, procédures propres à Render.
+- [Maintenance récurrente](maintenance/README.md) — rotation des secrets, mises à jour runtime/dépendances, contrôle des journaux, SMTP, capacité DB et stockage.
 - [Sauvegarde et restauration](backup-restore/README.md) — base, fichiers persistants, rétention et exercice de restauration.
 - [Incidents](incidents/README.md) — diagnostic, correction, séparation rollback applicatif / migration / restauration.
 - [Contenu](content/README.md) — changements éditoriaux dans le CMS et validation des mentions légales.
