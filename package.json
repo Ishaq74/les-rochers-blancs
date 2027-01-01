@@ -33,12 +33,13 @@
     "typecheck": "tsc --noEmit -p tsconfig.ts7.json && node scripts/typecheck.mjs",
     "check:module-contracts": "tsx scripts/check-module-contracts.ts",
     "check:migrations": "tsx --env-file=.env scripts/check-migrations.ts",
+    "check:docs": "tsx scripts/check-docs.ts",
     "check:ops-docs": "tsx scripts/check-ops-docs.ts",
     "check:contrast": "tsx scripts/check-contrast.ts",
     "qa:smoke": "node --env-file=.env scripts/qa-smoke.mjs",
     "qa:browser": "node --env-file=.env scripts/browser-smoke.mjs",
     "facturx:sample": "tsx scripts/facturx-sample.ts",
-    "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test && pnpm check:ops-docs"
+    "check": "pnpm typecheck && pnpm i18n:check && pnpm check:contrast && pnpm check:module-contracts && pnpm test && pnpm check:docs"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.1",
@@ -48,7 +49,7 @@
     "@tabler/icons": "^3.59.0",
     "@tailwindcss/forms": "^0.5.11",
     "astro": "^7.5.2",
-    "astro-icon": "^1.2.0",
+    "astro-icon": "^1.2.3",
     "better-auth": "^1.7.30",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",

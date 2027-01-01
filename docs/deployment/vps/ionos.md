@@ -4,16 +4,9 @@ Ce document précise ce que les sources IONOS du dépôt permettent d'affirmer. 
 
 ## Périmètre des sources disponibles
 
-La recherche conservée dans [vps-ionos-primary.md](../../research/vps-ionos-primary.md) s'appuie sur des pages officielles `docs.ionos.com` qui décrivent IONOS Cloud : Data Center Designer (DCD), Virtual Data Centers et Compute Engine.
+La recherche conservée dans [IONOS — VPS et sources Cloud](../../research/platforms/vps/ionos.md) s'appuie sur des pages officielles `docs.ionos.com` qui décrivent IONOS Cloud : Data Center Designer (DCD), Virtual Data Centers et Compute Engine.
 
-Ces sources documentent notamment :
-
-- la création et le stockage de clés SSH dans le DCD ;
-- l'association d'une clé à une VM Linux publique ;
-- la création d'un serveur vCPU dans un Virtual Data Center ;
-- les règles de firewall au niveau NIC et leurs libellés exacts dans le DCD.
-
-Elles ne démontrent pas que la même interface, les mêmes menus ou la même procédure existent dans les offres VPS grand public IONOS.
+Ces sources documentent notamment la création et le stockage des clés SSH dans le DCD, l'association d'une clé à une VM Linux publique, la création d'un serveur vCPU dans un Virtual Data Center et les règles de firewall au niveau NIC. Elles ne démontrent pas que la même interface, les mêmes menus ou la même procédure existent dans les offres VPS grand public IONOS.
 
 ## Avant de suivre une procédure IONOS spécifique
 

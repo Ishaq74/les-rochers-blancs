@@ -14,13 +14,13 @@ Single-context layout: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs
 
 ### Onrender from zero
 
-When the user wants to delete and rebuild the Render environment, read `docs/deployment/RENDER-DE-A-Z.md` first — it is the single A-to-Z guide for the human. `docs/onrender/README.md` holds the cited facts. The human can run `/onrender-from-zero` or `bash scripts/onrender-from-zero.sh`. Render dashboard logs are not accessible here; ask for the exact error line rather than inferring one. Use only the cited UI labels; stop and ask when a label or value is not documented.
+When the user wants to reconstruct the Render environment, read `docs/deployment/render/rebuild-existing.md` first. The factual platform references are under `docs/deployment/render/reference/`; the primary-source research is under `docs/research/platforms/render/`. The reconstruction runbook is destructive and must not be used as a normal first-deployment or update guide. The human can run `/onrender-from-zero` or `bash scripts/onrender-from-zero.sh`. Render dashboard logs are not accessible here; ask for the exact error line rather than inferring one. Use only cited UI labels; stop when a label or value is not documented.
 
 ## Architecture
 
-Before writing any action, page, or component under `src/actions`, `src/pages`, or `src/components`, read `docs/research/reference-repos-astro.md` §1. Domain code lives in `src/modules/<domain>/` (`module.ts`, `actions`, `loaders`, `schema`, `validation`, `admin`, `components/{cards,lists,single,ui}`, `i18n`); shared contracts live in `src/core/`. Done when every new domain file sits under its module, pages call module loaders and render module components (admin pages included), and `pnpm check:module-contracts` passes. See `CODING_STANDARDS.md`.
+Before writing any action, page, or component under `src/actions`, `src/pages`, or `src/components`, read [the Astro reference research](docs/research/architecture/astro-reference-repositories.md) §1. Domain code lives in `src/modules/<domain>/` (`module.ts`, `actions`, `loaders`, `schema`, `validation`, `admin`, `components/{cards,lists,single,ui}`, `i18n`); shared contracts live in `src/core/`. Done when every new domain file sits under its module, pages call module loaders and render module components (admin pages included), and `pnpm check:module-contracts` passes. See `CODING_STANDARDS.md`.
 
-When writing or reviewing a public page, read `docs/research/reference-repos-astro.md` §6–7 and the reference's `BlogListingPage` and `BlogPostPage` before composing the layout. When a card or section needs a visual, read `src/modules/gallery/domain/default-media.ts` and `public/images/fallback/` first.
+When writing or reviewing a public page, read the Astro reference research §6–7 and the reference's `BlogListingPage` and `BlogPostPage` before composing the layout. When a card or section needs a visual, read `src/modules/gallery/domain/default-media.ts` and `public/images/fallback/` first.
 
 ### Admin browser testing
 

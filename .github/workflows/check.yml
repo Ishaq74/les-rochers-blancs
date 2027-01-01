@@ -46,6 +46,8 @@ jobs:
             "admin@lesrochersblancs.fr" "ci-admin-password-at-least-32-characters" \
             "FR08331676205" "331676205" >> .env
       - run: pnpm install --frozen-lockfile
+      - name: Check documentation links and anchors
+        run: pnpm check:docs
       - name: Audit dependencies
         run: pnpm audit --audit-level moderate
       - name: Install official validation tools

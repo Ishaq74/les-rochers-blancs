@@ -1,6 +1,6 @@
 # Déployer sur Render
 
-Choisissez la procédure correspondant à l'opération voulue. Les pages de référence factuelles Render sont dans [`docs/onrender/`](reference/README.md) ; les recherches et sources primaires sont dans [`docs/research/`](../../research/README.md).
+Choisissez la procédure correspondant à l'opération voulue. Les références factuelles Render sont dans le sous-dossier [reference](reference/README.md) ; les recherches et sources primaires sont dans [Research — Render](../../research/README.md).
 
 ## Procédures canoniques
 
