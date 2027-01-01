@@ -151,7 +151,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 5. **Guides VPS/Vercel mal rangés — traité :** les pages sous `operations/guides/` sont des pointeurs de compatibilité vers `deployment/vps/` et `deployment/vercel/`.
 6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les quatre fichiers et l'index de l'ancien dossier `onrender/` ont été supprimés. Les recherches sont sous `research/platforms/render/`.
 7. **README racine concurrent — traité :** le README racine renvoie vers l'index documentaire et garde les informations de développement local.
-8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` le 1er janvier 2027 ; 151 fichiers Markdown ont été contrôlés. Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
+8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53166765299 sur le commit `47802b8d48f3745fc4e60a9697521958ede2097e` le 1er janvier 2027 ; 146 fichiers Markdown ont été contrôlés (142 dans `docs/` et quatre à la racine). Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
 9. **Anciens manifestes d'URL — retirés :** `urls.txt` et `redirects.txt` n'étaient consommés par aucun mécanisme de redirection réel ; ils ont été supprimés avec l'ancien vérificateur.
 10. **Périmètre IONOS — traité dans la documentation :** le guide distingue IONOS Cloud/DCD des offres VPS grand public et sépare ces détails du parcours générique Linux.
 
@@ -191,7 +191,7 @@ Le nouveau contrôle `scripts/check-docs.ts` remplace progressivement le périm�
 - fences équilibrées sans liste fermée de langages ;
 - commande `pnpm check:docs`, appelée individuellement dans le workflow avant `pnpm audit` et à la fin de `pnpm check`.
 
-Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé à nouveau dans le workflow #53162429506 sur le SHA `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
+Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé à nouveau dans le workflow #53166765299 sur le SHA `47802b8d48f3745fc4e60a9697521958ede2097e` (146 fichiers Markdown) ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
 
 ## État de réalisation au moment de cette révision
 
@@ -200,7 +200,7 @@ Limites restantes : le nouveau script ne valide pas le contenu technique des pro
 - Operations réparti par concepts, base, incidents, sauvegarde/restauration et contenu ; anciens chemins `guides/` conservés comme renvois.
 - Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; leurs dates, sources, statuts et documents opérationnels soutenus sont recensés dans `docs/research/README.md`. Les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
 - `docs/onrender/` est supprimé après migration des références et vérification des liens ; `deployment/render/reference/` est l'unique propriétaire technique des références Render.
-- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` (workflow #53162429506, 151 Markdown contrôlés). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
+- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `47802b8d48f3745fc4e60a9697521958ede2097e` (workflow #53166765299, 146 Markdown contrôlés). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
 - La revue critique intégrale des huit dossiers de recherche et la revue d'exhaustivité des variables lues par le code restent nécessaires.
 - Docker Compose complet, bootstrap admin, restauration PostgreSQL + fichiers et qualification VPS/Render/Vercel réels restent non testés.
 
@@ -212,7 +212,7 @@ L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de 
 
 ## Travaux restants avant une fusion sereine
 
-1. Traiter ou accepter explicitement les 13 vulnérabilités qui bloquent `pnpm audit` (2 high, 9 moderate, 2 low) ; ne pas baisser le seuil ni masquer l'audit. Le contrôle `pnpm check:docs` est déjà vert sur le dernier commit testé.
+1. Traiter ou accepter explicitement les 13 vulnérabilités qui bloquent `pnpm audit` (2 high, 9 moderate, 2 low) ; ne pas baisser le seuil ni masquer l'audit. `pnpm check:docs` est vert sur le commit testé (146 fichiers Markdown).
 2. Une fois l'audit passé, exécuter `pnpm check:migrations`, `pnpm check` et les builds Node/Vercel sur la tête finale.
 3. Terminer la revue critique des huit corpus Research et la revue des lectures d'environnement du code contre la référence centrale.
 4. Construire et démarrer Docker Compose sur un hôte jetable ; vérifier migration, bootstrap admin, volumes, health checks, Caddy, emails et restauration PostgreSQL + fichiers.
