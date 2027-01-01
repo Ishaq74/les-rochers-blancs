@@ -9,8 +9,9 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 | Carte globale `docs/README.md` | Parcours par lecteur vers Getting started, Deployment, Operations, Reference, Architecture, ADR, Research, Agents, Audits et Archive. | Mis en place |
 | Démarrage local séparé | `docs/getting-started/README.md` et `local-development.md`; le README racine renvoie vers cette source. | Mis en place |
 | Index Deployment et matrice des cibles | `docs/deployment/README.md` compare Node VPS, Docker Compose, Render et Vercel avec stockage, DB/migrations, preuves et validations restantes. | Mis en place |
+| Quick Starts et statut de preuve | Première installation Render, VPS et Vercel séparées ; cartes de statut en tête des procédures, avec build, runtime hébergé, dépendances externes, restauration et limites. | Mis en place ; Vercel reste seulement qualifié au niveau build |
 | Operations après mise en ligne | `docs/operations/README.md` et sous-dossiers `concepts/`, `database/`, `incidents/`, `backup-restore/`, `content/`. Les anciens chemins restent des renvois. | Mis en place |
-| Références transversales regroupées | `docs/reference/runtime-configuration.md` et `commands.md` regroupent les anciennes fiches en deux références avec ancres. Les anciennes URLs deviennent des renvois. | Mis en place ; revue d'exhaustivité du code à terminer |
+| Références transversales regroupées | `docs/reference/runtime-configuration.md` et `commands.md` regroupent les anciennes fiches en deux références avec ancres ; `commands.md` indique les effets, préconditions, risques et présence CI des scripts du package. Les anciennes URLs deviennent des renvois. | Mis en place ; revue finale des lectures d'environnement du code à terminer |
 | Architecture et ADR | `docs/architecture/README.md` ajouté ; `target-structure.md` et les ADR conservent leur rôle. | Mis en place |
 | Research par famille | Les huit recherches ont été regroupées sous `platforms/`, `compliance/`, `legal/`, `architecture/`; les anciens chemins pointent vers les nouveaux. | Déplacé sans réécriture du contenu ; relecture critique intégrale à terminer |
 | Agents | L'index Agents est conservé ; `AGENTS.md` et les trois skills qui pointaient vers l'ancienne recherche Astro ou l'ancien parcours Render ont été actualisés sans déplacer le corpus `.agents/skills/`. | Mis en place |
@@ -20,13 +21,15 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 
 | Contrôle attendu | Réalisation | État |
 |---|---|---|
-| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Implémenté ; exécution CI en attente |
-| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Implémenté ; exécution CI en attente |
-| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Implémenté ; exécution CI en attente |
-| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` sur le commit `d7fb7fc9c55901802f1a6bfe4b0157baa65c5d79` (workflow #53162087544). `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés ; aucun mécanisme de redirection réel ne les consommait. | Retiré après équivalence du contrôle liens/ancres/fences |
+| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert en CI : workflow #53162429506, commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` |
+| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert en CI : 151 fichiers Markdown contrôlés par workflow #53162429506 |
+| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert en CI : 151 fichiers Markdown, aucun lien local, ancre ou fence en erreur |
+| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré ; le nouveau contrôle a passé à nouveau sur le SHA final ci-dessus |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
 
-## Validations opérationnelles — non déclarées faites
+## Blocages et validations opérationnelles — non déclarées faites
+
+Le workflow #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Le contrôle `pnpm check:docs` précédent dans le même workflow a réussi ; toutes les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé par cette refonte et le seuil d'audit n'a pas été abaissé.
 
 | Sujet | Preuve nécessaire avant de déclarer validé |
 |---|---|

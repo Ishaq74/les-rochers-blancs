@@ -22,7 +22,7 @@
 
 ## État courant de l'arborescence sur la branche de travail
 
-Le comptage Git récursif effectué sur la tête courante de la branche donne **147 fichiers Markdown sous `docs/`**, dont `docs/README.md`. Il ne s'agit pas de 145 nouveaux documents de contenu : les chiffres incluent les archives, les index et les anciens chemins conservés comme alias.
+Le comptage Git récursif effectué sur la tête courante de la branche donne **147 fichiers Markdown sous `docs/`**, dont `docs/README.md`. Il ne s'agit pas de 147 nouveaux documents de contenu : les chiffres incluent les archives, les index et les anciens chemins conservés comme alias.
 
 | Dossier | Markdown sur la branche | Rôle courant |
 |---|---:|---|
@@ -151,7 +151,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 5. **Guides VPS/Vercel mal rangés — traité :** les pages sous `operations/guides/` sont des pointeurs de compatibilité vers `deployment/vps/` et `deployment/vercel/`.
 6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les anciens chemins `onrender/` restent des pointeurs.
 7. **README racine concurrent — traité :** le README racine renvoie vers l'index documentaire et garde les informations de développement local.
-8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53162087544 sur le commit `d7fb7fc9c55901802f1a6bfe4b0157baa65c5d79` le 1er janvier 2027. Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
+8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` le 1er janvier 2027 ; 151 fichiers Markdown ont été contrôlés. Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
 9. **Anciens manifestes d'URL — retirés :** `urls.txt` et `redirects.txt` n'étaient consommés par aucun mécanisme de redirection réel ; ils ont été supprimés avec l'ancien vérificateur.
 10. **Périmètre IONOS — traité dans la documentation :** le guide distingue IONOS Cloud/DCD des offres VPS grand public et sépare ces détails du parcours générique Linux.
 
@@ -191,7 +191,7 @@ Le nouveau contrôle `scripts/check-docs.ts` remplace progressivement le périm�
 - fences équilibrées sans liste fermée de langages ;
 - commande `pnpm check:docs`, appelée individuellement dans le workflow avant `pnpm audit` et à la fin de `pnpm check`.
 
-Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé dans le workflow #53162087544 ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
+Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé à nouveau dans le workflow #53162429506 sur le SHA `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
 
 ## État de réalisation au moment de cette révision
 
@@ -199,7 +199,7 @@ Limites restantes : le nouveau script ne valide pas le contenu technique des pro
 - Références variables et commandes regroupées sous `docs/reference/` ; les anciens chemins sont des stubs vers les ancres centrales.
 - Operations réparti par concepts, base, incidents, sauvegarde/restauration et contenu ; anciens chemins `guides/` conservés comme renvois.
 - Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
-- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `d7fb7fc9c55901802f1a6bfe4b0157baa65c5d79` (workflow #53162087544). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
+- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` (workflow #53162429506, 151 Markdown contrôlés). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
 - La revue critique intégrale des huit dossiers de recherche et la revue d'exhaustivité des variables lues par le code restent nécessaires.
 - Docker Compose complet, bootstrap admin, restauration PostgreSQL + fichiers et qualification VPS/Render/Vercel réels restent non testés.
 
