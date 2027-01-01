@@ -40,7 +40,7 @@ INVOICE_ISSUER_SIREN=<SIREN_VERIFIE>
 
 Ajoutez les autres variables du fournisseur SMTP et de l'émetteur de facture selon [`.env.example`](../../../.env.example). Ne collez pas de secret dans un ticket ou une commande shell visible.
 
-**Si le VPS est géré par IONOS via Cloud Panel :** le SMTP sortant TCP 25 est bloqué par défaut. Ne supposez pas qu'une règle du firewall local suffit à l'ouvrir. Utilisez le port documenté par le fournisseur SMTP et testez un véritable envoi depuis le serveur. Pour demander le déblocage de 25, IONOS exige un FQDN fixe, un PTR inverse, un SPF et une validation par son support ; voir [la recherche IONOS/SMTP](../../research/platforms/vps/ionos.md#6-smtp-sortant-sur-les-vps-ionos-gérés-dans-cloud-panel--contrôle-du-2027-01-01).
+**Si le VPS est géré par IONOS via Cloud Panel :** le SMTP sortant TCP 25 est bloqué par défaut. Ne supposez pas qu'une règle du firewall local suffit à l'ouvrir. Utilisez le port documenté par le fournisseur SMTP et testez un véritable envoi depuis le serveur. Pour demander le déblocage de 25, IONOS exige un FQDN fixe, un PTR inverse, un SPF et une validation par son support ; voir [la recherche IONOS/SMTP](../../research/platforms/vps/ionos.md).
 
 ```bash
 sudo install -d -o <UTILISATEUR_SERVICE> -g <GROUPE_SERVICE> /srv/les-rochers-blancs/storage/uploads /srv/les-rochers-blancs/storage/invoices

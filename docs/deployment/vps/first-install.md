@@ -14,7 +14,7 @@ Ce parcours crée un nouvel environnement VPS. Il ne supprime ni ne remplace un 
 | Sauvegarde/restauration | Aucun exercice complet base + uploads + factures n'est déclaré réussi. |
 | Limites restantes | L'offre exacte IONOS doit être identifiée ; les sources DCD concernent IONOS Cloud, pas toutes les offres VPS grand public. |
 
-**Attention email sur un VPS IONOS géré dans Cloud Panel :** le SMTP sortant TCP 25 est bloqué par défaut. Utilisez le port documenté par le fournisseur SMTP réel et vérifiez l'envoi depuis l'hôte. Pour demander le déblocage de 25, IONOS exige un FQDN fixe, un PTR inverse, un SPF et une demande auprès du support ; une règle locale de firewall ne suffit pas. Voir [la recherche IONOS/SMTP](../../research/platforms/vps/ionos.md#6-smtp-sortant-sur-les-vps-ionos-gérés-dans-cloud-panel--contrôle-du-2027-01-01).
+**Attention email sur un VPS IONOS géré dans Cloud Panel :** le SMTP sortant TCP 25 est bloqué par défaut. Utilisez le port documenté par le fournisseur SMTP réel et vérifiez l'envoi depuis l'hôte. Pour demander le déblocage de 25, IONOS exige un FQDN fixe, un PTR inverse, un SPF et une demande auprès du support ; une règle locale de firewall ne suffit pas. Voir [la recherche IONOS/SMTP](../../research/platforms/vps/ionos.md).
 
 
 ## Choisir le mode d'installation
