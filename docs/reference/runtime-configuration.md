@@ -32,7 +32,7 @@ Le tableau recense les noms rencontrés dans le fichier d'exemple, y compris les
 | `ASTRO_ADAPTER` | Cible de build |
 | `VERAPDF_PATH`, `SAXON_CP` | Outils de validation documentaire |
 
-## ASTRO_ADAPTER
+## ASTRO ADAPTER
 
 ```text
 ASTRO_ADAPTER=vercel
@@ -40,7 +40,7 @@ ASTRO_ADAPTER=vercel
 
 Sélectionne l'adaptateur au moment du build. Sans valeur, le projet utilise `@astrojs/node` en mode `standalone`. Avec `vercel`, il utilise `@astrojs/vercel`. Cette variable ne configure pas le runtime.
 
-## BETTER_AUTH_SECRET
+## BETTER AUTH SECRET
 
 ```text
 BETTER_AUTH_SECRET=<SECRET_ALEATOIRE_D_AU_MOINS_32_CARACTERES>
@@ -48,7 +48,7 @@ BETTER_AUTH_SECRET=<SECRET_ALEATOIRE_D_AU_MOINS_32_CARACTERES>
 
 Clé des sessions better-auth. Elle doit contenir au moins 32 caractères aléatoires, être propre à chaque environnement et ne jamais être commitée. L'application la lit au runtime.
 
-## DATABASE_URL
+## DATABASE URL
 
 ```text
 DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:5432/<DBNAME>?sslmode=require
@@ -56,7 +56,7 @@ DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:5432/<DBNAME>?sslmode=require
 
 Chaîne de connexion PostgreSQL complète. En production managée, utiliser TLS explicitement, généralement avec `?sslmode=require`. Un `sslmode` explicite dans l'URL prime sur `PGSSLMODE`. La connexion est nécessaire au runtime ; ne jamais publier la valeur ni le mot de passe.
 
-## DB_WAIT_DELAY_MS
+## DB WAIT DELAY MS
 
 ```text
 DB_WAIT_DELAY_MS=2000
@@ -64,7 +64,7 @@ DB_WAIT_DELAY_MS=2000
 
 Délai en millisecondes entre deux tentatives de [`pnpm db:wait`](commands.md#pnpm-db-wait). La valeur doit être un entier non négatif ; sinon la commande échoue.
 
-## DB_WAIT_MAX_ATTEMPTS
+## DB WAIT MAX ATTEMPTS
 
 ```text
 DB_WAIT_MAX_ATTEMPTS=30
@@ -80,7 +80,7 @@ HOST=0.0.0.0
 
 Adresse d'écoute du serveur Node standalone. `0.0.0.0` rend le service joignable depuis l'extérieur du conteneur ou de la machine. Le serveur compilé lit cette valeur au démarrage.
 
-## PGSSLMODE
+## POSTGRESQL SSL MODE
 
 ```text
 PGSSLMODE=require
@@ -88,7 +88,7 @@ PGSSLMODE=require
 
 Repli TLS quand `DATABASE_URL` ne contient pas de `sslmode`. Les valeurs explicites admises sont `disable`, `require`, `verify-ca` et `verify-full`. Un `sslmode` dans l'URL gagne toujours. Sans valeur explicite, les hôtes loopback et l'hôte Compose `db` restent sans TLS ; les hôtes distants utilisent TLS en production. Toute autre valeur est rejetée.
 
-## PORT
+## SERVER PORT
 
 ```text
 PORT=4321
@@ -96,7 +96,7 @@ PORT=4321
 
 Port d'écoute du serveur Node standalone. Il doit correspondre au port attendu par le reverse proxy ou la plateforme. Le Dockerfile de ce dépôt configure `4321` ; sur Render, conserver cette valeur si l'image n'est pas modifiée.
 
-## SITE_URL
+## PUBLIC SITE URL
 
 ```text
 SITE_URL=https://<ORIGINE_PUBLIQUE>
@@ -104,7 +104,7 @@ SITE_URL=https://<ORIGINE_PUBLIQUE>
 
 Origine publique canonique, utilisée notamment pour les URL publiques, les origines de confiance et le sitemap. Elle doit être absolue, sans identifiants ni chemin ; en production, elle doit être HTTPS (localhost excepté). `BETTER_AUTH_URL` n'est qu'un alias historique lu lorsque `SITE_URL` est absent. Les environnements Preview doivent recevoir leur propre origine lorsqu'ils ne doivent pas utiliser celle de production.
 
-## UPLOADS_DIR
+## UPLOADS DIRECTORY
 
 ```text
 UPLOADS_DIR=/srv/les-rochers-blancs/uploads

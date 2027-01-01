@@ -25,7 +25,7 @@ Cette page regroupe les commandes opérationnelles et de validation qui posséda
 
 Pour les préconditions, l'ordre complet, les sauvegardes et les procédures de reprise, utiliser [Appliquer une migration](../operations/database/apply-migration.md) et [PostgreSQL et migrations](../deployment/shared/database-and-migrations.md).
 
-## pnpm check:migrations
+## pnpm check migrations
 
 ```bash
 pnpm check:migrations
@@ -33,7 +33,7 @@ pnpm check:migrations
 
 Exécute `scripts/check-migrations.ts` avec `tsx --env-file=.env`. Le script package exige donc un fichier `.env` à la racine ; pour un environnement qui injecte directement les variables, utiliser `pnpm exec tsx scripts/check-migrations.ts`. Le script crée une base jetable, applique chaque fichier `drizzle/*.sql` en suivant les séparateurs `statement-breakpoint`, puis supprime la base. La CI lance ce contrôle. Il ne valide pas une mise à niveau sur une copie de la base de production.
 
-## pnpm db:baseline
+## pnpm db baseline
 
 ```bash
 pnpm db:baseline
@@ -43,7 +43,7 @@ Exécute `scripts/db-baseline.ts` avec `tsx --env-file=.env`. Il exige donc un v
 
 Sur une base vide, le script ne fait rien afin que les migrations créent le schéma. Sur une base déjà remplie avec journal Drizzle vide, il vérifie que toutes les tables attendues par les migrations existent avant de marquer les migrations connues comme appliquées. Il refuse un schéma partiel ou étranger et n'écrit alors rien dans le journal. Ce n'est jamais un contournement d'une migration échouée.
 
-## pnpm db:check
+## pnpm db check
 
 ```bash
 pnpm db:check
@@ -51,7 +51,7 @@ pnpm db:check
 
 Exécute `scripts/db-check.ts` avec `tsx --env-file=.env`. Il charge donc un fichier `.env` à la racine. Si les variables sont injectées au processus et qu'aucun fichier n'existe, appeler directement `pnpm exec tsx scripts/db-check.ts`. Le script vérifie la connexion à `DATABASE_URL`, affiche l'hôte, la base et l'utilisateur courants, puis compte les tables du schéma `public`. Une connexion impossible termine avec un code 1.
 
-## pnpm db:migrate
+## pnpm db migrate
 
 ```bash
 pnpm db:migrate
@@ -59,7 +59,7 @@ pnpm db:migrate
 
 Lance `drizzle-kit migrate`. Le fichier `drizzle.config.ts` lit directement `process.env.DATABASE_URL` ; il faut donc fournir la variable au processus. Le script package ne charge pas `.env` lui-même. La commande applique les fichiers `drizzle/*.sql` absents du journal `drizzle.__drizzle_migrations`. Elle doit être exécutée depuis la racine du dépôt dans un environnement contenant `drizzle/`, `drizzle.config.ts` et les dépendances Drizzle nécessaires.
 
-## pnpm db:seed
+## pnpm db seed
 
 ```bash
 pnpm db:seed
@@ -69,7 +69,7 @@ Exécute `scripts/seed.ts`, qui passe par `scripts/seed-manifest.ts` et le manif
 
 Le seed insère avec `onConflictDoNothing()` sur les clés naturelles. Le relancer ne remplace pas les lignes existantes, mais il réinsère celles qui ont été supprimées depuis `/admin`. Ce n'est pas une commande générique de remise à zéro du contenu éditorial.
 
-## pnpm db:wait
+## pnpm db wait
 
 ```bash
 pnpm db:wait
@@ -78,7 +78,7 @@ pnpm db:wait
 
 Exécute `scripts/db-wait.ts` sans charger automatiquement `.env`. Le processus doit donc déjà recevoir `DATABASE_URL`, par export shell, `env_file` Compose ou configuration de service. Il teste `select 1` jusqu'à ce que PostgreSQL réponde. Il utilise `DB_WAIT_MAX_ATTEMPTS` tentatives et `DB_WAIT_DELAY_MS` entre deux essais, réussit dès la première réponse et échoue avec un code 1 après la dernière tentative.
 
-## pnpm seed:admin
+## pnpm seed admin
 
 ```bash
 pnpm seed:admin
