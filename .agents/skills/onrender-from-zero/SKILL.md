@@ -10,10 +10,10 @@ Ce parcours est **destructif**. Il ne sert ni à la première installation, ni �
 
 ## Sources obligatoires
 
-1. Lis [Reconstruction Render](docs/deployment/render/rebuild-existing.md).
-2. Lis [l'index des références Render](docs/deployment/render/reference/README.md) et les recherches de sources primaires dans [Research — Render](docs/research/platforms/render/README.md).
-3. Pour créer un environnement neuf sans supprimer de ressource existante, suis plutôt [Première installation Render](docs/deployment/render/first-install.md).
-4. Pour publier une nouvelle version en conservant les données, suis [Mise à jour Render](docs/deployment/render/updates.md).
+1. Lis [Reconstruction Render](../../../docs/deployment/render/rebuild-existing.md).
+2. Lis [l'index des références Render](../../../docs/deployment/render/reference/README.md) et les recherches de sources primaires dans [Research — Render](../../../docs/research/platforms/render/README.md).
+3. Pour créer un environnement neuf sans supprimer de ressource existante, suis plutôt [Première installation Render](../../../docs/deployment/render/first-install.md).
+4. Pour publier une nouvelle version en conservant les données, suis [Mise à jour Render](../../../docs/deployment/render/updates.md).
 
 ## Portes de sécurité avant toute suppression
 
@@ -38,6 +38,6 @@ L'assistant interactif ne remplace pas les préconditions de sauvegarde et de co
 
 ## Vérification
 
-Utilise les critères de [Vérification du déploiement](docs/deployment/verification.md) et les commandes centrales dans [Commandes et scripts](docs/reference/commands.md). Ne présente pas une reconstruction comme réussie sans vérifier base, fichiers, email, facturation, accès et domaine sur le nouvel environnement.
+Utilise les critères de [Vérification du déploiement](../../../docs/deployment/verification.md) et les commandes centrales dans [Commandes et scripts](../../../docs/reference/commands.md). Ne présente pas une reconstruction comme réussie sans vérifier base, fichiers, email, facturation, accès et domaine sur le nouvel environnement.
 
 Si un libellé d'interface ou une valeur manque dans la documentation officielle actuelle, arrête-toi et demande au propriétaire. N'invente ni bouton, ni menu, ni variable injectée automatiquement. Les logs du tableau de bord Render ne sont pas accessibles ici ; demander le message exact plutôt que d'inférer une cause.
