@@ -28,6 +28,10 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 | Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré ; le nouveau contrôle a passé à nouveau sur le SHA final ci-dessus |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
 
+## Sécurité des commandes de seed
+
+La revue de `scripts/seed.ts`, `scripts/seed-manifest.ts` et `src/database/data/manifest.ts` a montré que `pnpm db:seed` et `pnpm seed:blog` lancent le même runner : dans une transaction, il supprime les lignes ciblées par les clés naturelles du manifeste, puis réinsère les valeurs versionnées. La description précédente d'un simple insert `onConflictDoNothing()` idempotent était incorrecte. `docs/reference/commands.md` et `docs/operations/concepts/reference-data-and-seed.md` avertissent désormais que des personnalisations CMS correspondant à ces clés peuvent être remplacées, et demandent revue du manifeste, sauvegarde et confirmation de la cible. Aucun code applicatif n'a été modifié.
+
 ## Blocages et validations opérationnelles — non déclarées faites
 
 Le workflow #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Le contrôle `pnpm check:docs` a réussi sur ce SHA ; les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Les commits ultérieurs ajoutent du contenu documentaire et retirent les anciens alias Render ; une nouvelle exécution CI sur la tête courante est nécessaire. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé.
