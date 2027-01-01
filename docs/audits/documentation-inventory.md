@@ -15,7 +15,7 @@
 | `docs/agents/` | 3 | Conserver séparé de la documentation utilisateur. |
 | `docs/architecture/` | 1 | Conserver ; actualiser la structure cible après comparaison avec l'arborescence réelle. |
 | `docs/deployment/` | 6 | Garder comme espace canonique de déploiement ; remplacer l'entrée Render-centrée et séparer installation, mise à jour et reconstruction destructive. |
-| `docs/onrender/` | 0 | Supprimé après migration des références vers `docs/deployment/render/reference/`; les recherches source restent sous `docs/research/platforms/render/`. |
+| `docs/onrender/` | 5 | Dossier présent dans l'instantané initial ; ses quatre fiches et son index ont été migrés vers `docs/deployment/render/reference/`, puis le dossier a été supprimé sur la branche. |
 | `docs/operations/` | 27 | Recentrer sur l'exploitation après installation ; trier les guides, références de variables et commandes. |
 | `docs/research/` | 8 | Conserver comme dossier de preuves/recherche, daté et sourcé ; ne pas en faire des procédures utilisateur. |
 | **Total** | **60** | Aucun document ne doit être supprimé avant migration des informations et vérification des liens. |
