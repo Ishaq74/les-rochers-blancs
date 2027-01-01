@@ -30,7 +30,7 @@ Voir [Références transversales](../reference/README.md).
 
 ## Origine publique
 
-Voir [Configuration runtime](../reference/runtime-configuration.md#site-url).
+Voir [Configuration runtime](../reference/runtime-configuration.md#public-site-url).
 
 ## Base managée Render
 
