@@ -1,5 +1,17 @@
 # Première installation sur Render
 
+## Statut de qualification
+
+| Contrôle | État connu |
+|---|---|
+| Référence documentaire | Sources Render relues le 29 décembre 2026 ; code de référence audité au commit `d9ac65dfb2a4`. |
+| Branche/commit déployé sur Render | Aucun déploiement Render réel de cette branche n'est consigné. |
+| Build | Le workflow ne construit pas encore l'image Docker complète ; le build Node n'est pas une preuve de build Docker. |
+| Runtime hébergé | Web Service, health check, migrations et déploiement Render réel non testés sur ce commit. |
+| Services externes | PostgreSQL managé, disque persistant et fournisseur email réel à vérifier dans le workspace cible. |
+| Sauvegarde/restauration | PostgreSQL et fichiers persistants doivent être testés séparément ; aucun exercice complet n'est déclaré réussi. |
+| Limites restantes | Le runtime Docker minimal n'embarque pas les outils Drizzle ; le port `4321`, le disque et les restrictions SMTP/plan doivent être configurés explicitement. |
+
 Ce parcours crée un nouvel environnement Render sans supprimer de ressource existante. Pour une mise à jour, voir [Mettre à jour un déploiement Render](updates.md). Pour une suppression/recréation volontaire, lire [Reconstruction d'un environnement existant](rebuild-existing.md).
 
 ## Ce que le dépôt attend

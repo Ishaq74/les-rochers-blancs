@@ -1,5 +1,7 @@
 # Déployer sur un VPS
 
+- [Première installation](first-install.md) — choisir Node/systemd ou Docker Compose sans remplacer un environnement existant.
+
 Deux modes d'installation sont documentés. Choisissez-en un et ne mélangez pas les commandes des deux modes.
 
 - [Node standalone + systemd + Caddy](node-systemd.md) — serveur Linux avec PostgreSQL local ou distant.

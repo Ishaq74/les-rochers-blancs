@@ -1,5 +1,17 @@
 # VPS — Docker Compose
 
+## Statut de qualification
+
+| Contrôle | État connu |
+|---|---|
+| Référence documentaire | Configuration Compose du commit de référence audité `d9ac65dfb2a4`, le 29 décembre 2026. |
+| Branche/commit démarré sur hôte de test | Aucun démarrage complet de la stack sur un hôte jetable n'est consigné. |
+| Build | Le workflow ne construit pas les images Docker de cette stack. |
+| Runtime | PostgreSQL, migration one-shot, app, Caddy, bootstrap admin et health checks non testés ensemble. |
+| Services externes | SMTP réel et sauvegarde hors hôte à configurer et tester. |
+| Sauvegarde/restauration | Le service `backup` ne sauvegarde que PostgreSQL ; uploads et factures nécessitent une stratégie séparée. Aucun restore complet n'est déclaré réussi. |
+| Limites restantes | Le bootstrap admin Compose peut échouer faute de montage du fichier `.env` dans le service ; voir l'avertissement ci-dessous. |
+
 Le fichier [`docker-compose.yml`](../../../docker-compose.yml) décrit une stack locale/monohôte : PostgreSQL 17, migrations one-shot, application Node, Caddy et un service de sauvegarde optionnel.
 
 ## Services et séquence de démarrage

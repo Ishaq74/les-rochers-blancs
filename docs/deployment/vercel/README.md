@@ -1,5 +1,6 @@
 # Déployer sur Vercel
 
+- [Première configuration](first-install.md) — préparation du projet et build SSR, avec les limites actuelles du runtime.
 - [Build SSR, runtime et stockage](runtime-and-storage.md) — configuration, variables, migrations et limites filesystem.
 - [Recherche et sources Vercel](../../research/platforms/vercel/primary-sources.md).
 - [Limites connues](../known-limits.md).
