@@ -19,6 +19,14 @@ Les bundles officiels **Factur-X 1.10 / ZUGFeRD 2.6 du 8 décembre 2026** (FR/EN
 - Une correction a été nécessaire : le BT-24 doit valoir `urn:cen.eu:en16931:2017`, seule valeur de la code list officielle ; l'ancienne URI `urn:factur-x.eu:1p0:en16931` était rejetée par le Schematron.
 - Quand les trois outils sont configurés (xmllint, Saxon, VeraPDF), toutes les dimensions officielles sont `validated` et `valid: true`. **`conformanceClaimed` reste `false`** : le pipeline ne revendique pas NF525/NF203 et ne transmet aucun document à une plateforme agréée.
 
+## Revalidation ciblée du 1er janvier 2027 — calendrier de réforme et Factur-X
+
+La page officielle [impots.gouv.fr — calendrier de la réforme](https://www.impots.gouv.fr/professionnel/questions/partir-de-quand-suis-je-concerne-par-la-reforme-de-la-facturation) était retrouvée dans l'index officiel avec une mise à jour datée du 16 janvier 2026. Elle confirme le calendrier déjà repris dans ce dossier : réception électronique pour toutes les entreprises à compter du 1er septembre 2026 ; émission et e-reporting des grandes entreprises et ETI à cette date ; émission et e-reporting des PME et micro-entreprises à compter du 1er septembre 2027. **Réserve d'accès au jour du contrôle :** le portail impots.gouv.fr affichait temporairement une suspension d'accès jusqu'au matin du 4 janvier 2027 ; le contenu complet de la page ne pouvait donc pas être rouvert directement le 1er janvier. Reconsulter la page officielle après sa remise en service avant toute décision fiscale ou juridique.
+
+La page actuelle du [FNFE-MPE — Factur-X EN](https://fnfe-mpe.org/factur-x/factur-x_en/) confirme la publication de Factur-X 1.10 / ZUGFeRD 2.6 le 8 décembre 2026, fondée sur CII D25A-1, et indique que cette version devrait s'appliquer le 4 janvier 2027. Cette mention décrit le calendrier de publication du standard FNFE-MPE ; elle ne remplace ni les textes français ni une validation juridique du périmètre propre à l'entreprise.
+
+Cette revalidation est **ciblée** sur le calendrier et la publication du standard. Elle ne constitue pas une relecture juridique exhaustive des textes, ni une validation des factures du projet, de la qualification de l'entreprise ou du choix d'une plateforme agréée.
+
 ## Liste des sources
 
 | Clé | Source primaire | Ce que ça couvre |

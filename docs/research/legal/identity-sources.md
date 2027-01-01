@@ -10,11 +10,20 @@ Date : 2026-12-17. Périmètre : vérifier, à partir de sources publiques, les 
 | --- | --- | --- |
 | O1 | https://annuaire-entreprises.data.gouv.fr/entreprise/hotel-les-rochers-blancs-hotel-les-rochers-blancs-331676205 | Annuaire des Entreprises, service public fondé sur le répertoire Sirene de l'Insee |
 | O2 | https://annuaire-entreprises.data.gouv.fr/etablissement/33167620500015 | Fiche établissement du même service public |
+| O3 | https://annuaire-entreprises.data.gouv.fr/entreprise/331676205 | Reconsultation ciblée le 2027-01-01 de la fiche de l'unité légale et de son établissement actif |
 | S1 | https://www.societe.com/societe/hotel-les-rochers-blancs-331676205.html | Registre sociétés privé, sources Insee/RNE |
 | S2 | https://pappers.fr/entreprise/hotel-les-rochers-blancs-331676205 | Registre sociétés privé |
 | S3 | https://www.lesrochersblancs.com/mentions-legales/ | Site officiel de l'établissement |
 | S4 | https://lespme.com/entreprises/hotel-les-rochers-blancs-331676205 | Registre sociétés privé |
 | S5 | https://www.infogreffe.fr/entreprise/331676205 | Réseau officiel des greffes du tribunal de commerce (Infogreffe/CNGT) |
+
+## Revalidation ciblée du 1er janvier 2027
+
+La fiche publique [Annuaire des Entreprises — SIREN 331 676 205](https://annuaire-entreprises.data.gouv.fr/entreprise/331676205) a été reconsultée. Elle affichait toujours l'unité légale en activité, le SIREN `331 676 205`, le SIRET du siège `331 676 205 00015`, la TVA intracommunautaire `FR08 331 676 205`, la forme SARL et l'adresse « LE SEMNOZ 74540 VIUZ-LA-CHIESAZ ». La fiche affichait une dernière mise à jour des données Sirene au 5 octobre 2026 et du RNE au 18 août 2026 : il s'agit d'une reconsultation au 1er janvier, pas d'une attestation émise à cette date.
+
+La page mentionne également l'entrée en vigueur au 1er janvier 2027 de la nomenclature NAF 2025 et affiche le code d'activité NAF 2025 `68.20H` à côté de l'ancien `68.20B`. Cette observation n'entraîne aucun changement du seed dans ce chantier documentaire ; elle doit être examinée par le propriétaire si un code d'activité est affiché publiquement ou utilisé dans un document contractuel.
+
+La reconsultation ne confirme toujours pas le directeur de publication, l'hébergeur, le médiateur ni l'usage des coordonnées de contact du site officiel. Ces éléments restent à confirmer par le propriétaire ; une fiche d'entreprise publique ne vaut pas validation de ces mentions éditoriales ou contractuelles.
 
 ## Valeurs confirmées par une source publique
 
