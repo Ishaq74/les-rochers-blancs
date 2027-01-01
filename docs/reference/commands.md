@@ -89,17 +89,39 @@ Exécute `scripts/create-admin.ts`. Si l'adresse `ADMIN_EMAIL` n'existe pas, le 
 
 Le mot de passe doit contenir 12 à 128 caractères. Préférer `ADMIN_PASSWORD_FILE` ou l'environnement au passage d'un argument CLI. Vérifier l'adresse cible avant exécution en production. Le service Compose `seed-admin` a un garde supplémentaire : il ne lance le script que si `ADMIN_PASSWORD` est défini et qu'aucun compte ayant le rôle `admin` n'existe. L'alias du package charge `.env` ; pour une autre source de variables, exécuter directement `pnpm exec tsx scripts/create-admin.ts`.
 
-## Autres commandes visibles dans `package.json`
+## Catalogue des autres scripts de `package.json`
 
-La liste ci-dessous est un inventaire de navigation, pas une autorisation à exécuter chaque commande en production.
+La table suivante décrit les autres commandes déclarées. La colonne CI indique si le workflow courant les utilise directement ; un script absent de la CI doit être essayé dans l'environnement correspondant avant toute annonce de validation.
 
-| Domaine | Commandes courantes | Usage |
-|---|---|---|
-| Développement | `pnpm dev`, `pnpm preview`, `pnpm start` | Serveur de développement, prévisualisation d'un build, démarrage de l'artefact Node compilé. |
-| Build | `pnpm build`, `ASTRO_ADAPTER=vercel pnpm build` | Build Node par défaut ou artefact Vercel. |
-| Qualité | `pnpm check`, `pnpm check:docs`, `pnpm check:migrations` | Typecheck, tests, contrats de modules, contrôle documentaire et validation des migrations sur base jetable. |
-| Base | `pnpm db:generate`, `pnpm db:pull`, `pnpm db:studio` | Générer des migrations, introspecter le schéma ou ouvrir Drizzle Studio. Ne pas substituer `db:push` au processus versionné. |
-| Email | `pnpm smtp:check` | Vérification du fournisseur email à partir de la configuration du processus. |
-| Tests | `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm qa:smoke`, `pnpm qa:browser` | Suites automatisées et smoke tests ; vérifier les variables et services requis avant exécution. |
+| Commande | Script sous-jacent | Effet | Précondition / risque | CI |
+|---|---|---|---|---|
+| `pnpm dev` | `astro dev` | Lance le serveur de développement. | Variables de développement et base selon les parcours ouverts. Ne pas exposer comme serveur de production. | Utilisé pour les suites QA navigateur. |
+| `pnpm build` | `astro build` | Construit l'artefact Node standalone par défaut ; avec `ASTRO_ADAPTER=vercel`, construit la cible Vercel. | Les cibles écrivent dans des répertoires distincts ; ne pas confondre artefact Node et artefact Vercel. | Build Node et build Vercel prévus dans le workflow après les étapes bloquantes. |
+| `pnpm preview` | `astro preview` | Sert localement l'artefact construit pour une prévisualisation. | Exige un build préalable ; ce n'est pas un runtime hébergé. | Pas une étape distincte. |
+| `pnpm start` | `node dist/server/entry.mjs` | Démarre l'artefact Node standalone. | Exige `pnpm build` Node, le fichier `dist/server/entry.mjs` et les variables runtime. | Le workflow utilise un smoke test du serveur construit plutôt que cette commande comme étape séparée. |
+| `pnpm typecheck` | `tsc --noEmit -p tsconfig.ts7.json && node scripts/typecheck.mjs` | Vérifie les types TypeScript et les contrôles complémentaires du dépôt. | Ne remplace pas les tests d'intégration ni une vérification d'hébergement. | Appelé par `pnpm check`. |
+| `pnpm i18n:check` | `tsx scripts/check-i18n.ts` | Vérifie la couverture et la cohérence des catalogues i18n. | Ajouter les clés dans toutes les locales du projet ; ne pas masquer une clé manquante par un fallback. | Appelé par `pnpm check`. |
+| `pnpm check:contrast` | `tsx scripts/check-contrast.ts` | Vérifie les règles de contraste prévues par le dépôt. | Ne remplace pas une revue manuelle des états visuels complexes. | Appelé par `pnpm check`. |
+| `pnpm check:module-contracts` | `tsx scripts/check-module-contracts.ts` | Vérifie les contrats d'organisation des modules. | À exécuter après déplacement ou ajout de fichiers dans `src/modules/`. | Appelé par `pnpm check`. |
+| `pnpm check:docs` | `tsx scripts/check-docs.ts` | Vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées sur `docs/` et les documents racine ciblés. | Ne teste pas les liens externes, la vérité d'une procédure ni les liens contenus dans les blocs de code. | Étape dédiée du workflow et dernière étape de `pnpm check`. |
+| `pnpm check:ops-docs` | `tsx scripts/check-ops-docs.ts` | Ancien contrôle lié à l'ancienne structure documentaire. | Legacy : non appelé par `pnpm check`. Ne le retirer qu'après confirmation de l'équivalence et validation du nouveau contrôle. | Pas appelé directement par le workflow actuel. |
+| `pnpm check` | Typecheck, i18n, contraste, contrats modules, Vitest et `check:docs`. | Agrège les contrôles techniques et documentaires. | La CI doit d'abord passer l'audit de dépendances et `check:migrations` avant cette étape. | Appelé dans le workflow. |
+| `pnpm db:generate` | `drizzle-kit generate` | Génère les migrations à partir du schéma Drizzle. | Vérifier le diff SQL, les snapshots et le journal ; une génération n'applique rien à la base. | Pas appelée comme étape indépendante. |
+| `pnpm db:pull` | `drizzle-kit pull` | Introspecte la base configurée et génère localement une représentation du schéma. | Vérifier `DATABASE_URL` avant exécution ; la commande écrit des fichiers dans le dépôt. | Pas appelée. |
+| `pnpm db:push` | `drizzle-kit push` | Synchronise directement le schéma avec la base cible sans le processus versionné de migrations. | À ne pas utiliser comme substitut improvisé aux migrations ni comme raccourci de production. | Pas appelée. |
+| `pnpm db:studio` | `drizzle-kit studio` | Ouvre l'interface d'inspection et de manipulation Drizzle sur la base configurée. | Vérifier la cible et traiter l'interface comme un accès potentiellement modifiant des données. | Pas appelée. |
+| `pnpm smtp:check` | `tsx --env-file=.env src/smtp/commands/smtp.check.ts` | Vérifie la configuration/provider puis tente l'envoi d'un email de test vers `SMTP_TEST_TO` ou l'adresse expéditeur. | Peut envoyer un vrai email. Avec `SMTP_PROVIDER=LOG`, le message est seulement journalisé ; il n'est pas délivré. Exige `.env`. | Pas appelée dans le workflow général. |
+| `pnpm seed:blog` | `tsx --env-file=.env scripts/seed-manifest.ts` | Exécute le seed déclaratif du manifeste de données. | Le runner supprime d'abord les lignes ciblées par clés naturelles puis les réinsère ; peut remplacer des éditions CMS correspondant aux clés du manifeste. Contrôler le manifeste et la base cible avant exécution. | Pas appelée sous ce nom ; le workflow lance `pnpm db:seed`. |
+| `pnpm test` | `node --env-file=.env ./node_modules/vitest/vitest.mjs run` | Exécute toute la suite Vitest. | Exige un fichier `.env` ; certains tests ont besoin des services déclarés dans le workflow, notamment PostgreSQL. | Appelé par `pnpm check`. |
+| `pnpm test:unit` | `node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/unit` | Exécute uniquement les tests unitaires. | Exige `.env` même si les tests ciblés n'utilisent pas tous la base. | Pas appelée séparément. |
+| `pnpm test:integration` | `node --env-file=.env ./node_modules/vitest/vitest.mjs run tests/integration` | Exécute les tests d'intégration. | Préparer la base et les services attendus par les tests ; ne pas pointer vers une base de production. | Pas appelée séparément. |
+| `pnpm test:watch` | `node --env-file=.env ./node_modules/vitest/vitest.mjs` | Lance Vitest en mode watch. | Outil de développement local, pas une preuve CI. Exige `.env`. | Pas appelée. |
+| `pnpm qa:smoke` | `node --env-file=.env scripts/qa-smoke.mjs` | Vérifie les parcours HTTP smoke sur un serveur déjà démarré. | Configurer `QA_BASE_URL` et les credentials QA nécessaires ; ne pas utiliser une base ou un compte réels par erreur. | Appelé après démarrage du serveur QA. |
+| `pnpm qa:browser` | `node --env-file=.env scripts/browser-smoke.mjs` | Exécute les vérifications de navigateur automatisées. | Exige un serveur joignable, Chrome et des credentials QA de test. | Appelé dans le workflow après démarrage du serveur. |
+| `pnpm facturx:sample` | `tsx scripts/facturx-sample.ts` | Produit un échantillon du pipeline de facturation Factur-X pour contrôle. | Utiliser un environnement de test et les schémas/outils de validation attendus ; ne pas confondre un échantillon avec une facture légale émise. | Pas appelée comme étape indépendante. |
 
-Les scripts listés dans `package.json` sont la source de vérité pour le nom et la commande sous-jacente. Ajouter ici une entrée opérationnelle détaillée uniquement lorsque ses préconditions, effets ou risques le justifient.
+## Séquence de qualité recommandée
+
+Pour une PR applicative, suivre l'ordre du workflow : installation lockfile, audit de dépendances, `pnpm check:migrations`, `pnpm check`, build Node, smoke test, puis build Vercel et validation Caddy selon les cibles concernées. Les contrôles QA qui nécessitent un serveur doivent utiliser les identifiants de test du workflow.
+
+Les scripts listés dans `package.json` restent la source de vérité pour le nom et la commande sous-jacente. Ce catalogue documente les effets et risques observés ; il ne signifie pas que chaque commande est adaptée à chaque plateforme ou à la production.
