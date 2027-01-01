@@ -11,10 +11,10 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 | Index Deployment et matrice des cibles | `docs/deployment/README.md` compare Node VPS, Docker Compose, Render et Vercel avec stockage, DB/migrations, preuves et validations restantes. | Mis en place |
 | Quick Starts et statut de preuve | Première installation Render, VPS et Vercel séparées ; cartes de statut en tête des procédures, avec build, runtime hébergé, dépendances externes, restauration et limites. | Mis en place ; Vercel reste seulement qualifié au niveau build |
 | Operations après mise en ligne | `docs/operations/README.md` et sous-dossiers `concepts/`, `database/`, `incidents/`, `backup-restore/`, `content/`. Les anciens chemins restent des renvois. | Mis en place |
-| Références transversales regroupées | `docs/reference/runtime-configuration.md` et `commands.md` regroupent les anciennes fiches en deux références avec ancres ; `commands.md` indique les effets, préconditions, risques et présence CI des scripts du package. Les anciennes URLs deviennent des renvois. | Mis en place ; revue finale des lectures d'environnement du code à terminer |
+| Références transversales regroupées | `runtime-configuration.md` croise les variables de `.env.example` avec les lectures du code, les phases, les secrets/données publiques, défauts et cibles ; `commands.md` documente les effets, préconditions, risques et disponibilité CI des scripts. | Matrice runtime construite ; revue finale des variables de test/CI restantes hors catalogue à terminer |
 | Architecture et ADR | `docs/architecture/README.md` ajouté ; `target-structure.md` et les ADR conservent leur rôle. | Mis en place |
-| Research par famille | Les huit recherches ont été regroupées sous `platforms/`, `compliance/`, `legal/`, `architecture/`; les anciens chemins pointent vers les nouveaux. | Déplacé sans réécriture du contenu ; relecture critique intégrale à terminer |
-| Agents | L'index Agents est conservé ; `AGENTS.md` et les trois skills qui pointaient vers l'ancienne recherche Astro ou l'ancien parcours Render ont été actualisés sans déplacer le corpus `.agents/skills/`. | Mis en place |
+| Research par famille | Les huit recherches ont été regroupées sous `platforms/`, `compliance/`, `legal/`, `architecture/`; le README indique désormais date, sources, statut et documents soutenus. | Déplacé sans réécriture du contenu ; relecture critique intégrale à terminer |
+| Références Render | `docs/onrender/` a été supprimé ; les quatre fiches canoniques sont sous `docs/deployment/render/reference/` et les recherches sous `docs/research/platforms/render/`. | Mis en place ; liens internes à confirmer en CI finale |\n| Agents | L'index Agents est conservé ; `AGENTS.md` et les trois skills qui pointaient vers l'ancienne recherche Astro ou l'ancien parcours Render ont été actualisés sans déplacer le corpus `.agents/skills/`. | Mis en place |
 | Audit historique | Le rapport préproduction est archivé dans `docs/audits/2026-12-pre-production.md`; l'ancien chemin est conservé. | Mis en place |
 
 ## Contrôles automatisés
@@ -29,7 +29,7 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 
 ## Blocages et validations opérationnelles — non déclarées faites
 
-Le workflow #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Le contrôle `pnpm check:docs` précédent dans le même workflow a réussi ; toutes les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé par cette refonte et le seuil d'audit n'a pas été abaissé.
+Le workflow #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Le contrôle `pnpm check:docs` a réussi sur ce SHA ; les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Les commits ultérieurs ajoutent du contenu documentaire et retirent les anciens alias Render ; une nouvelle exécution CI sur la tête courante est nécessaire. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé.
 
 | Sujet | Preuve nécessaire avant de déclarer validé |
 |---|---|

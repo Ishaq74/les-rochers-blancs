@@ -4,7 +4,7 @@
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
 - Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
-- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 147 fichiers Markdown présents dans `docs/` sur la branche après ajout des index de sous-dossiers Research. Le comptage courant inclut aussi les pages de compatibilité ; il ne modifie pas le périmètre historique initial de 60 fichiers. Le comptage décrit l'état actuel de la branche et ne modifie pas le périmètre historique initial de 60 fichiers.
+- État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 142 fichiers Markdown présents dans `docs/` sur la branche après ajout des index de sous-dossiers Research. Le comptage courant inclut aussi les pages de compatibilité ; il ne modifie pas le périmètre historique initial de 60 fichiers. Le comptage décrit l'état actuel de la branche et ne modifie pas le périmètre historique initial de 60 fichiers.
 - Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
 
 ## Synthèse
@@ -15,14 +15,14 @@
 | `docs/agents/` | 3 | Conserver séparé de la documentation utilisateur. |
 | `docs/architecture/` | 1 | Conserver ; actualiser la structure cible après comparaison avec l'arborescence réelle. |
 | `docs/deployment/` | 6 | Garder comme espace canonique de déploiement ; remplacer l'entrée Render-centrée et séparer installation, mise à jour et reconstruction destructive. |
-| `docs/onrender/` | 5 | Intégrer comme références de plateforme sous le parcours Render ; éviter un second point d'entrée concurrent. |
+| `docs/onrender/` | 0 | Supprimé après migration des références vers `docs/deployment/render/reference/`; les recherches source restent sous `docs/research/platforms/render/`. |
 | `docs/operations/` | 27 | Recentrer sur l'exploitation après installation ; trier les guides, références de variables et commandes. |
 | `docs/research/` | 8 | Conserver comme dossier de preuves/recherche, daté et sourcé ; ne pas en faire des procédures utilisateur. |
 | **Total** | **60** | Aucun document ne doit être supprimé avant migration des informations et vérification des liens. |
 
 ## État courant de l'arborescence sur la branche de travail
 
-Le comptage Git récursif effectué sur la tête courante de la branche donne **147 fichiers Markdown sous `docs/`**, dont `docs/README.md`. Il ne s'agit pas de 147 nouveaux documents de contenu : les chiffres incluent les archives, les index et les anciens chemins conservés comme alias.
+Le comptage Git récursif effectué sur la tête courante de la branche donne **142 fichiers Markdown sous `docs/`**, dont `docs/README.md`. Il ne s'agit pas de 142 nouveaux documents de contenu : les chiffres incluent les archives, les index et les anciens chemins conservés comme alias.
 
 | Dossier | Markdown sur la branche | Rôle courant |
 |---|---:|---|
@@ -33,7 +33,7 @@ Le comptage Git récursif effectué sur la tête courante de la branche donne **
 | `audits/` | 5 | Inventaire, matrice de migration, audit pré-production archivé et index. |
 | `deployment/` | 40 | Parcours VPS, Render, Vercel, Quick Starts et références plateforme. |
 | `getting-started/` | 2 | Démarrage local et guide de développement. |
-| `onrender/` | 5 | Anciens chemins de référence conservés comme compatibilité. |
+| `onrender/` | 0 | Dossier supprimé ; les références canoniques et les recherches ont des propriétaires distincts. |
 | `operations/` | 42 | Concepts, base, fournisseurs, incidents, sauvegarde/restauration, contenu et alias historiques. |
 | `research/` | 24 | Huit recherches regroupées, huit anciens chemins alias, README et index de sous-dossiers. |
 | `reference/` | 3 | Index, variables runtime/build et commandes du dépôt. |
@@ -89,11 +89,11 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 
 | Fichier | Devenir proposé |
 |---|---|
-| `onrender/README.md` | **Fait sur la branche** : index de références de plateforme ; les runbooks sont sous `deployment/render/`. |
-| `onrender/domains.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/domains.md`. |
-| `onrender/health-checks.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/health-checks.md`. |
-| `onrender/postgres.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/postgres.md`. |
-| `onrender/web-service.md` | **Fait sur la branche** : page de compatibilité conservant les anciennes ancres ; fiche canonique déplacée sous `deployment/render/reference/web-service.md`. |
+| `onrender/README.md` | **Supprimé** après migration vers `deployment/render/reference/README.md` et `research/README.md`. |
+| `onrender/domains.md` | **Supprimé** ; fiche canonique sous `deployment/render/reference/domains.md`. |
+| `onrender/health-checks.md` | **Supprimé** ; fiche canonique sous `deployment/render/reference/health-checks.md`. |
+| `onrender/postgres.md` | **Supprimé** ; fiche canonique sous `deployment/render/reference/postgres.md`. |
+| `onrender/web-service.md` | **Supprimé** ; fiche canonique sous `deployment/render/reference/web-service.md`. |
 
 ### Exploitation et maintenance — 27 fichiers
 
@@ -149,7 +149,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 3. **Mélange déploiement/maintenance — traité :** `operations/index.md` pointe vers le déploiement et se concentre sur les opérations post-installation.
 4. **Reconstruction destructive — traité :** installation initiale, mise à jour et reconstruction Render ont des procédures séparées ; la procédure destructive est signalée.
 5. **Guides VPS/Vercel mal rangés — traité :** les pages sous `operations/guides/` sont des pointeurs de compatibilité vers `deployment/vps/` et `deployment/vercel/`.
-6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les anciens chemins `onrender/` restent des pointeurs.
+6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les quatre fichiers et l'index de l'ancien dossier `onrender/` ont été supprimés. Les recherches sont sous `research/platforms/render/`.
 7. **README racine concurrent — traité :** le README racine renvoie vers l'index documentaire et garde les informations de développement local.
 8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53162429506 sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` le 1er janvier 2027 ; 151 fichiers Markdown ont été contrôlés. Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
 9. **Anciens manifestes d'URL — retirés :** `urls.txt` et `redirects.txt` n'étaient consommés par aucun mécanisme de redirection réel ; ils ont été supprimés avec l'ancien vérificateur.
@@ -198,7 +198,8 @@ Limites restantes : le nouveau script ne valide pas le contenu technique des pro
 - Carte globale, Getting Started, index Architecture/ADR/Agents/Audits/Research, et index Deployment : mis en place.
 - Références variables et commandes regroupées sous `docs/reference/` ; les anciens chemins sont des stubs vers les ancres centrales.
 - Operations réparti par concepts, base, incidents, sauvegarde/restauration et contenu ; anciens chemins `guides/` conservés comme renvois.
-- Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
+- Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; leurs dates, sources, statuts et documents opérationnels soutenus sont recensés dans `docs/research/README.md`. Les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
+- `docs/onrender/` est supprimé après migration des références et vérification des liens ; `deployment/render/reference/` est l'unique propriétaire technique des références Render.
 - Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `55ef65beea1a1a26efc61abf3add7be3a4a1f55b` (workflow #53162429506, 151 Markdown contrôlés). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
 - La revue critique intégrale des huit dossiers de recherche et la revue d'exhaustivité des variables lues par le code restent nécessaires.
 - Docker Compose complet, bootstrap admin, restauration PostgreSQL + fichiers et qualification VPS/Render/Vercel réels restent non testés.
