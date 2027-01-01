@@ -2,7 +2,7 @@
 
 # Déployer le build Node standalone sur un VPS IONOS — sources primaires
 
-Date : 2026-12-18. Périmètre : **recherche uniquement** — aucun autre fichier modifié, aucun commit. Sources autorisées : `docs.ionos.com`/`ionos.com`, `nodejs.org`, `pnpm.io`, `freedesktop.org`/`systemd.io`, et les fichiers de ce dépôt. Aucun blog ni tutoriel tiers. Chaque affirmation est rattachée à une URL exacte et, quand c'est possible, à la phrase exacte publiée. Les libellés d'interface non vus dans les pages lues sont classés dans « Non documenté ici ».
+Date de recherche initiale : 2026-12-18 ; complément ciblé VPS/SMTP : 2027-01-01. Périmètre : **recherche uniquement** — aucun autre fichier modifié, aucun commit. Sources autorisées : `docs.ionos.com`/`ionos.com`, `nodejs.org`, `pnpm.io`, `freedesktop.org`/`systemd.io`, et les fichiers de ce dépôt. Aucun blog ni tutoriel tiers. Chaque affirmation est rattachée à une URL exacte et, quand c'est possible, à la phrase exacte publiée. Les libellés d'interface non vus dans les pages lues sont classés dans « Non documenté ici ».
 
 ## Sources consultées
 
@@ -32,6 +32,8 @@ Date : 2026-12-18. Périmètre : **recherche uniquement** — aucun autre fichie
 | S1 | https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html | `ExecStart=`, `Restart=` |
 | S2 | https://www.freedesktop.org/software/systemd/man/latest/systemd.exec | `WorkingDirectory=`, `Environment=` |
 | S3 | https://www.freedesktop.org/software/systemd/man/latest/journalctl.html | `journalctl`, `-u/--unit=`, `-f/--follow` |
+| I12 | https://www.ionos.com/help/server-cloud-infrastructure/first-steps-vps/vps-getting-started/ | Valeurs par défaut du VPS Linux géré dans le Cloud Panel, ports entrants et SMTP sortant |
+| I13 | https://www.ionos.com/help/server-cloud-infrastructure/firewall-policies/unblocking-port-25-for-sending-emails/ | Conditions et demande de déblocage SMTP sortant TCP 25 pour VPS/Cloud Panel |
 
 ## 1. Ce que IONOS documente pour l'accès à un serveur
 
@@ -112,6 +114,15 @@ Fichiers : `package.json`, `Dockerfile`, `.env.example`, `astro.config.mjs`, `sr
   3. **SSL** : le chiffrement « géré » par Render disparaît ; le dépôt exige `?sslmode=require` ou `PGSSLMODE=require` pour un hôte distant en production. La terminaison TLS HTTP (certificat/reverse proxy) n'est pas documentée par les sources IONOS lues.
   4. **Service Postgres** : la base managée Render doit être remplacée par un PostgreSQL installé/administré sur le VPS (ou externe) ; les migrations du dépôt restent `pnpm db:wait && pnpm db:baseline && pnpm db:migrate` puis `pnpm db:check`.
   5. **Stockage des uploads** : le volume `uploads_data` de Docker Compose doit être remplacé par un répertoire persistant du VPS ; le dépôt attend `UPLOADS_DIR` (image : `/app/storage/uploads`) et un utilisateur non-root propriétaire du dossier.
+
+
+## 6. SMTP sortant sur les VPS IONOS gérés dans Cloud Panel — contrôle du 2027-01-01
+
+Le guide officiel IONOS « VPS: Getting started » indique que les VPS Linux gérés dans Cloud Panel ont par défaut un firewall externe pour les connexions entrantes et que **le SMTP sortant sur TCP 25 est bloqué par défaut**. Ce point concerne le produit IONOS décrit par cette page ; il ne doit pas être généralisé à tous les hébergeurs ni à toutes les offres IONOS qui ne relèvent pas de Cloud Panel [I12].
+
+La page IONOS dédiée au déblocage précise que cette restriction est pilotée au niveau du réseau IONOS : ajouter une règle locale dans le firewall ne suffit pas. Pour demander l'ouverture, IONOS exige un nom de domaine fixe valide (FQDN), un enregistrement DNS inverse PTR et un enregistrement SPF, puis une demande auprès du support client par téléphone [I13].
+
+**Conséquence opérationnelle** : ne pas configurer l'application en supposant que le port 25 sortant est disponible sur un VPS IONOS. Utiliser le port et le mode TLS documentés par le fournisseur SMTP choisi, puis tester un véritable envoi depuis l'hôte. Une éventuelle demande d'ouverture du port 25 doit suivre les prérequis IONOS et être confirmée par le support ; elle ne se résout pas par une simple règle de firewall. Les sources IONOS consultées ne précisent pas la disponibilité universelle des ports alternatifs 465/587 : vérifier le fournisseur SMTP et l'offre réelle.
 
 ## Non documenté ici
 

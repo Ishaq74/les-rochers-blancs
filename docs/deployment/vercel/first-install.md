@@ -6,7 +6,7 @@ Cette page guide la création d'un projet Vercel et la production de l'artefact 
 
 | Contrôle | État connu |
 |---|---|
-| Référence documentaire | Sources Vercel/Astro consultées le 29 décembre 2026 ; code de référence audité au commit `d9ac65dfb2a4`. |
+| Référence documentaire | Sources Vercel/Astro initiales du 29 décembre 2026, complétées par une revalidation ciblée le 1er janvier 2027 ; code de référence audité au commit `d9ac65dfb2a4`. |
 | Branche/commit déployé sur Vercel | Aucun runtime hébergé de cette branche n'est consigné. |
 | Build | Le workflow contient un build avec `ASTRO_ADAPTER=vercel` ; le workflow actuel doit encore être vert sur le SHA livré. |
 | Runtime hébergé | Smoke test réel, auth et comportement des fonctions non testés. |

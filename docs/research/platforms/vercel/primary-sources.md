@@ -2,7 +2,7 @@
 
 # Cible Vercel — recherche « sources primaires »
 
-Périmètre : uniquement `vercel.com/docs`, `docs.astro.build`, et les fichiers de ce dépôt. Aucun blog, tutoriel tiers, ni libellé d'interface inventé. Les guillemets anglais sont **verbatim** ; les traductions françaises sont paraphrasées et signalées comme telles. Date de consultation : 2026-12-18.
+Périmètre : uniquement `vercel.com/docs`, `docs.astro.build`, et les fichiers de ce dépôt. Aucun blog, tutoriel tiers, ni libellé d'interface inventé. Les guillemets anglais sont **verbatim** ; les traductions françaises sont paraphrasées et signalées comme telles. Date de consultation initiale : 2026-12-18 ; revalidation ciblée des sources Astro/Vercel : 2027-01-01.
 
 ## Sources consultées
 
@@ -12,6 +12,7 @@ Périmètre : uniquement `vercel.com/docs`, `docs.astro.build`, et les fichiers 
 | Vercel — Deploying Git Repositories | https://vercel.com/docs/git |
 | Vercel — Configuring a Build | https://vercel.com/docs/builds/configure-a-build |
 | Vercel — Environment variables | https://vercel.com/docs/environment-variables |
+| Vercel — Functions runtimes (filesystem) | https://vercel.com/docs/functions/runtimes#file-system-support |
 | Vercel — Working with domains | https://vercel.com/docs/domains/working-with-domains |
 | Vercel — Adding & Configuring a Custom Domain | https://vercel.com/docs/domains/working-with-domains/add-a-domain |
 | Astro — Deploy your Astro Site to Vercel | https://docs.astro.build/en/guides/deploy/vercel/ |
@@ -196,7 +197,7 @@ https://docs.astro.build/en/guides/integrations-guide/vercel/ :
 
 > "The `@astrojs/vercel` adapter supports specific Node.js versions for deploying your Astro project on Vercel."
 
-La page indique la version de l'adaptateur : `v12.0.2` — cohérent avec `^12.0.2` dans `package.json`.
+La page Astro consultée le 2027-01-01 affiche la version `v12.0.3` ([documentation de l'adaptateur](https://docs.astro.build/en/guides/integrations-guide/vercel/)). Il faut distinguer cette version affichée par la documentation de l'état du dépôt : `package.json` déclare la plage `^12.0.2` et `pnpm-lock.yaml` verrouille actuellement `12.0.2`. Cette revalidation documentaire ne met pas à jour la dépendance et ne présume pas d'une installation en `12.0.3`.
 
 ### 2.2 Appel exact de `astro.config.mjs`
 
@@ -323,7 +324,7 @@ Scripts exacts cités :
 "engines": { "node": ">=22.23.4 <25" }
 ```
 
-Dépendances : `"astro": "^7.5.2"`, `"@astrojs/vercel": "^12.0.2"`, `"@astrojs/node": "^11.2.1"`. Le script `build` est commune aux deux cibles : c'est `ASTRO_ADAPTER` qui change l'artefact, pas la commande.
+Dépendances déclarées : `"astro": "^7.5.2"`, `"@astrojs/vercel": "^12.0.2"`, `"@astrojs/node": "^11.2.1"`. `pnpm-lock.yaml` résout `@astrojs/vercel` en `12.0.2` à la tête auditée. Le script `build` est commun aux deux cibles : c'est `ASTRO_ADAPTER` qui change l'artefact, pas la commande.
 
 ### 3.3 `.github/workflows/check.yml` — étape de build Vercel
 
@@ -409,6 +410,8 @@ const legacyUploadsDir = resolve(process.cwd(), 'public', 'uploads');
 ```
 
 `getUploadsRoot()` renvoie `resolve(process.cwd(), configuredUploadsDir)`. Le dépôt ne documente aucun stockage d'objets : les fichiers sont lus/écrits sur un **système de fichiers local** (`node:fs`). Aucun code Vercel-specific (pas de `@vercel/blob`, pas de `vercel.json`) n'a été trouvé dans les fichiers consultés.
+
+**Limite de la plateforme revalidée le 2027-01-01** : la documentation Vercel indique que le système de fichiers des fonctions Node est en lecture seule, avec `/tmp` inscriptible jusqu'à 500 MB ; les fichiers `/tmp` appartiennent à une seule instance et disparaissent à son arrêt. Le runtime Edge n'a pas d'accès au système de fichiers. Ces faits confirment que les répertoires locaux du projet ne constituent pas une persistance durable sur Vercel ([Vercel Functions runtimes](https://vercel.com/docs/functions/runtimes#file-system-support)).
 
 `src/modules/invoicing/emission/storage.ts` ligne 25 : `return resolve(process.env.INVOICE_DOCUMENTS_DIR ?? 'storage/invoices');`
 `src/modules/invoicing/emission/official-validation.ts` : `process.env.INVOICE_SCHEMAS_DIR ?? 'src/modules/invoicing/emission/schemas'` (l. 31), `process.env.VERAPDF_PATH` (l. 54), `process.env.SAXON_CP?.trim()` (l. 115).

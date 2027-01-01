@@ -46,7 +46,7 @@ La CI ne vérifie pas encore un flux de migration depuis Vercel. Il faut qualifi
 
 ## 5. Limite majeure : stockage fichiers
 
-Le runtime Node des Vercel Functions a un système de fichiers en lecture seule, avec un espace temporaire `/tmp` limité à 500 MB. Les fichiers de `/tmp` appartiennent à une instance et ne persistent pas après son arrêt.
+Le runtime Node des Vercel Functions a un système de fichiers en lecture seule, avec un espace temporaire `/tmp` limité à 500 MB. Les fichiers de `/tmp` appartiennent à une instance et ne persistent pas après son arrêt. Le runtime Edge ne dispose d'aucun accès au système de fichiers. Ces limites sont confirmées par la documentation Vercel reconsultée le 1er janvier 2027 ([source officielle](https://vercel.com/docs/functions/runtimes#file-system-support), dernière mise à jour affichée : 18 novembre 2026).
 
 L'application utilise `UPLOADS_DIR` et `INVOICE_DOCUMENTS_DIR` pour stocker des fichiers utilisateurs et des documents de facturation. Ces chemins ne doivent pas pointer vers le filesystem local d'une fonction Vercel pour conserver des données durables.
 
