@@ -6,6 +6,6 @@
 DB_WAIT_MAX_ATTEMPTS=30
 ```
 
-`DB_WAIT_MAX_ATTEMPTS` est le nombre maximal de tentatives de [`pnpm db:wait`](pnpm-db-wait.md) avant échec. La valeur doit être un entier positif ; sinon `pnpm db:wait` échoue immédiatement.
+`DB_WAIT_MAX_ATTEMPTS` est le nombre maximal de tentatives de [`pnpm db:wait`](../../../operations/reference/pnpm-db-wait.md) avant échec. La valeur doit être un entier positif ; sinon `pnpm db:wait` échoue immédiatement.
 
 Voir [Configuration commune](../configuration.md) et [références de déploiement](README.md).
