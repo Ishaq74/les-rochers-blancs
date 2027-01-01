@@ -11,7 +11,7 @@ Cette page ne rapporte que des faits cités. Les phrases entre guillemets sont r
 | S3 | https://render.com/docs/custom-domains |
 | S4 | https://render.com/docs/free |
 
-Recherche d'origine : [render-health-primary.md](../../../research/render-health-primary.md).
+Recherche d'origine : [render-health-primary.md](../../../research/platforms/render/health-checks.md).
 
 ## 1. Ce qu'est un health check
 
@@ -102,7 +102,7 @@ Rappel de portabilité (S2) : « Bind your HTTP server to 0.0.0.0 and the port s
 
 Cette chaîne exacte n'apparaît dans aucune des quatre pages officielles vérifiées (S1, S2, S3, S4). La forme longue « Waiting for internal health check to return a successful response code at » n'y figure pas non plus. Aucun libellé, bouton ou format de message associé n'est documenté ici.
 
-Preuve : [render-health-primary.md](../../../research/render-health-primary.md), sections 2 et 7, où cette absence est explicitement constatée. Un message affiché par le tableau de bord ne peut donc pas être attribué à Render sur la base de ces sources.
+Preuve : [render-health-primary.md](../../../research/platforms/render/health-checks.md), sections 2 et 7, où cette absence est explicitement constatée. Un message affiché par le tableau de bord ne peut donc pas être attribué à Render sur la base de ces sources.
 
 ## Non documenté
 

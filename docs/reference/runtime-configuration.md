@@ -1,6 +1,6 @@
 # Configuration runtime et de build
 
-Cette page est la référence centrale des variables de configuration. Les parcours VPS, Render et Vercel indiquent uniquement les valeurs à renseigner pour leur cible et renvoient ici pour le comportement commun.
+Cette page est la référence centrale des variables de configuration. Les parcours VPS, Render et Vercel indiquent uniquement les valeurs à renseigner pour leur cible et renvoient ici pour le comportement commun. Les détails sont vérifiés contre les lectures du code et les fichiers de service, pas seulement contre les fiches historiques.
 
 ## Lire le catalogue
 
@@ -9,28 +9,63 @@ Cette page est la référence centrale des variables de configuration. Les parco
 - Une variable peut être lue au build, au démarrage ou à l'exécution. Ces moments ne sont pas interchangeables.
 - Une valeur d'exemple n'est pas une valeur de production validée. Les identifiants légaux doivent être confirmés par le propriétaire.
 
-## Inventaire des noms déclarés dans `.env.example`
+## Inventaire des variables et paramètres effectivement pris en charge
 
-Le tableau d'inventaire ci-dessous est complété par le catalogue détaillé des autres variables plus bas. Les lignes commentées désignent des options ou exemples facultatifs ; elles ne sont pas nécessairement injectées à chaque démarrage.
+Le tableau suivant croise les 41 clés restantes de `.env.example` avec les lectures du code, les scripts de maintenance, le Dockerfile, Compose et Caddy. Il distingue la sensibilité, le moment de lecture, le caractère requis ou facultatif, le défaut réellement constaté, la source propriétaire et la cible d'hébergement. La présence dans `.env.example` ne signifie pas que chaque variable est requise partout.
 
-| Variable | Domaine |
-|---|---|
-| `DATABASE_URL` | PostgreSQL, connexion et TLS |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `SITE_URL` | Authentification et origine publique |
-| `NODE_ENV` | Mode de fonctionnement |
-| `POSTGRES_PASSWORD` | PostgreSQL local Compose |
-| `PGSSLMODE` | TLS PostgreSQL |
-| `DB_WAIT_MAX_ATTEMPTS`, `DB_WAIT_DELAY_MS` | Attente de PostgreSQL |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_PASSWORD_FILE`, `ADMIN_NAME` | Bootstrap administrateur |
-| `UPLOADS_DIR`, `ALLOW_LEGACY_UPLOAD_FALLBACK` | Stockage des uploads |
-| `HOST`, `PORT`, `TRUSTED_PROXY_IPS`, `PUBLIC_ORIGIN` | Runtime HTTP et proxy |
-| `SMTP_PROVIDER`, `SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, `CONTACT_EMAIL`, `SMTP_TEST_TO` | Identité et contrôle des emails |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | Transport SMTP |
-| `RESEND_API_KEY`, `BREVO_API_KEY` | Fournisseurs email API |
-| `INVOICE_DOCUMENTS_DIR`, `INVOICE_SCHEMAS_DIR` | Stockage et validation des factures |
-| `INVOICE_ISSUER_NAME`, `INVOICE_ISSUER_ADDRESS`, `INVOICE_ISSUER_CITY`, `INVOICE_ISSUER_POSTAL_CODE`, `INVOICE_ISSUER_COUNTRY`, `INVOICE_ISSUER_EMAIL`, `INVOICE_ISSUER_VAT_ID`, `INVOICE_ISSUER_SIREN` | Identité de l'émetteur |
-| `ASTRO_ADAPTER` | Cible de build |
-| `VERAPDF_PATH`, `SAXON_CP` | Outils de validation documentaire |
+| Variable | Sensibilité | Phase de lecture | Exigence / défaut observé | Source dans le dépôt | Portée |
+|---|---|---|---|---|---|
+| Variable | Sensibilité | Phase de lecture | Exigence / défaut observé | Source dans le dépôt | Portée |
+|---|---|---|---|---|---|
+| `ASTRO_ADAPTER` | Non secret | Build | Facultative ; absent = Node standalone, `vercel` = adaptateur Vercel. | [`astro.config.mjs`](../../astro.config.mjs) | Build Node ou Vercel ; ne configure pas le runtime. |
+| `BETTER_AUTH_SECRET` | Secret | Runtime auth (également déclaré dans l'environnement Astro) | Requise ; au moins 32 caractères aléatoires. | [`src/auth/index.ts`](../../src/auth/index.ts), [`src/env.d.ts`](../../src/env.d.ts) | Toutes les cibles applicatives. |
+| `DATABASE_URL` | Secret | Runtime, migrations et outils de maintenance | Requise ; chaîne PostgreSQL complète. TLS explicite recommandé sur base distante/managée. | [`src/db/index.ts`](../../src/db/index.ts), [`drizzle.config.ts`](../../drizzle.config.ts), [`scripts/db-wait.ts`](../../scripts/db-wait.ts) | Toutes les cibles ; l'exécution des migrations exige un contexte avec Drizzle. |
+| `DB_WAIT_DELAY_MS` | Non secret | One-shot / démarrage | Facultative ; défaut `2000` ms. | [`scripts/db-wait.ts`](../../scripts/db-wait.ts) | Compose, CI et scripts de provisioning qui appellent `db:wait`. |
+| `DB_WAIT_MAX_ATTEMPTS` | Non secret | One-shot / démarrage | Facultative ; défaut `30` tentatives. | [`scripts/db-wait.ts`](../../scripts/db-wait.ts) | Compose, CI et scripts de provisioning qui appellent `db:wait`. |
+| `HOST` | Non secret | Runtime Node | Le Dockerfile fixe `0.0.0.0`. Sur un lancement hors image, vérifier le comportement de l'adaptateur Node. | [`Dockerfile`](../../Dockerfile), [`src/env.d.ts`](../../src/env.d.ts) | Node standalone, Docker et Render Docker ; pas une variable Vercel à transposer. |
+| `PGSSLMODE` | Non secret, sécurité de connexion | Runtime DB | Facultative ; défaut calculé. Priorité : `sslmode` dans `DATABASE_URL`, puis `PGSSLMODE`, puis loopback/`db` sans TLS et hôte distant en production avec TLS. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts) | Connexions PostgreSQL sur toutes les cibles. |
+| `PORT` | Non secret | Runtime Node | Le Dockerfile fixe `4321` ; Render doit rester aligné sur ce port si l'image n'est pas modifiée. | [`Dockerfile`](../../Dockerfile), [référence Web Service Render](../deployment/render/reference/web-service.md) | Node standalone, Docker, Render Docker ; Vercel gère l'écoute via ses fonctions. |
+| `SITE_URL` | Origine publique, non secret | Build/configuration et runtime | Requise ; URL absolue http(s), sans credentials ni chemin ; HTTPS en production sauf localhost. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts), [`astro.config.mjs`](../../astro.config.mjs) | Toutes les cibles applicatives. |
+| `UPLOADS_DIR` | Non secret, chemin de stockage | Runtime | Facultative ; défaut `storage/uploads`. Docker fixe `/app/storage/uploads`. | [`src/core/uploads.ts`](../../src/core/uploads.ts), [`Dockerfile`](../../Dockerfile) | VPS, Compose et Render avec volume/disque persistant ; non durable sur Vercel sans stockage objet intégré. |
+| `ADMIN_EMAIL` | Donnée de compte, non secret | One-shot bootstrap | Facultative ; défaut `admin@lesrochersblancs.fr`. L'adresse doit être vérifiée avant exécution. | [`scripts/create-admin.ts`](../../scripts/create-admin.ts), [`docker-compose.yml`](../../docker-compose.yml) | Création initiale d'admin et commande manuelle. |
+| `ADMIN_PASSWORD` | Secret | One-shot bootstrap | Requise pour le bootstrap ; 12 à 128 caractères. Peut aussi être fournie par fichier. | [`scripts/create-admin.ts`](../../scripts/create-admin.ts), [`docker-compose.yml`](../../docker-compose.yml) | Bootstrap initial uniquement ; ne pas conserver comme secret de service après usage. |
+| `ADMIN_PASSWORD_FILE` | Secret / chemin de secret | One-shot bootstrap | Facultative ; chemin d'un fichier contenant le mot de passe, monté et lisible par le processus. | [`scripts/create-admin.ts`](../../scripts/create-admin.ts) | Bootstrap manuel ou conteneur avec secret file explicitement monté. |
+| `ALLOW_LEGACY_UPLOAD_FALLBACK` | Non secret, option de compatibilité | Runtime | Facultative ; défaut faux. Seule la valeur `true` active la lecture historique dans `public/uploads`. | [`src/core/uploads.ts`](../../src/core/uploads.ts) | Cibles qui utilisent le stockage uploads applicatif. |
+| `BREVO_API_KEY` | Secret | Runtime email | Requise seulement si `SMTP_PROVIDER=BREVO`. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Toutes plateformes autorisant l'API HTTPS vers Brevo. |
+| `CONTACT_EMAIL` | Adresse opérationnelle, non secret | Runtime email | Facultative ; sans valeur, le flux contact ne choisit pas de destinataire par cette variable. | [`src/modules/contact/actions/index.ts`](../../src/modules/contact/actions/index.ts) | Toutes cibles avec formulaire de contact. |
+| `INVOICE_DOCUMENTS_DIR` | Non secret, chemin de stockage sensible | Runtime facturation | Facultative ; défaut `storage/invoices`. Docker Compose monte un volume dédié sur `/app/storage/invoices`. | [`src/modules/invoicing/emission/storage.ts`](../../src/modules/invoicing/emission/storage.ts), [`docker-compose.yml`](../../docker-compose.yml) | VPS, Compose et Render avec stockage persistant ; stockage objet à intégrer pour Vercel. |
+| `INVOICE_ISSUER_ADDRESS` | Donnée métier, non secret | Runtime facturation | Facultative en code ; défaut `Le Semnoz`. À confirmer par le propriétaire. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_CITY` | Donnée métier, non secret | Runtime facturation | Facultative en code ; défaut `Viuz-la-Chiesaz`. À confirmer par le propriétaire. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_COUNTRY` | Donnée métier, non secret | Runtime facturation | Facultative en code ; défaut `FR`. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_EMAIL` | Donnée métier, non secret | Runtime facturation | Facultative en code ; défaut absent (`null`). À confirmer. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_NAME` | Donnée métier, non secret | Runtime facturation | Facultative en code ; défaut `Les Rochers Blancs`. À confirmer comme identité d'émetteur. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_POSTAL_CODE` | Donnée métier, non secret | Runtime facturation | Facultative en code ; défaut `74540`. À confirmer. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_SIREN` | Identifiant légal, non secret | Runtime facturation | Aucun défaut ; devient absent (`null`) si non configuré. À confirmer avant émission EN 16931. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_ISSUER_VAT_ID` | Identifiant fiscal, non secret | Runtime facturation | Aucun défaut ; devient absent (`null`) si non configuré. À confirmer avant émission EN 16931. | [`src/modules/invoicing/emission/config.ts`](../../src/modules/invoicing/emission/config.ts) | Toutes cibles qui émettent des factures. |
+| `INVOICE_SCHEMAS_DIR` | Non secret, chemin local | Runtime validation facture | Facultative ; défaut `src/modules/invoicing/emission/schemas`. | [`src/modules/invoicing/emission/official-validation.ts`](../../src/modules/invoicing/emission/official-validation.ts) | Environnements qui lancent la validation officielle. |
+| `NODE_ENV` | Non secret | Runtime (et outils qui branchent sur l'environnement) | En local, normalement `development`; l'image Docker runtime force `production`. Ne pas écraser le réglage de l'image sans raison. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts), [`src/core/intake-policy.ts`](../../src/core/intake-policy.ts), [`Dockerfile`](../../Dockerfile) | Toutes cibles Node et conteneurisées. |
+| `PGSSLMODE` | Non secret, sécurité de connexion | Runtime DB | Facultative ; défaut calculé selon URL, hôte et `NODE_ENV`. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts) | PostgreSQL sur toutes les cibles. |
+| `POSTGRES_PASSWORD` | Secret | Initialisation PostgreSQL Compose | Requise par le service local `db` ; doit correspondre au mot de passe utilisé dans `DATABASE_URL`. | [`docker-compose.yml`](../../docker-compose.yml) | PostgreSQL local Compose uniquement ; ne définit pas le mot de passe d'une base managée. |
+| `PUBLIC_ORIGIN` | Origine de fallback, non secret | Runtime SSR du client auth | Facultative ; défaut `http://localhost:4321` si la fenêtre navigateur n'est pas disponible. | [`src/auth/client.ts`](../../src/auth/client.ts) | SSR lorsque le client auth est construit sans `window`. |
+| `RESEND_API_KEY` | Secret | Runtime email | Requise seulement si `SMTP_PROVIDER=RESEND`. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Toutes plateformes autorisant l'API HTTPS vers Resend. |
+| `SAXON_CP` | Non secret, classpath local | Runtime validation facture | Facultative ; sans classpath, la validation Schematron ne dispose pas de Saxon via cette option. | [`src/modules/invoicing/emission/official-validation.ts`](../../src/modules/invoicing/emission/official-validation.ts) | Environnements où Saxon HE et ses dépendances sont installés. |
+| `SMTP_FROM_EMAIL` | Adresse publique, non secret | Runtime email | Facultative ; défaut `noreply@lesrochersblancs.fr`. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Toutes cibles qui envoient des emails. |
+| `SMTP_FROM_NAME` | Nom public, non secret | Runtime email | Facultative ; défaut `Les Rochers Blancs`. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Toutes cibles qui envoient des emails. |
+| `SMTP_HOST` | Hôte fournisseur, non secret | Runtime email | Obligatoire seulement pour `SMTP_PROVIDER=NODEMAILER`. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | VPS/Compose et plateformes autorisant la sortie SMTP ; ports soumis aux règles de l'hébergeur. |
+| `SMTP_PASS` | Secret | Runtime email | Facultatif selon le relais SMTP ; ne jamais commiter. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Fournisseur SMTP qui exige une authentification par mot de passe. |
+| `SMTP_PORT` | Non secret | Runtime email | Facultative ; défaut `587`. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Fournisseur SMTP ; vérifier les ports autorisés par l'hébergeur. |
+| `SMTP_PROVIDER` | Non secret | Runtime email | Facultative ; absent/invalide = `LOG`. En production, les flux qui envoient du courrier doivent disposer d'un fournisseur réel. | [`src/smtp/env.ts`](../../src/smtp/env.ts), [politique de vérification email](../../src/auth/verification-policy.ts) | Toutes cibles applicatives ; les limites SMTP dépendent de la plateforme. |
+| `SMTP_SECURE` | Non secret | Runtime email | Facultative ; défaut faux. `true` active le TLS implicite. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Fournisseur SMTP qui utilise TLS implicite (souvent port 465). |
+| `SMTP_TEST_TO` | Adresse de test, non secret | One-shot / diagnostic | Facultative ; défaut à l'adresse expéditeur utilisée par `smtp:check`. | [`src/smtp/commands/smtp.check.ts`](../../src/smtp/commands/smtp.check.ts) | Diagnostic email uniquement ; peut envoyer un vrai message. |
+| `SMTP_USER` | Identifiant de connexion, sensible | Runtime email | Facultative selon le relais SMTP ; traiter comme credential. | [`src/smtp/env.ts`](../../src/smtp/env.ts) | Fournisseur SMTP qui exige une authentification. |
+| `TRUSTED_PROXY_IPS` | Non secret, configuration de sécurité | Runtime réseau | Facultative ; aucune allowlist générique par défaut. Ne déclarer que les IP des proxys réellement maîtrisés. | [`src/core/intake-policy.ts`](../../src/core/intake-policy.ts), [`docker-compose.yml`](../../docker-compose.yml) | VPS Node générique derrière proxy ; Compose fixe l'IP Caddy ; Render/Vercel utilisent le mécanisme de plateforme. |
+| `VERAPDF_PATH` | Non secret, chemin local | Runtime validation facture | Facultative ; chemin absolu vers l'exécutable veraPDF lorsqu'il est installé. | [`src/modules/invoicing/emission/official-validation.ts`](../../src/modules/invoicing/emission/official-validation.ts) | Environnements qui lancent la validation PDF/A. |
+| `BETTER_AUTH_URL` | Origine publique, non secret | Compatibilité runtime/build | Alias historique déprécié, lu uniquement lorsque `SITE_URL` est absent. | [`src/core/deployment-config.ts`](../../src/core/deployment-config.ts) | Compatibilité d'anciennes configurations ; utiliser `SITE_URL`. |
+| `APP_UPSTREAM` | Non secret | Runtime Caddy | Non défini par l'application ; défaut `app:4321` dans le Caddyfile. | [`Caddyfile`](../../Caddyfile) | Caddy/VPS/Compose uniquement. |
+
+### Anomalie de catalogue relevée
+
+`ADMIN_NAME` figurait précédemment en commentaire dans `.env.example`, mais `scripts/create-admin.ts` ne lit pas cette variable : le nom du nouveau compte provient actuellement de l'argument positionnel `argv[4]` ou retombe sur `Administrateur`. Cette fausse clé a été retirée de `.env.example`. Ne pas la réintroduire sans modifier le script applicatif dans un chantier séparé.
 
 ## ASTRO ADAPTER
 
@@ -162,4 +197,4 @@ Le tableau ci-dessous complète les sections détaillées ci-dessus. Il reprend 
 
 ## Règles de propriété
 
-Une variable possède une définition canonique ici ; les guides de plateforme ne font que préciser la valeur adaptée à leur environnement. Quand le code change le nom, le défaut, le moment de lecture ou la sémantique d'une variable, mettre à jour cette page et `.env.example` dans le même changement. La complétude finale du catalogue doit être contrôlée contre les lectures d'environnement du code, pas déduite des seules fiches historiques.
+Une variable possède une définition canonique ici ; les guides de plateforme ne font que préciser la valeur adaptée à leur environnement. Quand le code change le nom, le défaut, le moment de lecture ou la sémantique d'une variable, mettre à jour cette page et `.env.example` dans le même changement. Cette matrice a été croisée avec les lectures d'environnement identifiées dans le code, les scripts DB/admin, le pipeline SMTP/facturation, le Dockerfile, Compose et le Caddyfile. Les variables de test propres à la CI/QA ne sont pas toutes des options de déploiement et restent hors de ce catalogue opérationnel.

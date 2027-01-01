@@ -11,9 +11,12 @@ La documentation est organisée par usage. Cette page est le point d'entrée ; e
 - **[Architecture](architecture/README.md)** — organisation technique du code, structure cible et liens vers les ADR.
 - **[Décisions d'architecture](adr/README.md)** — décisions enregistrées et leur statut.
 - **[Recherche et sources](research/README.md)** — notes de recherche et extraits de documentation primaire ; ce ne sont pas des procédures à exécuter telles quelles.
-- **[Documentation des agents](agents/README.md)** — conventions et consignes destinées aux agents du dépôt.
 - **[Audits](audits/README.md)** — constats datés, inventaires et historique des vérifications.
 - **[Archives](archive/README.md)** — instantanés datés des anciennes versions de documents remaniés.
+
+## Contributions et gouvernance
+
+La documentation de travail interne se trouve dans [AGENTS.md](../AGENTS.md) et [docs/agents/](agents/README.md). Ces consignes sont destinées aux contributeurs et aux agents de développement ; elles ne font pas partie du parcours de déploiement ou d'exploitation.
 
 ## Règles de lecture
 

@@ -29,7 +29,7 @@ Supprimer une base Render supprime ses données ; Render ne conserve pas ses sau
 
 La stratégie la plus sûre consiste à créer une ressource de remplacement distincte, restaurer ou réutiliser les données de façon contrôlée, valider le nouveau service, puis basculer le domaine. Un disque persistant Render ne peut être attaché qu'à un seul service à la fois ; son transfert peut donc nécessiter une copie contrôlée des fichiers. Les déploiements avec disque ne sont pas zero-downtime.
 
-La procédure historique détaillée de suppression/recréation est conservée dans [RENDER-DE-A-Z.md](../RENDER-DE-A-Z.md). Elle contient des étapes de suppression directe et ne doit être suivie qu'après avoir compris et accepté les risques décrits ci-dessus.
+La copie historique complète du guide de décembre 2026 est conservée dans [l'archive datée](../../archive/deployment-render-a-z-2026-12-29.md) pour la traçabilité. La procédure à suivre reste ce runbook ; l'archive ne doit pas être exécutée.
 
 ## Références officielles à reconsulter
 

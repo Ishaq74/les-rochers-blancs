@@ -10,7 +10,7 @@ Cette page ne rapporte que des faits cités. Les noms de champs listés ci-desso
 | S2 | https://render.com/docs/troubleshooting-deploys |
 | S3 | https://render.com/docs/health-checks |
 
-Les clés S1, S2 et S3 sont propres à cette page. S2 et S3 sont rapportés via [render-health-primary.md](../../../research/render-health-primary.md). Une recherche primaire dédiée est disponible : [render-web-service-primary.md](../../../research/render-web-service-primary.md). Elle couvre aussi `https://render.com/docs/deploys`, `https://render.com/docs/docker`, `https://render.com/docs/your-first-deploy`, `https://render.com/docs/monorepo-support` et `https://render.com/docs/cli-reference`.
+Les clés S1, S2 et S3 sont propres à cette page. S2 et S3 sont rapportés via [render-health-primary.md](../../../research/platforms/render/health-checks.md). Une recherche primaire dédiée est disponible : [render-web-service-primary.md](../../../research/platforms/render/web-service.md). Elle couvre aussi `https://render.com/docs/deploys`, `https://render.com/docs/docker`, `https://render.com/docs/your-first-deploy`, `https://render.com/docs/monorepo-support` et `https://render.com/docs/cli-reference`.
 
 ## 1. Champs du tableau de bord
 
@@ -31,7 +31,7 @@ Ce que la documentation officielle énonce sur certains de ces champs (S1) :
 
 S1 décrit aussi, dans la liste des fonctionnalités : « Custom domains », « Edge caching for static assets » et « Maintenance mode ». S3 demande pour un chemin de check HTTP : « Specify a path starting with a / character. »
 
-Faits documentés sur d'autres libellés de la liste ([render-web-service-primary.md](../../../research/render-web-service-primary.md), section 1.3) :
+Faits documentés sur d'autres libellés de la liste ([render-web-service-primary.md](../../../research/platforms/render/web-service.md), section 1.3) :
 
 - `Dockerfile Path` : « If your Dockerfile is not in your root directory, specify its path in the Dockerfile Path field » ; le défaut documenté dans un Blueprint est `./Dockerfile`.
 - `Registry Credential` : « provide a corresponding credential in the Registry Credential field under Advanced » pour les dépendances d'image privées.
@@ -42,7 +42,7 @@ Les autres libellés de la liste sont rapportés tels quels, sans description in
 
 ### `Pre-Deploy Command`
 
-Ce que Render documente ([render-web-service-primary.md](../../../research/render-web-service-primary.md), section 4) : la commande s'exécute après le build et avant le déploiement ; elle est recommandée pour les migrations ; elle tourne sur une instance séparée ; les changements faits au système de fichiers ne sont pas repris dans le service déployé ; la limite est de 30 minutes ; elle est réservée aux web services payants. Aucune page lue ne garantit qu'une migration puisse réussir dans une image runtime minimale.
+Ce que Render documente ([render-web-service-primary.md](../../../research/platforms/render/web-service.md), section 4) : la commande s'exécute après le build et avant le déploiement ; elle est recommandée pour les migrations ; elle tourne sur une instance séparée ; les changements faits au système de fichiers ne sont pas repris dans le service déployé ; la limite est de 30 minutes ; elle est réservée aux web services payants. Aucune page lue ne garantit qu'une migration puisse réussir dans une image runtime minimale.
 
 Ce que `Pre-Deploy Command` peut ou ne peut pas exécuter dans notre image n'est pas vérifié ici. Voir l'étape 7 de [Reconstruire un environnement existant](../rebuild-existing.md) et la section [Non documenté](#4-non-documente).
 
@@ -78,7 +78,7 @@ Le détail des délais est dans [Health checks](health-checks.md#3-les-trois-fen
 
 ### Suppression d'un service
 
-Seule la méthode CLI est documentée dans `render.com/docs` — `render services delete <serviceID|serviceName>`. « Without --confirm, this command previews what would be deleted and makes no changes. Pass --confirm to actually delete the service. » Source : [render-web-service-primary.md](../../../research/render-web-service-primary.md), section 7.
+Seule la méthode CLI est documentée dans `render.com/docs` — `render services delete <serviceID|serviceName>`. « Without --confirm, this command previews what would be deleted and makes no changes. Pass --confirm to actually delete the service. » Source : [render-web-service-primary.md](../../../research/platforms/render/web-service.md), section 7.
 
 ## 4. Non documenté
 

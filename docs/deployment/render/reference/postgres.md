@@ -16,7 +16,7 @@ Cette page ne rapporte que des faits cités. Les phrases entre guillemets sont r
 | S8 | https://render.com/docs/regions |
 | S9 | https://render.com/docs/private-network |
 
-Recherche d'origine : [render-postgres-primary.md](../../../research/render-postgres-primary.md). Références officielles recontrôlées le 29 décembre 2026.
+Recherche d'origine : [render-postgres-primary.md](../../../research/platforms/render/postgres.md). Références officielles recontrôlées le 29 décembre 2026.
 
 ## 1. Créer la base
 

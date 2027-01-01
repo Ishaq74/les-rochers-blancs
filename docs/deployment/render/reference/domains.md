@@ -9,7 +9,7 @@ Cette page ne rapporte que des faits cités. Les phrases entre guillemets sont r
 | S1 | https://render.com/docs/custom-domains |
 | S2 | https://render.com/docs/health-checks |
 
-Recherche d'origine : [render-health-primary.md](../../../research/render-health-primary.md), sections 4 et 7.
+Recherche d'origine : [render-health-primary.md](../../../research/platforms/render/health-checks.md), sections 4 et 7.
 
 ## Principe et certificats TLS
 
