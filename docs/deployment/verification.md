@@ -14,6 +14,16 @@ Cette page sépare les contrôles exécutés automatiquement des validations qui
 | `ASTRO_ADAPTER=vercel pnpm build` | L'artefact Vercel est construit. | Runtime Vercel, fonctions déployées, stockage, migrations ou domaine réel. |
 | Validation Caddy en CI | Le fichier Caddy est syntaxiquement valide avec la version utilisée par le job. | Certificat TLS, routage et headers réellement servis sur un VPS. |
 
+## Cibles de build
+
+Commandes exécutées par la CI sur les artefacts correspondants :
+
+- Build Node standalone : `pnpm build`.
+- Smoke test du serveur Node construit : `node scripts/prod-smoke.mjs`.
+- Build Vercel séparé : `ASTRO_ADAPTER=vercel pnpm build`.
+
+Voir les parcours [VPS Node](vps/README.md), [Render](render/README.md) et [Vercel](vercel/README.md). Le build Vercel ne valide pas le runtime hébergé ni le stockage durable.
+
 ## Cibles et maturité
 
 | Cible | Preuve disponible | Validation encore nécessaire |
