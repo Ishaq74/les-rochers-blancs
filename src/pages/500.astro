@@ -1,0 +1,26 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import ErrorPage from '@/modules/content/components/sections/ErrorPage.astro';
+import { t, LOCALES, type Locale } from '@/core/i18n';
+
+export const prerender = false;
+
+const currentLocale = Astro.currentLocale;
+const lang: Locale = LOCALES.includes(currentLocale as Locale)
+  ? (currentLocale as Locale)
+  : 'fr';
+const title = t('serverError.message', lang);
+const description = t('serverError.description', lang);
+
+Astro.response.status = 500;
+---
+
+<BaseLayout title={`500 — ${title}`} description={description} lang={lang} noindex={true}>
+  <Navbar lang={lang} opaqueNavbar={true} />
+  <main class="pt-20">
+    <ErrorPage lang={lang} status={500} title={title} description={description} />
+  </main>
+  <Footer lang={lang} />
+</BaseLayout>

@@ -301,7 +301,12 @@
   },
   "notFound": {
     "message": "Oups ! Page introuvable",
+    "description": "La page demandée n’existe pas ou a été déplacée. Revenez à l’accueil pour poursuivre votre visite.",
     "returnHome": "Retour à l'accueil"
+  },
+  "serverError": {
+    "message": "Une erreur est survenue",
+    "description": "Le site rencontre un problème temporaire. Réessayez dans quelques instants ou revenez à l’accueil."
   },
   "adminLayout": {
     "signOut": "Déconnexion",

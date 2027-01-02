@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import ErrorPage from '@/modules/content/components/sections/ErrorPage.astro';
 import { t, LOCALES, type Locale } from '@/core/i18n';
 
 export const prerender = false;
@@ -8,19 +11,16 @@ const currentLocale = Astro.currentLocale;
 const lang: Locale = LOCALES.includes(currentLocale as Locale)
   ? (currentLocale as Locale)
   : 'fr';
+const title = t('notFound.message', lang);
+const description = t('notFound.description', lang);
+
+Astro.response.status = 404;
 ---
 
-<BaseLayout title={`404 — ${t('notFound.message', lang)}`} lang={lang}>
-  <div class="min-h-screen flex items-center justify-center bg-background">
-    <div class="text-center">
-      <h1 class="heading-hero text-accent mb-4">404</h1>
-      <p class="text-xl text-muted-foreground mb-8">{t('notFound.message', lang)}</p>
-      <a
-        href={`/${lang}/`}
-        class="inline-flex items-center justify-center h-12 bg-accent text-accent-foreground hover:bg-gold-light font-semibold px-8 rounded-md transition-colors"
-      >
-        {t('notFound.returnHome', lang)}
-      </a>
-    </div>
-  </div>
+<BaseLayout title={`404 — ${title}`} description={description} lang={lang} noindex={true}>
+  <Navbar lang={lang} opaqueNavbar={true} />
+  <main class="pt-20">
+    <ErrorPage lang={lang} status={404} title={title} description={description} />
+  </main>
+  <Footer lang={lang} />
 </BaseLayout>

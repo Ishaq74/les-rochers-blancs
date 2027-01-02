@@ -301,7 +301,12 @@
   },
   "notFound": {
     "message": "哎呀！页面未找到",
+    "description": "您访问的页面不存在或已被移动。请返回首页继续浏览。",
     "returnHome": "返回首页"
+  },
+  "serverError": {
+    "message": "发生错误",
+    "description": "网站暂时出现问题。请稍后重试，或返回首页。"
   },
   "adminLayout": {
     "signOut": "退出登录",

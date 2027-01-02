@@ -203,8 +203,13 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
       || url.pathname.startsWith('/_actions')
       || Boolean(locals.user);
 
-    // Skip i18n middleware for admin, API, and action routes
-    if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api') || url.pathname.startsWith('/_actions')) {
+    // Skip i18n middleware for the direct 505 page, admin, API, and action routes
+    if (
+      url.pathname === '/505'
+      || url.pathname.startsWith('/admin')
+      || url.pathname.startsWith('/api')
+      || url.pathname.startsWith('/_actions')
+    ) {
       return applyCacheHeaders((await next()) as Response, url.pathname, {
         isPrivate: isPrivateRoute,
       });

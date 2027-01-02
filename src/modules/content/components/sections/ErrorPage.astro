@@ -1,0 +1,39 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Button } from '@/components/starwind/button';
+import { Card, CardContent } from '@/components/starwind/card';
+import { t, type Locale } from '@/core/i18n';
+
+interface Props {
+  lang: Locale;
+  status: 404 | 500 | 505;
+  title: string;
+  description: string;
+}
+
+const { lang, status, title, description } = Astro.props;
+const icon = status === 404 ? 'mdi:map-search-outline' : 'mdi:alert-circle-outline';
+---
+
+<section class="relative flex min-h-[65vh] items-center justify-center overflow-hidden px-4 py-16 sm:px-6">
+  <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-muted/50 to-background" aria-hidden="true"></div>
+  <Card class="relative w-full max-w-2xl gap-0 py-0 text-center shadow-xl">
+    <CardContent class="px-6 py-10 sm:px-12 sm:py-14">
+      <span class="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <Icon name={icon} class="block size-9" aria-hidden="true" />
+      </span>
+      <p class="mt-6 font-heading text-6xl font-bold leading-none text-accent sm:text-7xl">{status}</p>
+      <div class="mx-auto mt-6 flex w-32 items-center gap-3" aria-hidden="true">
+        <span class="h-px flex-1 bg-accent/60"></span>
+        <span class="size-2 rotate-45 bg-accent"></span>
+        <span class="h-px flex-1 bg-accent/60"></span>
+      </div>
+      <h1 class="mt-6 font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
+      <p class="mx-auto mt-4 max-w-lg leading-relaxed text-muted-foreground">{description}</p>
+      <Button href={`/${lang}/`} variant="primary" size="lg" class="mt-8">
+        <Icon name="mdi:home-outline" aria-hidden="true" />
+        {t('notFound.returnHome', lang)}
+      </Button>
+    </CardContent>
+  </Card>
+</section>

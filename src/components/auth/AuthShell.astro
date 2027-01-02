@@ -14,16 +14,16 @@ const { lang, title, subtitle } = Astro.props;
 
 <section lang={lang} class="flex min-h-[60vh] items-center justify-center px-4 py-12">
   <Card class="w-full max-w-md gap-0 py-0">
-    <CardHeader class="items-center pb-2 text-center">
+    <CardHeader class="px-6 pb-2 pt-8 text-center sm:px-8">
       <span
-        class="mb-4 inline-flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary"
+        class="mb-4 flex size-12 shrink-0 items-center justify-center justify-self-center rounded-full bg-primary/10 text-primary"
       >
-        <Icon name="mdi:shield-account" class="size-7" aria-hidden="true" />
+        <Icon name="mdi:shield-account" class="block size-7" aria-hidden="true" />
       </span>
       <h1 class="font-heading text-2xl leading-snug font-semibold text-foreground">{title}</h1>
       {subtitle && <p class="text-sm text-muted-foreground">{subtitle}</p>}
     </CardHeader>
-    <CardContent class="pt-4">
+    <CardContent class="px-6 pb-8 pt-6 sm:px-8">
       <slot />
     </CardContent>
   </Card>

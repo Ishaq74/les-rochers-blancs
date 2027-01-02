@@ -301,7 +301,12 @@
   },
   "notFound": {
     "message": "Oops! Page not found",
+    "description": "The page you requested does not exist or has moved. Return home to continue browsing.",
     "returnHome": "Return to home"
+  },
+  "serverError": {
+    "message": "Something went wrong",
+    "description": "The site is experiencing a temporary problem. Please try again shortly or return home."
   },
   "adminLayout": {
     "signOut": "Sign out",
