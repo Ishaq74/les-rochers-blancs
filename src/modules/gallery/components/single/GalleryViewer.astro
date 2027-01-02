@@ -1,15 +1,17 @@
 ---
 import { GalleryGrid } from '../lists';
 import type { GalleryImage } from '@/modules/gallery/domain';
+import type { Locale } from '@/core/i18n';
 
 interface Props {
   images: GalleryImage[];
   label: string;
+  lang: Locale;
 }
 
-const { images, label } = Astro.props;
+const { images, label, lang } = Astro.props;
 ---
 
 <section class="mt-12" aria-label={label}>
-  <GalleryGrid images={images} />
+  <GalleryGrid images={images} lang={lang} label={label} />
 </section>

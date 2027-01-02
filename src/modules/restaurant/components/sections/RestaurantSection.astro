@@ -26,8 +26,6 @@ const [restTitle, restSubtitle, restDescription, groupTitle, groupDescription, c
   contentLoaders.text('restaurant', 'pricingTitle', lang),
 ]);
 
-const contactEmail = await contentLoaders.setting('contact_email', 'contact.emailValue', lang);
-
 let pricingItems: Array<{ label: string; price?: string | null; description?: string | null }> = [];
 let carouselImages: Array<{ src: string; alt: string }> = [];
 
@@ -122,7 +120,7 @@ if (carouselImages.length === 0) {
             <p class="text-sm text-muted-foreground mb-3">
               {groupDescription}
             </p>
-            <Button href={`mailto:${contactEmail}`} variant="outline" size="sm" class="font-semibold">
+            <Button href={`/${lang}/#contact`} variant="outline" size="sm" class="font-semibold">
               {contactUs}
             </Button>
           </div>

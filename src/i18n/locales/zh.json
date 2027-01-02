@@ -330,7 +330,9 @@
       "restaurant": "餐厅",
       "dividerHotel": "酒店与餐厅",
       "dividerCms": "CMS",
+      "dividerBlog": "博客",
       "dividerBusiness": "管理",
+      "dividerFinance": "财务",
       "dividerConfig": "配置"
     }
   },

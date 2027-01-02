@@ -180,11 +180,12 @@ async function mouseClick(selector) {
 }
 
 async function signInAdmin() {
-  await goto('/admin/login');
-  await typeInto('#email', process.env.ADMIN_EMAIL);
-  await typeInto('#password', process.env.ADMIN_PASSWORD);
-  await mouseClick('#login-btn');
-  await waitFor(() => evaluate("location.pathname === '/admin'"), 20000, 'admin sign-in');
+  await goto('/fr/auth/connexion');
+  await typeInto('#sign-in-email', process.env.ADMIN_EMAIL);
+  await typeInto('#sign-in-password', process.env.ADMIN_PASSWORD);
+  await mouseClick('[data-auth-submit]');
+  await waitFor(() => evaluate("location.pathname === '/fr/auth/mon-compte'"), 20000, 'admin sign-in');
+  await goto('/admin');
 }
 
 async function signOut() {

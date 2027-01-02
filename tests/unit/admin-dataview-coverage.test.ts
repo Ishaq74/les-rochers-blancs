@@ -20,19 +20,22 @@ describe('DataView dans les listes administration', () => {
     }
   });
 
-  it('reprend le contrat responsive et persistant d’Atlaselle', () => {
+  it('reprend le contrat responsive et persistant avec un groupe de boutons', () => {
     const source = readFileSync('src/components/admin/DataView.astro', 'utf8');
-    expect(source).toContain("@/components/starwind/select");
+    expect(source).toContain("@/components/starwind/button-group");
     expect(source).toContain("atlaselle:admin:data-view");
     expect(source).toContain('astro:after-swap');
     expect(source).toContain('(min-width: 768px)');
-    expect(source).toContain('starwind-select:change');
+    expect(source).toContain('data-view-mode');
+    expect(source).toContain('aria-pressed');
+    expect(source).not.toContain("@/components/starwind/select");
   });
 
-  it('rend le libellé du sélecteur accessible et localisable', () => {
-    const source = readFileSync('src/components/starwind/select/SelectTrigger.astro', 'utf8');
-    expect(source).toContain('label?: string');
-    expect(source).toContain('aria-label={label}');
+  it('rend le groupe de vues accessible et localisable', () => {
+    const source = readFileSync('src/components/admin/DataView.astro', 'utf8');
+    expect(source).toContain('selectorLabel?: string');
+    expect(source).toContain('aria-label={selectorLabel');
+    expect(source).toContain('title={mode.label}');
   });
 
   it('couvre aussi la galerie hôtel et les assets statiques via leurs modules', () => {
@@ -40,13 +43,11 @@ describe('DataView dans les listes administration', () => {
     expect(readFileSync('src/pages/admin/media.astro', 'utf8')).toContain('MediaStaticAssets');
   });
 
-  it('retente l’initialisation avant de marquer DataView comme câblé', () => {
+  it('expose les modes disponibles dès le HTML pour une initialisation immédiate', () => {
     const source = readFileSync('src/components/admin/DataView.astro', 'utf8');
-    const retry = source.indexOf('if (!selectEl && attempt < 5)');
-    const bound = source.indexOf("if (container.dataset.bound === 'true') return;", retry);
-    expect(retry).toBeGreaterThan(-1);
-    expect(bound).toBeGreaterThan(retry);
-    expect(source.slice(retry, bound)).not.toContain("container.dataset.bound = 'true'");
+    expect(source).toContain('data-modes={modes.map((mode) => mode.value).join');
+    expect(source).toContain('function availableModes');
+    expect(source.indexOf('applyMode(container,')).toBeLessThan(source.indexOf("container.dataset.bound = 'true'"));
   });
 
   it('conserve les paramètres hors filtres dans le formulaire GET', () => {

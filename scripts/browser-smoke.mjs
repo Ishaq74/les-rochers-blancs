@@ -174,17 +174,18 @@ async function rowText(invoiceId) {
 }
 
 async function signInAdmin() {
-  await goto('/admin/login');
+  await goto('/fr/auth/connexion');
   await evaluate(`(() => {
-    document.querySelector('#email').value = ${JSON.stringify(process.env.ADMIN_EMAIL)};
-    document.querySelector('#password').value = ${JSON.stringify(process.env.ADMIN_PASSWORD)};
+    document.querySelector('#sign-in-email').value = ${JSON.stringify(process.env.ADMIN_EMAIL)};
+    document.querySelector('#sign-in-password').value = ${JSON.stringify(process.env.ADMIN_PASSWORD)};
     return true;
   })()`);
-  await click('#login-btn');
+  await click('[data-auth-submit]');
   try {
-    await waitFor(() => evaluate("location.pathname === '/admin'"), 20000, 'admin sign-in');
+    await waitFor(() => evaluate("location.pathname === '/fr/auth/mon-compte'"), 20000, 'admin sign-in');
+    await goto('/admin');
   } catch (error) {
-    const detail = await evaluate(`document.querySelector('#login-error')?.textContent?.trim() ?? location.href`)
+    const detail = await evaluate(`document.querySelector('[data-auth-error]')?.textContent?.trim() ?? location.href`)
       .catch(() => '');
     throw new Error(`admin sign-in failed: ${detail}`);
   }

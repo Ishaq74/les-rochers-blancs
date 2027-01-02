@@ -80,22 +80,22 @@ const checks = [
   {
     name: 'admin blog list is protected',
     url: '/admin/blog',
-    expectRedirect: '/admin/login',
+    expectRedirect: '/fr/auth/connexion',
   },
   {
     name: 'admin gallery list is protected',
     url: '/admin/gallery',
-    expectRedirect: '/admin/login',
+    expectRedirect: '/fr/auth/connexion',
   },
   {
     name: 'admin menus list is protected',
     url: '/admin/menus',
-    expectRedirect: '/admin/login',
+    expectRedirect: '/fr/auth/connexion',
   },
   {
     name: 'admin invoice preview is protected',
     url: '/admin/invoices/preview?id=11111111-1111-4111-8111-111111111111',
-    expectRedirect: '/admin/login',
+    expectRedirect: '/fr/auth/connexion',
   },
   {
     name: 'authorised invoice download is protected',

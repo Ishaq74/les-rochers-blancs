@@ -330,7 +330,9 @@
       "restaurant": "Le Restaurant",
       "dividerHotel": "Hôtel & Restaurant",
       "dividerCms": "CMS",
+      "dividerBlog": "Blog",
       "dividerBusiness": "Gestion",
+      "dividerFinance": "Finances",
       "dividerConfig": "Configuration"
     }
   },

@@ -45,13 +45,13 @@ const jsonLd = galleryJsonLd(galleries, {
       <h1 class="font-heading text-4xl font-semibold">{title}</h1>
       <p class="mt-4 text-lg text-muted-foreground">{description}</p>
     </div>
+    <GalleryVideo lang={lang} />
     {galleries.map((section) => (
       <section>
         <h2 class="font-heading mb-6 text-2xl font-semibold">{section.label}</h2>
-        <GalleryGrid images={section.images} />
+        <GalleryGrid images={section.images} lang={lang} label={section.label} />
       </section>
     ))}
-    <GalleryVideo lang={lang} />
   </main>
   <Footer lang={lang} />
 </BaseLayout>

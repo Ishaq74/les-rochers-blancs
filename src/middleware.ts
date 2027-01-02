@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { cacheControlFor, cacheDecisionFor } from '@/core/freshness';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import { intake, scopeForPath } from '@/core/intake-policy';
+import { authPath } from '@/core/auth-routes';
 
 /**
  * better-auth defaults: `better-auth.session_token` (prefix `better-auth`,
@@ -104,7 +105,7 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
   const respond = async (): Promise<Response> => {
     const { request, locals, url, redirect } = context;
 
-    const isAdminPage = url.pathname.startsWith('/admin') && !url.pathname.startsWith('/admin/login');
+    const isAdminPage = url.pathname.startsWith('/admin') && url.pathname !== '/admin/login';
     const isAdminApi = url.pathname.startsWith('/api/admin');
     const isAccountApi = url.pathname.startsWith('/api/account');
     const isAuthApi = url.pathname.startsWith('/api/auth');
@@ -157,10 +158,10 @@ const authMiddleware = defineMiddleware(async (context, next): Promise<Response>
       locals.session = null;
     }
 
-    // Protect admin pages — redirect to login
+    // Protect admin pages — redirect to the public sign-in page
     if (isAdminPage) {
       if (!locals.user) {
-        return privateResponse(redirect('/admin/login'));
+        return privateResponse(redirect(authPath('fr', 'signIn')));
       }
       if (locals.user.role !== 'admin') {
         return privateResponse(new Response('Forbidden', { status: 403 }));

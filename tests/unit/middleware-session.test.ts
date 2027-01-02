@@ -65,7 +65,7 @@ function contextFor(
   const request = new Request(url, { method, headers });
   const locals: Record<string, unknown> = {};
   const next = vi.fn(async () => new Response('<html>public</html>', {
-    status: 200,
+    status: path === '/admin/login' ? 404 : 200,
     headers: { 'Content-Type': 'text/html' },
   }));
   return {
@@ -149,6 +149,21 @@ describe('middleware session lookup', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
 
+  it('returns 404 for the deleted admin login for anonymous visitors', async () => {
+    const { response } = await run('/admin/login');
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('location')).toBeNull();
+  });
+
+  it('returns 404 for the deleted admin login for an admin', async () => {
+    getSession.mockResolvedValueOnce({ user: adminUser, session });
+    const { response } = await run('/admin/login', 'better-auth.session_token=abc.def');
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('location')).toBeNull();
+  });
+
   it('returns 403 for a signed-in non-admin', async () => {
     getSession.mockResolvedValueOnce({ user: { ...adminUser, role: 'user' }, session });
     const { response } = await run('/admin/hotel', 'better-auth.session_token=abc.def');
@@ -163,7 +178,7 @@ describe('middleware security headers on every response path', () => {
     const { response } = await run('/admin/hotel');
 
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe('/admin/login');
+    expect(response.headers.get('location')).toBe('/fr/auth/connexion');
     expectSecurityHeaders(response);
   });
 

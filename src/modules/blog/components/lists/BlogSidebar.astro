@@ -7,38 +7,13 @@ import BlogPostCard from '../cards/BlogPostCard.astro';
 
 interface Props {
   lang: Locale;
-  categories: Array<{ slug: string; name: string; postCount: number }>;
   recent?: BlogPostListItem[];
 }
 
-const { lang, categories, recent = [] } = Astro.props;
+const { lang, recent = [] } = Astro.props;
 ---
 
 <aside class="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
-  <Card>
-    <CardHeader>
-      <CardTitle class="flex items-center gap-2 text-base">
-        <Icon name="mdi:folder-outline" class="size-4 text-primary" aria-hidden="true" />
-        {t('blog.explore', lang)}
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <ul class="space-y-1">
-        {categories.map((category) => (
-          <li>
-            <a
-              href={`/${lang}/blog/${category.slug}`}
-              class="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <span class="truncate">{category.name}</span>
-              <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{category.postCount}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </CardContent>
-  </Card>
-
   {recent.length > 0 && (
     <Card>
       <CardHeader>

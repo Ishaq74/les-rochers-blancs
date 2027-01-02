@@ -176,19 +176,22 @@ const compact = variant === 'compact';
         )
       }
 
-      <div class="flex shrink-0 items-center gap-2.5">
-        <span class="flex items-center gap-1">
+      <div class:list={[
+        'items-center gap-x-2.5 gap-y-1',
+        dense ? 'flex min-w-0 flex-wrap' : 'flex shrink-0',
+      ]}>
+        <span class="flex items-center gap-1 whitespace-nowrap">
           <Icon name="mdi:clock-outline" class="size-3 shrink-0" aria-hidden="true" />
           {minutes} {t('common.readingTime', lang)}
         </span>
         {(post.viewsCount ?? 0) > 0 && (
-          <span class:list={['items-center gap-1', dense ? 'flex' : 'hidden md:flex']}>
+          <span class:list={['items-center gap-1', dense ? 'flex whitespace-nowrap' : 'hidden md:flex']}>
             <Icon name="mdi:eye-outline" class="size-3 shrink-0" aria-hidden="true" />
             {post.viewsCount?.toLocaleString(lang)}
           </span>
         )}
         {(post.commentsCount ?? 0) > 0 && (
-          <span class:list={['items-center gap-1', dense ? 'flex' : 'hidden md:flex']}>
+          <span class:list={['items-center gap-1', dense ? 'flex whitespace-nowrap' : 'hidden md:flex']}>
             <Icon name="mdi:comment-outline" class="size-3 shrink-0" aria-hidden="true" />
             <span class="sr-only">{t('comments.title', lang)} : </span>
             {post.commentsCount}

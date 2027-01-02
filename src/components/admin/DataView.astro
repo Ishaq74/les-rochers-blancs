@@ -4,20 +4,17 @@
  * Three optional views: `list` (compact rows), `table` (full columns) and
  * `cards` (grid). Views without a provided slot are not offered.
  * In `auto` mode the table wins on desktop (>=768px) and the cards win on
- * mobile, unless the user explicitly picks a mode.
- * The mode selector is opt-in so localized admin resources can provide
- * their own labels without leaking hard-coded English UI into the platform.
- * The selector itself is the shared `Select` atom (not a raw/native select),
- * so every admin list drives the same control.
+ * mobile, unless the user explicitly picks a mode with the shared icon toggle.
  */
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/starwind/select';
+import { Icon } from 'astro-icon/components';
+import { ButtonGroup } from '@/components/starwind/button-group';
 
 interface Props {
   tableLabel?: string;
   cardsLabel?: string;
   listLabel?: string;
   showModeSelector?: boolean;
-  /** Libellé accessible du sélecteur de vue. */
+  /** Libellé accessible du groupe de boutons de vue. */
   selectorLabel?: string;
   class?: string;
 }
@@ -34,44 +31,48 @@ const {
 const hasList = Astro.slots.has('list');
 const hasTable = Astro.slots.has('table');
 const hasCards = Astro.slots.has('cards');
-const modes: { value: string; label: string }[] = [];
-if (hasList) modes.push({ value: 'list', label: listLabel });
-if (hasTable) modes.push({ value: 'table', label: tableLabel });
-if (hasCards) modes.push({ value: 'cards', label: cardsLabel });
-// `Select` name → l'atome en dérive un `<select>` caché, que le script lit
-// pour connaître les modes proposés et poser la préférence mémorisée.
-const selectName = `data-view-mode-${Math.random().toString(36).slice(2, 8)}`;
+const modes: { value: string; label: string; icon: string }[] = [];
+if (hasList) modes.push({ value: 'list', label: listLabel, icon: 'mdi:format-list-bulleted' });
+if (hasTable) modes.push({ value: 'table', label: tableLabel, icon: 'mdi:table' });
+if (hasCards) modes.push({ value: 'cards', label: cardsLabel, icon: 'mdi:view-grid-outline' });
 const firstMode = modes[0]?.value ?? 'table';
-
-/**
- * Vue rendue active avant l'intervention du CSS et du script.
- *
- * `hidden` sur les vues inactives rend la page correcte DÈS le HTML, sans
- * CSS et sans JS. Dès que le CSS est là, ses règles priment sur le style de
- * l'agent utilisateur pour `[hidden]` et la vue choisie s'affiche.
- */
-const serverDefaultView = firstMode;
-const isDefaultView = (view: string) => view === serverDefaultView;
+const isDefaultView = (view: string) => view === firstMode;
 ---
 
-<div class:list={['data-view', className]} data-mode="auto" data-has-list={hasList ? 'true' : 'false'}>
+<div
+  class:list={['data-view', className]}
+  data-mode="auto"
+  data-has-list={hasList ? 'true' : 'false'}
+  data-modes={modes.map((mode) => mode.value).join(',')}
+>
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <slot name="toolbar-start" />
     {showModeSelector && modes.length > 1 ? (
       <div class="ms-auto flex items-center gap-3">
         <slot name="toolbar-end" />
-        <Select name={selectName} defaultValue={firstMode} class="data-view-mode w-auto">
-          <SelectTrigger
-            size="sm"
-            class="w-auto min-w-36"
-            label={selectorLabel ?? `${tableLabel} / ${cardsLabel}`}
-          >
-            <SelectValue>{modes[0].label}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {modes.map((mode) => <SelectItem value={mode.value}>{mode.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <ButtonGroup
+          class="shrink-0 rounded-lg border border-input bg-muted/30 p-1"
+          aria-label={selectorLabel ?? modes.map((mode) => mode.label).join(' / ')}
+          data-view-mode-toggle
+        >
+          {modes.map((mode) => (
+            <button
+              type="button"
+              data-view-mode={mode.value}
+              aria-label={mode.label}
+              aria-pressed={mode.value === firstMode ? 'true' : 'false'}
+              title={mode.label}
+              class:list={[
+                'inline-flex items-center justify-center rounded-md p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                mode.value === firstMode
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground',
+              ]}
+            >
+              <Icon name={mode.icon} class="size-4" aria-hidden="true" />
+            </button>
+          ))}
+        </ButtonGroup>
       </div>
     ) : <div class="ms-auto"><slot name="toolbar-end" /></div>}
   </div>
@@ -120,54 +121,45 @@ const isDefaultView = (view: string) => view === serverDefaultView;
     }
   }
 
-  function readModeSelect(container: HTMLElement): HTMLSelectElement | null {
-    const root = container.querySelector<HTMLElement>('[data-slot="select"].data-view-mode');
-    return root?.querySelector<HTMLSelectElement>('select') ?? null;
+  function availableModes(container: HTMLElement): Set<string> {
+    return new Set((container.dataset.modes ?? '').split(',').filter(Boolean));
   }
 
-  function applyMode(container: HTMLElement, mode: string, selectEl: HTMLSelectElement | null) {
+  function applyMode(container: HTMLElement, mode: string) {
     container.dataset.mode = mode;
     for (const view of container.querySelectorAll<HTMLElement>('[data-view]')) {
       view.hidden = view.getAttribute('data-view') !== mode;
     }
-    if (!selectEl || selectEl.value === mode) return;
-    const root = selectEl.closest<HTMLElement>('[data-slot="select"]');
-    const name = root?.getAttribute('data-name');
-    if (name) {
-      document.dispatchEvent(
-        new CustomEvent('starwind-select:select', { detail: { selectName: name, value: mode } }),
-      );
-    } else {
-      selectEl.value = mode;
+    for (const button of container.querySelectorAll<HTMLButtonElement>('[data-view-mode]')) {
+      const active = button.dataset.viewMode === mode;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('bg-background', active);
+      button.classList.toggle('text-foreground', active);
+      button.classList.toggle('shadow-sm', active);
+      button.classList.toggle('text-muted-foreground', !active);
+      button.classList.toggle('hover:bg-background', !active);
+      button.classList.toggle('hover:text-foreground', !active);
     }
   }
 
-  function initContainer(container: HTMLElement, stored: string | null, attempt: number) {
+  function initContainer(container: HTMLElement, stored: string | null) {
+    const available = availableModes(container);
+    if (available.size === 0) return;
     const hasList = container.dataset.hasList === 'true';
     const isDesktop = window.matchMedia('(min-width: 768px)').matches;
-    const selectEl = readModeSelect(container);
-    const available = selectEl ? new Set([...selectEl.options].map((option) => option.value)) : new Set<string>();
     const preferred = stored && available.has(stored) ? stored : null;
     const initialMode = preferred ?? (isDesktop ? 'table' : hasList ? 'list' : 'cards');
-
-    applyMode(container, available.has(initialMode) ? initialMode : (available.values().next().value ?? initialMode), selectEl);
-
-    if (!selectEl && attempt < 5) {
-      requestAnimationFrame(() => initContainer(container, stored, attempt + 1));
-      return;
-    }
+    const firstAvailable = available.values().next().value ?? initialMode;
+    applyMode(container, available.has(initialMode) ? initialMode : firstAvailable);
 
     if (container.dataset.bound === 'true') return;
     container.dataset.bound = 'true';
 
-    if (selectEl) {
-      container.addEventListener('starwind-select:change', (event) => {
-        const value = (event as CustomEvent<{ value?: string }>).detail?.value;
-        if (!value) return;
-        container.dataset.mode = value;
-        for (const view of container.querySelectorAll<HTMLElement>('[data-view]')) {
-          view.hidden = view.getAttribute('data-view') !== value;
-        }
+    for (const button of container.querySelectorAll<HTMLButtonElement>('[data-view-mode]')) {
+      button.addEventListener('click', () => {
+        const value = button.dataset.viewMode;
+        if (!value || !available.has(value)) return;
+        applyMode(container, value);
         writeStoredMode(value);
       });
     }
@@ -177,11 +169,10 @@ const isDefaultView = (view: string) => view === serverDefaultView;
     const stored = readStoredMode();
     document.querySelectorAll<HTMLElement>('.data-view').forEach((container) => {
       if (container.dataset.bound === 'true') {
-        const selectEl = readModeSelect(container);
-        if (selectEl) applyMode(container, selectEl.value, selectEl);
+        applyMode(container, container.dataset.mode ?? '');
         return;
       }
-      initContainer(container, stored, 0);
+      initContainer(container, stored);
     });
   }
   initDataViews();

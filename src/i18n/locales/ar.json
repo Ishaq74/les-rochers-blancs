@@ -330,7 +330,9 @@
       "restaurant": "المطعم",
       "dividerHotel": "الفندق والمطعم",
       "dividerCms": "CMS",
+      "dividerBlog": "المدونة",
       "dividerBusiness": "الإدارة",
+      "dividerFinance": "المالية",
       "dividerConfig": "الإعدادات"
     }
   },

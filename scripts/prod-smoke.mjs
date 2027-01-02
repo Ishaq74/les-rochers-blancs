@@ -432,6 +432,9 @@ async function main() {
       /private/.test(cache) && /no-store/.test(cache),
       `got "${cache}"`,
     );
+    if (privatePath === '/admin/login') {
+      check(`${label} returns 404 without a compatibility redirect`, result.status === 404, `got ${result.status}`);
+    }
   }
 
   console.log('\n--- 5. Admin routes (unauthenticated) ---');
@@ -441,13 +444,13 @@ async function main() {
     try {
       result = await probe(pathname, label, { redirect: 'manual' });
     } catch (error) {
-      check(`${label} redirects to /admin/login`, false, error.message);
+      check(`${label} redirects to /fr/auth/connexion`, false, error.message);
       continue;
     }
     const destination = result.location ? new URL(result.location, BASE).pathname : '';
     check(
-      `${label} redirects to /admin/login (no 500)`,
-      result.status >= 300 && result.status < 400 && destination === '/admin/login',
+      `${label} redirects to /fr/auth/connexion (no 500)`,
+      result.status >= 300 && result.status < 400 && destination === '/fr/auth/connexion',
       `status ${result.status}, location ${destination || '(none)'}`,
     );
   }
