@@ -8,12 +8,12 @@ Cette page guide la création d'un projet Vercel et la production de l'artefact 
 |---|---|
 | Référence documentaire | Sources Vercel/Astro initiales du 29 décembre 2026, complétées par une revalidation ciblée le 1er janvier 2027 ; code de référence initial audité au commit `d9ac65dfb2a4`. |
 | Branche/commit déployé sur Vercel | Aucun runtime hébergé de cette branche n'est consigné. |
-| Build | Artefact SSR Vercel construit avec `ASTRO_ADAPTER=vercel` dans le workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` (2 janvier 2027). |
+| Build | Artefact SSR Vercel construit avec `ASTRO_ADAPTER=vercel` dans le workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09` (2 janvier 2027). |
 | Runtime hébergé | Smoke test réel, auth et comportement des fonctions non testés. |
 | Services externes | PostgreSQL externe, SMTP réel et stockage objet non qualifiés ; le stockage objet durable n'est pas encore intégré au code. |
-| Sauvegarde/restauration | Round-trip CI PostgreSQL 17 + archives uploads/factures synthétiques réussi (workflow #53230044913). Aucun runtime Vercel, stockage objet ou mécanisme de restauration Vercel réel n'a été testé. |
+| Sauvegarde/restauration | Round-trip CI PostgreSQL 17 + archives uploads/factures synthétiques réussi (workflow #53231115448). Aucun runtime Vercel, stockage objet ou mécanisme de restauration Vercel réel n'a été testé. |
 | Limites restantes | Tant que le stockage objet n'est pas intégré et testé, cette cible ne peut pas être déclarée production-ready pour uploads et documents de facturation. |
-| Validation CI (02/01/2027) | Workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` : contrôles docs, migrations, tests, build et smoke tests passés ; l'essai isolé de restauration PostgreSQL + archives de fichiers synthétiques a réussi. Le runtime et la restauration sur la plateforme réelle restent non testés. |
+| Validation CI (02/01/2027) | Workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09` : contrôles docs, migrations, tests, build et smoke tests passés ; l'essai isolé de restauration PostgreSQL + archives de fichiers synthétiques a réussi. Le runtime et la restauration sur la plateforme réelle restent non testés. |
 
 
 ## 1. Préparer le projet
