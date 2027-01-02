@@ -72,7 +72,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 
 | Fichier | Devenir proposé |
 |---|---|
-| `architecture/target-structure.md` | Réviser à partir de l'arborescence actuelle ; marquer explicitement cible, existant et écarts. |
+| `architecture/target-structure.md` | **Fait sur la branche** : document conservé et indexé ; l'instantané distingue structure cible, structure du commit audité et écarts. |
 
 ### Déploiement — 6 fichiers
 
@@ -100,7 +100,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 | Fichier | Devenir proposé |
 |---|---|
 | `operations/index.md` | **Fait sur la branche** : index centré sur maintenance et incidents ; les déploiements pointent vers `deployment/`. |
-| `operations/learn.md` | **Partiellement fait** : recentré sur l'exploitation post-déploiement ; anciennes ancres Learn maintenues comme liens de compatibilité. Concepts canoniques séparés sous `operations/concepts/`; les anciennes ancres Learn sont conservées comme renvois. |
+| `operations/learn.md` | **Fait sur la branche** : page de compatibilité vers les concepts d'exploitation canoniques ; anciennes ancres conservées comme renvois, sans parcours concurrent. |
 | `operations/redirects.txt` | Retiré : aucun mécanisme de redirection HTTP ne consommait ce manifeste ; les anciennes pages utiles restent des stubs Markdown. |
 | `operations/urls.txt` | Retiré avec l'ancien vérificateur ; le nouveau contrôle résout directement les chemins et ancres des fichiers présents. |
 | `operations/guides/appliquer-une-migration.md` | **Réécrit sur la branche** : sauvegarde, distinction base neuve/historique, migrations, variables d'environnement et risques de rollback ; les commandes tiennent compte des options `--env-file`. |
@@ -200,21 +200,22 @@ Limites restantes : le nouveau script ne valide pas le contenu technique des pro
 - Operations réparti par concepts, base, incidents, sauvegarde/restauration et contenu ; anciens chemins `guides/` conservés comme renvois.
 - Huit recherches déplacées sous `research/platforms/`, `compliance/`, `legal/` et `architecture/`; leurs dates, sources, statuts et documents opérationnels soutenus sont recensés dans `docs/research/README.md`. Les anciens chemins restent des renvois. Le texte source a été préservé lors du déplacement.
 - `docs/onrender/` est supprimé après migration des références et vérification des liens ; `deployment/render/reference/` est l'unique propriétaire technique des références Render.
-- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `47802b8d48f3745fc4e60a9697521958ede2097e` (workflow #53167090966, 148 Markdown contrôlés). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
-- La revue critique intégrale des huit dossiers de recherche et la revue d'exhaustivité des variables lues par le code restent nécessaires.
+- Le nouveau `pnpm check:docs` est câblé en CI avant l'audit des dépendances et a réussi sur le commit `47802b8d48f3745fc4e60a9697521958ede2097e` (workflow #53231115448, 148 Markdown contrôlés). `pnpm audit --audit-level moderate` échoue ensuite avec 13 vulnérabilités (2 high, 9 moderate, 2 low) dans l'arbre de dépendances non modifié par ce chantier. L'audit n'a pas été contourné, son seuil n'a pas été abaissé et aucune dépendance n'a été volontairement montée de version.
+- La revue intégrale des huit notes de recherche est terminée et consignée dans `docs/research/README.md`. La référence runtime a été recoupée avec les 42 clés de `.env.example` et les lectures du code ; les aliases, phases et limites sont signalés.
 - Docker Compose complet, bootstrap admin, restauration PostgreSQL + fichiers et qualification VPS/Render/Vercel réels restent non testés.
 
 Cet audit reste un document vivant. Il ne faut pas afficher un taux de complétion de 99 % tant que les éléments ci-dessus ne sont pas clos ou explicitement acceptés comme limites.
 
 ## Limites de cet audit
 
-L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de référence audité, pas à l'état courant de la branche. Sur la branche de travail, le dépôt contient maintenant 138 pages Markdown sous `docs/`, y compris les destinations canoniques et les stubs de compatibilité. Les huit notes de recherche ont été relues intégralement ; les guides de parcours, runbooks, références centrales et index structurants ont été relus à leur destination. Les archives et stubs sont explicitement historiques/de compatibilité et ne sont pas présentés comme des sources canoniques. Cette revue documentaire ne remplace ni une relecture d'usage indépendante par un nouvel arrivant ni une validation sur hébergement réel.
+L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de référence audité, pas à l'état courant de la branche. Sur la branche de travail, le dépôt contient maintenant 144 pages Markdown sous `docs/`, y compris les destinations canoniques et les stubs de compatibilité. Les huit notes de recherche ont été relues intégralement ; les guides de parcours, runbooks, références centrales et index structurants ont été relus à leur destination. Les archives et stubs sont explicitement historiques/de compatibilité et ne sont pas présentés comme des sources canoniques. Cette revue documentaire ne remplace ni une relecture d'usage indépendante par un nouvel arrivant ni une validation sur hébergement réel.
 
-## Travaux restants avant une fusion sereine
+## Validation finale et limites explicitement ouvertes
 
-1. Traiter ou accepter explicitement les 13 vulnérabilités qui bloquent `pnpm audit` (2 high, 9 moderate, 2 low) ; ne pas baisser le seuil ni masquer l'audit. `pnpm check:docs` est vert sur le commit testé (146 fichiers Markdown).
-2. Une fois l'audit passé, exécuter `pnpm check:migrations`, `pnpm check` et les builds Node/Vercel sur la tête finale.
-3. Terminer la revue critique des huit corpus Research et la revue des lectures d'environnement du code contre la référence centrale.
-4. Construire et démarrer Docker Compose sur un hôte jetable ; vérifier migration, bootstrap admin, volumes, health checks, Caddy, emails et restauration PostgreSQL + fichiers.
-5. Faire qualifier les procédures sur les VPS, Render et Vercel réels si ces cibles doivent être annoncées comme production-ready.
-6. Relire le diff final, rendre la PR prête uniquement lorsque les portes de validation sont closes, puis fusionner en squash ; supprimer la branche si souhaité.
+- **Documentation** : la carte globale, les parcours Getting Started / Deployment / Operations, les références centrales, la recherche classée, les alias historiques et le contrôle documentaire sont en place. Les huit notes de recherche ont été relues intégralement ; la référence runtime couvre les 42 clés de `.env.example`.
+- **Dernière preuve CI disponible au moment de cette révision** : [workflow #532311](https://github.com/Ishaq74/les-rochers-blancs/actions/runs/53231115448), commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09). Le contrôle `pnpm check:docs` a validé 148 fichiers Markdown ; `pnpm check:migrations`, `pnpm check` (135 fichiers de tests, 675 tests), les builds Node/Vercel, les smoke tests et l'exercice CI de restauration PostgreSQL + archives synthétiques ont réussi. L'étape finale `pnpm audit --audit-level moderate` a échoué avec 13 vulnérabilités (2 high, 9 moderate, 2 low). Aucune dépendance ni lockfile n'a été modifié dans ce chantier et l'audit n'a pas été affaibli.
+- **Phase 8 — relecture d'usage indépendante** : non attestée. Le PDF demande une personne qui ne connaît pas la structure du dépôt ; une relecture par l'auteur de la migration ou par l'assistant ne doit pas être présentée comme indépendante. Cette validation doit être consignée par une personne externe au chantier.
+- **Validations d'hébergement** : Docker Compose sur hôte jetable, VPS/Render/Vercel réels et restauration sur des données/volumes d'hébergement ne sont pas exécutés ici. Les guides affichent donc ces cibles comme non testées ou à qualifier ; aucun statut production-ready n'est revendiqué.
+- **Données juridiques/éditoriales** : les informations non établies par source publique restent à confirmer par le propriétaire ; la documentation le signale.
+
+Les éléments ci-dessus distinguent les livrables documentaires achevés des vérifications qui exigent un lecteur humain indépendant, un propriétaire métier ou un environnement hébergé. Ils ne justifient aucune modification du code applicatif, des dépendances ou de la production dans le cadre de ce chantier documentaire.
