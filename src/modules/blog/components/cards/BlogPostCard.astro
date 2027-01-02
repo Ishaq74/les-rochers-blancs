@@ -40,9 +40,11 @@ const compact = variant === 'compact';
 
 <article
   class:list={[
-    'group relative isolate flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+    'group relative isolate flex transition-all duration-200',
+    dense
+      ? 'flex-row items-center gap-3 rounded-lg p-2 hover:bg-muted/60'
+      : 'flex-col overflow-hidden rounded-xl border bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-md',
     horizontal && 'sm:flex-row',
-    dense && 'gap-3 p-3 hover:-translate-y-0',
   ]}
 >
   <a
@@ -79,8 +81,8 @@ const compact = variant === 'compact';
 
   <div
     class:list={[
-      'flex min-w-0 flex-1 flex-col gap-2.5 p-4',
-      dense && 'gap-1 p-0',
+      'flex min-w-0 flex-1 flex-col',
+      dense ? 'gap-1 p-0' : 'gap-2.5 p-4',
       horizontal && 'sm:p-5',
     ]}
   >
@@ -111,7 +113,7 @@ const compact = variant === 'compact';
     <h3
       class:list={[
         'line-clamp-2 font-heading font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary',
-        'text-base',
+        dense ? 'text-sm' : 'text-base',
       ]}
     >
       {title}
@@ -124,7 +126,7 @@ const compact = variant === 'compact';
     }
 
     {
-      rating != null && (
+      !dense && rating != null && (
         <div class="flex items-center gap-1.5">
           <div
             class="flex items-center gap-0.5"
@@ -154,21 +156,23 @@ const compact = variant === 'compact';
 
     <div
       class:list={[
-        'flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-3 text-xs text-muted-foreground',
-        dense && 'mt-1 border-t-0 pt-0',
+        'flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground',
+        dense ? 'mt-1 border-t-0 pt-0' : 'border-t border-border/40 pt-3',
       ]}
     >
       {
-        author ? (
-          <div class="flex min-w-0 items-center gap-2">
-            <Avatar size="sm">
-              {author.image && <AvatarImage src={author.image} alt={author.name} />}
-              <AvatarFallback>{authorInitial}</AvatarFallback>
-            </Avatar>
-            <span class="truncate text-xs font-medium">{author.name}</span>
-          </div>
-        ) : (
-          <span />
+        !dense && (
+          author ? (
+            <div class="flex min-w-0 items-center gap-2">
+              <Avatar size="sm">
+                {author.image && <AvatarImage src={author.image} alt={author.name} />}
+                <AvatarFallback>{authorInitial}</AvatarFallback>
+              </Avatar>
+              <span class="truncate text-xs font-medium">{author.name}</span>
+            </div>
+          ) : (
+            <span />
+          )
         )
       }
 
@@ -178,13 +182,13 @@ const compact = variant === 'compact';
           {minutes} {t('common.readingTime', lang)}
         </span>
         {(post.viewsCount ?? 0) > 0 && (
-          <span class="hidden items-center gap-1 md:flex">
+          <span class:list={['items-center gap-1', dense ? 'flex' : 'hidden md:flex']}>
             <Icon name="mdi:eye-outline" class="size-3 shrink-0" aria-hidden="true" />
             {post.viewsCount?.toLocaleString(lang)}
           </span>
         )}
         {(post.commentsCount ?? 0) > 0 && (
-          <span class="hidden items-center gap-1 md:flex">
+          <span class:list={['items-center gap-1', dense ? 'flex' : 'hidden md:flex']}>
             <Icon name="mdi:comment-outline" class="size-3 shrink-0" aria-hidden="true" />
             <span class="sr-only">{t('comments.title', lang)} : </span>
             {post.commentsCount}

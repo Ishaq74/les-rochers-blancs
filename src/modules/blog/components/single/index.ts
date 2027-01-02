@@ -1,3 +1,4 @@
+export { default as BlogEngagement } from './BlogEngagement.astro';
 export { default as BlogPostDetail } from './BlogPostDetail.astro';
 export { default as BlogPostContent } from './BlogPostContent.astro';
 export { default as BlogAuthorCard } from './BlogAuthorCard.astro';

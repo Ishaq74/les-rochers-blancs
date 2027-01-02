@@ -1,0 +1,124 @@
+---
+import { Icon } from 'astro-icon/components';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/starwind/tabs';
+import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
+import { t, type Locale } from '@/core/i18n';
+import { defaultEngagementTab } from '@/core/engagement';
+import CommentForm from '../ui/CommentForm.astro';
+import CommentThread from '../ui/CommentThread.astro';
+import PostReactionBar from './PostReactionBar.astro';
+import PostShareBar from './PostShareBar.astro';
+
+interface CommentItem {
+  id: string;
+  authorName: string;
+  content: string;
+  createdAt: Date | string;
+  canEdit?: boolean;
+}
+
+interface ReviewItem {
+  id: string;
+  rating: number;
+  body: string | null;
+  createdAt: Date | string;
+  authorName: string;
+  helpfulCount: number;
+  viewerHasVoted?: boolean;
+}
+
+interface Props {
+  postId: string;
+  lang: Locale;
+  signedIn: boolean;
+  shareUrl: string;
+  shareTitle: string;
+  activeReaction: string | null;
+  reactionCounts: Record<string, number>;
+  comments: CommentItem[];
+  reviews: ReviewItem[];
+  reviewStats: { average100: number; count: number };
+}
+
+const {
+  postId,
+  lang,
+  signedIn,
+  shareUrl,
+  shareTitle,
+  activeReaction,
+  reactionCounts,
+  comments,
+  reviews,
+  reviewStats,
+} = Astro.props;
+---
+
+<div class="flex flex-col gap-4 rounded-2xl border bg-card/60 px-5 py-4 shadow-sm backdrop-blur lg:flex-row lg:items-center lg:justify-between">
+  <PostShareBar url={shareUrl} title={shareTitle} lang={lang} />
+  {
+    signedIn ? (
+      <PostReactionBar
+        postId={postId}
+        activeReaction={activeReaction}
+        counts={reactionCounts}
+        lang={lang}
+      />
+    ) : (
+      <p class="text-sm text-muted-foreground">{t('blog.reaction.signIn', lang)}</p>
+    )
+  }
+</div>
+
+<section class="mt-10" aria-label={t('comments.title', lang)}>
+  <Tabs defaultValue={defaultEngagementTab(comments.length)}>
+    <TabsList class="grid w-full grid-cols-2 sm:w-fit">
+      <TabsTrigger value="list">
+        <Icon name="mdi:comment-text-multiple-outline" class="size-4" aria-hidden="true" />
+        {t('comments.title', lang)}
+        <bdi class="text-xs text-muted-foreground">({comments.length})</bdi>
+      </TabsTrigger>
+      <TabsTrigger value="write" class="text-center leading-tight" style="white-space: normal;">
+        <Icon name="mdi:pencil-outline" class="size-4" aria-hidden="true" />
+        {t('comments.form.title', lang)}
+      </TabsTrigger>
+    </TabsList>
+    <TabsContent value="list" class="pt-6">
+      <CommentThread comments={comments} lang={lang} />
+    </TabsContent>
+    <TabsContent value="write" class="pt-6">
+      <CommentForm postId={postId} lang={lang} signedIn={signedIn} />
+    </TabsContent>
+  </Tabs>
+</section>
+
+<section class="mt-10" aria-label={t('reviews.title', lang)}>
+  {reviewStats.count > 0 && (
+    <div class="mb-4">
+      <ReviewStats stats={reviewStats} lang={lang} />
+    </div>
+  )}
+  <Tabs defaultValue={defaultEngagementTab(reviews.length)}>
+    <TabsList class="grid w-full grid-cols-2 sm:w-fit">
+      <TabsTrigger value="list">
+        <Icon name="mdi:message-star-outline" class="size-4" aria-hidden="true" />
+        {t('reviews.title', lang)}
+        <bdi class="text-xs text-muted-foreground">({reviews.length})</bdi>
+      </TabsTrigger>
+      <TabsTrigger value="write" class="text-center leading-tight" style="white-space: normal;">
+        <Icon name="mdi:star-plus-outline" class="size-4" aria-hidden="true" />
+        {t('reviews.form.title', lang)}
+      </TabsTrigger>
+    </TabsList>
+    <TabsContent value="list" class="pt-6">
+      <ReviewList reviews={reviews} targetType="post" lang={lang} />
+    </TabsContent>
+    <TabsContent value="write" class="pt-6">
+      {signedIn ? (
+        <ReviewForm targetType="post" targetId={postId} lang={lang} />
+      ) : (
+        <ReviewSignIn lang={lang} />
+      )}
+    </TabsContent>
+  </Tabs>
+</section>

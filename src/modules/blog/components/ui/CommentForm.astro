@@ -3,6 +3,7 @@ import { Button } from '@/components/starwind/button';
 import { Input } from '@/components/starwind/input';
 import { Textarea } from '@/components/starwind/textarea';
 import { t, type Locale } from '@/core/i18n';
+import { authPath } from '@/core/auth-routes';
 
 interface Props {
   postId: string;
@@ -13,8 +14,7 @@ interface Props {
 const { postId, lang, signedIn } = Astro.props;
 ---
 
-<div class="mt-12 border-t border-border pt-8">
-  <h2 class="font-heading text-2xl font-semibold">{t('comments.form.title', lang)}</h2>
+<div>
   {
     signedIn ? (
       <>
@@ -35,7 +35,7 @@ const { postId, lang, signedIn } = Astro.props;
     ) : (
       <p class="mt-3 text-sm text-muted-foreground">
         {t('comments.form.signIn', lang)}{' '}
-        <a class="underline" href={`/${lang}/auth/connexion`}>{t('auth.signIn', lang)}</a>
+        <a class="underline" href={authPath(lang, 'signIn')}>{t('auth.signIn', lang)}</a>
       </p>
     )
   }

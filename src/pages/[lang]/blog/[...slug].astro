@@ -2,26 +2,20 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Navbar from '@/components/layout/Navbar.astro';
 import Footer from '@/components/layout/Footer.astro';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/starwind/tabs';
 import { PresentationToggle } from '@/components/engagement';
 import {
+  BlogEngagement,
   BlogListingPage,
   BlogPostDetail,
   BlogRelatedPosts,
-  CommentForm,
-  CommentThread,
-  PostReactionBar,
   PostReader,
-  PostShareBar,
 } from '@/modules/blog/components';
 import { blogLoaders } from '@/modules/blog/loaders';
 import { blogPostJsonLd } from '@/modules/blog/seo';
-import { ReviewForm, ReviewList, ReviewSignIn, ReviewStats } from '@/modules/reviews/components';
 import { reviewsLoaders } from '@/modules/reviews/loaders';
 import { t, type Locale } from '@/core/i18n';
 import { getDeploymentConfig } from '@/core/deployment-config';
 import { cookieSource, resolvePresentation } from '@/core/presentation';
-import { Icon } from 'astro-icon/components';
 
 export const prerender = false;
 
@@ -147,53 +141,18 @@ const origin = getDeploymentConfig().publicOrigin;
         }
 
         <div class="mx-auto w-full max-w-4xl px-4 pb-14 md:px-6">
-          <div class="flex flex-col gap-4 rounded-2xl border bg-card/60 px-5 py-4 shadow-sm backdrop-blur lg:flex-row lg:items-center lg:justify-between">
-            <PostShareBar url={`${origin}/${lang}/blog/${slug}`} title={post!.metaTitle || title} lang={lang} />
-            {
-              signedIn ? (
-                <PostReactionBar
-                  postId={post!.id}
-                  activeReaction={activeReaction}
-                  counts={reactionCounts}
-                  lang={lang}
-                />
-              ) : (
-                <p class="text-sm text-muted-foreground">{t('blog.reaction.signIn', lang)}</p>
-              )
-            }
-          </div>
-
-          <Tabs defaultValue="comments" class="mt-6">
-            <TabsList class="grid w-full grid-cols-2">
-              <TabsTrigger value="comments">
-                <Icon name="mdi:comment-outline" class="size-4" aria-hidden="true" />
-                {t('comments.title', lang)}
-                <span class="text-xs text-muted-foreground">({comments.length})</span>
-              </TabsTrigger>
-              <TabsTrigger value="reviews">
-                <Icon name="mdi:star-outline" class="size-4" aria-hidden="true" />
-                {t('reviews.title', lang)}
-                <span class="text-xs text-muted-foreground">({reviews.length})</span>
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="comments">
-              <CommentThread comments={comments} lang={lang} />
-              <CommentForm postId={post!.id} lang={lang} signedIn={signedIn} />
-            </TabsContent>
-
-            <TabsContent value="reviews">
-              <ReviewStats stats={reviewStats} lang={lang} />
-              <ReviewList reviews={reviews} targetType="post" lang={lang} />
-              {
-                signedIn ? (
-                  <ReviewForm targetType="post" targetId={post!.id} lang={lang} />
-                ) : (
-                  <ReviewSignIn lang={lang} />
-                )
-              }
-            </TabsContent>
-          </Tabs>
+          <BlogEngagement
+            postId={post!.id}
+            lang={lang}
+            signedIn={signedIn}
+            shareUrl={`${origin}/${lang}/blog/${slug}`}
+            shareTitle={post!.metaTitle || title}
+            activeReaction={activeReaction}
+            reactionCounts={reactionCounts}
+            comments={comments}
+            reviews={reviews}
+            reviewStats={reviewStats}
+          />
         </div>
       </main>
     )

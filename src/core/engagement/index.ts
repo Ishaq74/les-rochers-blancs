@@ -10,3 +10,7 @@ export const REACTION_ICONS: Record<ReactionType, string> = {
   FIRE: 'mdi:fire',
   CLAP: 'mdi:hand-clap',
 };
+
+export function defaultEngagementTab(itemCount: number): 'list' | 'write' {
+  return itemCount > 0 ? 'list' : 'write';
+}

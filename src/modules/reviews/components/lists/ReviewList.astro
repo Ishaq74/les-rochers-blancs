@@ -20,14 +20,12 @@ const { reviews, targetType, lang } = Astro.props;
 ---
 
 <section
-  class="mt-12"
   aria-label={t('reviews.title', lang)}
   data-review-list
   data-target-type={targetType}
   data-helpful-label={t('reviews.helpful', lang)}
   data-withdraw-label={t('reviews.table.withdrawVote', lang)}
 >
-  <h2 class="font-heading text-2xl font-semibold">{t('reviews.title', lang)}</h2>
   {reviews.length === 0 ? (
     <p class="mt-4 text-muted-foreground">{t('reviews.noReviews', lang)}</p>
   ) : (

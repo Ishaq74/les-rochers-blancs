@@ -19,13 +19,11 @@ const { comments, lang } = Astro.props;
 ---
 
 <section
-  class="mt-12"
   aria-label={t('comments.title', lang)}
   data-comment-thread
   data-edited-pending={t('comments.form.editedPending', lang)}
   data-edit-error={t('contact.form.error', lang)}
 >
-  <h2 class="font-heading text-2xl font-semibold">{t('comments.title', lang)}</h2>
   {comments.length === 0 ? (
     <p class="mt-4 text-muted-foreground">{t('comments.form.noComments', lang)}</p>
   ) : (
