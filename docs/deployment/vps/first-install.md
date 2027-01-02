@@ -8,12 +8,12 @@ Ce parcours crée un nouvel environnement VPS. Il ne supprime ni ne remplace un 
 |---|---|
 | Référence documentaire | Sources IONOS/VPS consultées le 18 décembre 2026, complétées le 1er janvier 2027 sur le SMTP sortant ; code de référence initial audité au commit `d9ac65dfb2a4` du 29 décembre 2026. |
 | Branche/commit déployé sur un VPS réel | Aucun déploiement VPS réel de cette branche n'est consigné. |
-| Build | Build Node standalone et smoke test local de l'artefact réussis dans le workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` (2 janvier 2027). |
+| Build | Build Node standalone et smoke test local de l'artefact réussis dans le workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09` (2 janvier 2027). |
 | Runtime hébergé | systemd, permissions, Caddy, DNS, TLS et firewall non testés sur le VPS cible. |
 | Services externes | PostgreSQL, SMTP réel et stockage durable à vérifier sur l'environnement choisi. |
-| Sauvegarde/restauration | Round-trip automatisé PostgreSQL 17 + archives uploads/factures synthétiques réussi en CI (workflow #53230044913). Aucun exercice de restauration sur le VPS cible n'a été exécuté. |
+| Sauvegarde/restauration | Round-trip automatisé PostgreSQL 17 + archives uploads/factures synthétiques réussi en CI (workflow #53231115448). Aucun exercice de restauration sur le VPS cible n'a été exécuté. |
 | Limites restantes | L'offre exacte IONOS doit être identifiée ; les sources DCD concernent IONOS Cloud, pas toutes les offres VPS grand public. |
-| Validation CI (02/01/2027) | Workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` : contrôles docs, migrations, tests, build et smoke tests passés ; l'essai isolé de restauration PostgreSQL + archives de fichiers synthétiques a réussi. Le runtime et la restauration sur la plateforme réelle restent non testés. |
+| Validation CI (02/01/2027) | Workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09` : contrôles docs, migrations, tests, build et smoke tests passés ; l'essai isolé de restauration PostgreSQL + archives de fichiers synthétiques a réussi. Le runtime et la restauration sur la plateforme réelle restent non testés. |
 
 **Attention email sur un VPS IONOS géré dans Cloud Panel :** le SMTP sortant TCP 25 est bloqué par défaut. Utilisez le port documenté par le fournisseur SMTP réel et vérifiez l'envoi depuis l'hôte. Pour demander le déblocage de 25, IONOS exige un FQDN fixe, un PTR inverse, un SPF et une demande auprès du support ; une règle locale de firewall ne suffit pas. Voir [la recherche IONOS/SMTP](../../research/platforms/vps/ionos.md).
 
