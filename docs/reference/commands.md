@@ -17,6 +17,10 @@ Cette page regroupe les commandes opérationnelles et de validation qui posséda
 | [`pnpm db:baseline`](#pnpm-db-baseline) | Marque les migrations connues comme appliquées pour un schéma historique complet. | Uniquement schéma complet et journal vide ; refuse un schéma partiel. |
 | [`pnpm db:check`](#pnpm-db-check) | Vérifie la connexion et l'état de la base. | Nécessite la bonne `DATABASE_URL`. |
 | [`pnpm db:migrate`](#pnpm-db-migrate) | Applique les migrations versionnées manquantes. | Modifie le schéma ; sauvegarde préalable en production. |
+| [`pnpm db:reset`](#reinitialisation-et-installation-complete) | Recrée les schémas puis applique les migrations, sans seed. | **Efface toute la base** ; confirmation par saisie du nom de la base. |
+| [`pnpm db:reset:seed`](#reinitialisation-et-installation-complete) | Reset complet, migrations et seed. | **Efface toute la base** puis remplace les données par le seed. |
+| [`pnpm db:reset:full`](#reinitialisation-et-installation-complete) | Reset complet, migrations, seed et compte admin. | **Efface toute la base** ; exige aussi le secret admin. |
+| [`pnpm db:setup`](#reinitialisation-et-installation-complete) | Sans reset : baseline, migrations, seed et compte admin. | Le seed et le mot de passe admin peuvent remplacer des données existantes. |
 | [`pnpm db:seed`](#pnpm-db-seed) | Supprime puis recrée les lignes ciblées par le manifeste. | Peut réinitialiser des personnalisations CMS ; sauvegarde et revue du manifeste avant exécution. |
 | [`pnpm db:wait`](#pnpm-db-wait) | Attend la disponibilité de PostgreSQL. | Variables déjà injectées au processus ; pas de chargement automatique de `.env`. |
 | [`pnpm seed:admin`](#pnpm-seed-admin) | Crée ou met à jour le mot de passe du compte indiqué. | Peut réinitialiser le mot de passe d'un utilisateur existant ; contrôler l'adresse. |
@@ -58,6 +62,28 @@ pnpm db:migrate
 ```
 
 Lance `drizzle-kit migrate`. Le fichier `drizzle.config.ts` lit directement `process.env.DATABASE_URL` ; il faut donc fournir la variable au processus. Le script package ne charge pas `.env` lui-même. La commande applique les fichiers `drizzle/*.sql` absents du journal `drizzle.__drizzle_migrations`. Elle doit être exécutée depuis la racine du dépôt dans un environnement contenant `drizzle/`, `drizzle.config.ts` et les dépendances Drizzle nécessaires.
+
+## Réinitialisation et installation complète
+
+Ces quatre alias orchestrent `scripts/db-reset.ts` avec le même `DATABASE_URL`. Ils affichent l'hôte, le port et le nom de la base, mais jamais ses identifiants. Le runner attend PostgreSQL avec `db:wait`, exécute le reset éventuel, le baseline, les migrations puis les étapes demandées, et termine par `db:check`.
+
+```bash
+# Base entièrement recréée, schéma migré, sans aucune donnée de seed.
+pnpm db:reset
+
+# Base entièrement recréée, schéma migré, puis seed du manifeste.
+pnpm db:reset:seed
+
+# Même chose, puis création/mise à jour du compte admin de l'environnement.
+pnpm db:reset:full
+
+# Installation ou mise à jour SANS reset : baseline, migrations, seed et admin.
+pnpm db:setup
+```
+
+Les trois variantes `db:reset*` suppriment les schémas `public` et `drizzle`, donc **toutes les tables, données et le journal de migrations**, avant de les recréer. Elles exigent la saisie du nom exact de la base dans un terminal interactif. Pour une automatisation explicitement configurée, `pnpm exec tsx scripts/db-reset.ts --seed --admin --yes` supprime l'invite ; ne jamais ajouter `--yes` aux alias du package. Aucune de ces commandes ne sauvegarde la base : vérifier `DATABASE_URL` et faire une sauvegarde restaurable avant tout reset.
+
+`db:setup` ne supprime pas les schémas et convient au premier approvisionnement d'une base neuve. Sur une base existante, son seed reste destructif pour les lignes ciblées par le manifeste et son étape admin peut réinitialiser le mot de passe du compte indiqué. `ADMIN_PASSWORD` ou `ADMIN_PASSWORD_FILE` est requis par `db:reset:full` et `db:setup`. Pour une installation sans fichier `.env`, exporter les variables puis utiliser directement `pnpm exec tsx scripts/db-reset.ts` avec les options documentées par `pnpm exec tsx scripts/db-reset.ts --help`.
 
 ## pnpm db seed
 
