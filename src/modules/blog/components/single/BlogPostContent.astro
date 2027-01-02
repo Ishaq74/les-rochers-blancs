@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { ImageFallback } from '@/components/media';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
 import { Badge } from '@/components/starwind/badge';
 import { Prose } from '@/components/starwind/prose';
@@ -110,12 +111,7 @@ const html = contentHtml ?? renderSafeMarkdown(post.content ?? '');
   </header>
 
   <div class="aspect-video w-full overflow-hidden rounded-xl border bg-muted md:aspect-21/9">
-    <img
-      src={post.imageUrl || '/images/fallback/hero-mountain.jpg'}
-      alt={title}
-      loading="eager"
-      class="size-full object-cover"
-    />
+    <ImageFallback src={post.imageUrl} alt={title} text={title} loading="eager" />
   </div>
 
   <Prose class="max-w-none"><div set:html={html} /></Prose>

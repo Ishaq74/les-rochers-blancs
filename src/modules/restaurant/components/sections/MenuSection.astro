@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { getDateFnsLocale } from '@/core/i18n';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/starwind/tabs';
 import { Icon } from 'astro-icon/components';
+import { ImageFallback } from '@/components/media';
 import { contentLoaders } from '@/modules/content/loaders';
 import { restaurantLoaders } from '@/modules/restaurant/loaders';
 
@@ -366,18 +367,14 @@ const [
                       {categoryItems.map((item: any) => (
                         <div class="group card-elevated overflow-hidden print:shadow-none print:border-0 print:rounded-none print:border-b print:border-gray-100 flex flex-row print:block">
                           <div class="w-28 sm:w-32 shrink-0 overflow-hidden print:hidden">
-                            {item.image_url ? (
-                              <img
-                                src={item.image_url}
-                                alt={item.name}
-                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <div class="w-full h-full min-h-24 bg-gradient-to-br from-accent/5 via-muted/30 to-accent/10 flex items-center justify-center">
-                                <Icon name="mdi:silverware-fork-knife" class="size-8 text-accent/20 group-hover:text-accent/35 transition-colors duration-500" />
-                              </div>
-                            )}
+                            <ImageFallback
+                              src={item.image_url}
+                              alt={item.name}
+                              text={item.name}
+                              icon="mdi:silverware-fork-knife"
+                              fallbackClass="min-h-24"
+                              imageClass="group-hover:scale-105 transition-transform duration-700 ease-out"
+                            />
                           </div>
                           <div class="p-4 flex-1 min-w-0 print:p-1.5 print:px-0">
                             <div class="flex justify-between items-start gap-3 print:gap-1 print:items-baseline">

@@ -1,0 +1,92 @@
+---
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  src?: string | null;
+  alt?: string;
+  text?: string;
+  class?: string;
+  imageClass?: string;
+  fallbackClass?: string;
+  icon?: string;
+  showText?: boolean;
+  loading?: 'lazy' | 'eager';
+}
+
+const {
+  src,
+  alt = '',
+  text = '',
+  class: className,
+  imageClass,
+  fallbackClass,
+  icon = 'mdi:image-outline',
+  showText = true,
+  loading = 'lazy',
+} = Astro.props;
+
+const imageUrl = src?.trim() || '';
+const fallbackText = text.trim() || alt.trim();
+const decorative = alt.trim().length === 0;
+---
+
+<span class:list={['relative block size-full overflow-hidden bg-muted', className]} data-image-fallback>
+  {
+    imageUrl && (
+      <img
+        src={imageUrl}
+        alt={alt}
+        loading={loading}
+        decoding="async"
+        class:list={['size-full object-cover', imageClass]}
+        data-image-fallback-image
+      />
+    )
+  }
+  <span
+    class:list={[
+      'absolute inset-0 flex flex-col items-center justify-center gap-2 bg-linear-to-br from-primary/10 via-card to-accent/10 p-3 text-center',
+      imageUrl && 'hidden',
+      fallbackClass,
+    ]}
+    role={decorative ? undefined : 'img'}
+    aria-label={decorative ? undefined : alt}
+    aria-hidden={imageUrl || decorative ? 'true' : undefined}
+    data-image-fallback-content
+    data-image-fallback-accessible={decorative ? undefined : 'true'}
+  >
+    <Icon name={icon} class="size-7 shrink-0 text-primary" aria-hidden="true" />
+    {
+      showText && fallbackText && (
+        <span class="line-clamp-2 text-xs font-semibold leading-snug text-foreground">{fallbackText}</span>
+      )
+    }
+  </span>
+</span>
+
+<script>
+  function initImageFallbacks() {
+    document.querySelectorAll<HTMLImageElement>('[data-image-fallback-image]').forEach((image) => {
+      if (image.dataset.imageFallbackBound === 'true') return;
+      image.dataset.imageFallbackBound = 'true';
+
+      const showFallback = () => {
+        const root = image.closest('[data-image-fallback]');
+        const fallback = root?.querySelector<HTMLElement>('[data-image-fallback-content]');
+        if (!fallback) return;
+
+        image.hidden = true;
+        fallback.classList.remove('hidden');
+        if (fallback.dataset.imageFallbackAccessible === 'true') {
+          fallback.setAttribute('aria-hidden', 'false');
+        }
+      };
+
+      image.addEventListener('error', showFallback, { once: true });
+      if (image.complete && image.naturalWidth === 0) showFallback();
+    });
+  }
+
+  initImageFallbacks();
+  document.addEventListener('astro:after-swap', initImageFallbacks);
+</script>

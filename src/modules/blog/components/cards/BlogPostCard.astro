@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { ImageFallback } from '@/components/media';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
 import { Badge } from '@/components/starwind/badge';
 import { Button } from '@/components/starwind/button';
@@ -19,7 +20,6 @@ const { post, lang, variant = 'default' } = Astro.props;
 
 const href = `/${lang}/blog/${post.slug}`;
 const title = blogDisplayTitle(post.title, post.slug, t('blog.untitled', lang));
-const imageUrl = post.imageUrl || '/images/fallback/hero-mountain.jpg';
 const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
 const published = publishedAt
   ? publishedAt.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -56,7 +56,7 @@ const compact = variant === 'compact';
   {
     dense ? (
       <div class="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted">
-        <img src={imageUrl} alt="" loading="lazy" class="size-full object-cover" />
+        <ImageFallback src={post.imageUrl} alt="" text={title} showText={false} />
       </div>
     ) : (
       <div
@@ -67,12 +67,11 @@ const compact = variant === 'compact';
             : 'aspect-video',
         ]}
       >
-        <img
-          src={imageUrl}
+        <ImageFallback
+          src={post.imageUrl}
           alt=""
-          loading="lazy"
-          decoding="async"
-          class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+          text={title}
+          imageClass="transition-transform duration-300 group-hover:scale-105"
         />
       </div>
     )

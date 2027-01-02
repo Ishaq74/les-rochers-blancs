@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { ImageFallback } from '@/components/media';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/starwind/avatar';
 import { Badge } from '@/components/starwind/badge';
 import { t, type Locale } from '@/core/i18n';
@@ -14,7 +15,6 @@ interface Props {
 const { post, lang } = Astro.props;
 const href = `/${lang}/blog/${post.slug}`;
 const title = blogDisplayTitle(post.title, post.slug, t('blog.untitled', lang));
-const imageUrl = post.imageUrl || '/images/fallback/hero-mountain.jpg';
 const publishedAt = post.publishedAt ? new Date(post.publishedAt) : null;
 const published = publishedAt?.toLocaleDateString(lang, {
   day: 'numeric',
@@ -50,12 +50,11 @@ const rating = post.rating ?? null;
     </a>
 
     <div class="relative w-28 shrink-0 overflow-hidden bg-muted sm:w-44">
-      <img
-        src={imageUrl}
+      <ImageFallback
+        src={post.imageUrl}
         alt=""
-        loading="lazy"
-        decoding="async"
-        class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+        text={title}
+        imageClass="transition-transform duration-300 group-hover:scale-105"
       />
     </div>
 
