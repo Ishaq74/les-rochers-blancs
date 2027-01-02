@@ -1,27 +1,23 @@
-# Références de configuration
+# Anciennes fiches de configuration — compatibilité
 
-Fiches unitaires des variables utilisées au build ou au runtime. Pour la liste synthétique et les règles communes, commencer par [Configuration commune](../configuration.md).
+Ce dossier conserve les anciens chemins de fiches unitaires afin de ne pas casser les liens documentaires. **Ces fichiers ne sont pas des sources de vérité distinctes.**
 
-## Build et serveur
+Les références canoniques sont :
 
-- [ASTRO_ADAPTER](ASTRO_ADAPTER.md) — cible Node standalone ou Vercel.
-- [HOST](HOST.md) — adresse d'écoute du serveur Node.
-- [PORT](PORT.md) — port d'écoute de l'application.
-- [SITE_URL](SITE_URL.md) — origine publique canonique.
+- [Configuration runtime et de build](../../../reference/runtime-configuration.md) — inventaire des variables, phases build/runtime, secret/public, défauts, lectures du code et cibles.
+- [Commandes et scripts](../../../reference/commands.md) — commandes exactes, effets, préconditions, risques, idempotence et disponibilité CI.
 
-## Authentification
+Les anciennes fiches ci-dessous renvoient vers leurs ancres dans la référence centrale :
 
-- [BETTER_AUTH_SECRET](BETTER_AUTH_SECRET.md) — secret de session.
+- [ASTRO_ADAPTER](ASTRO_ADAPTER.md)
+- [BETTER_AUTH_SECRET](BETTER_AUTH_SECRET.md)
+- [DATABASE_URL](DATABASE_URL.md)
+- [DB_WAIT_DELAY_MS](DB_WAIT_DELAY_MS.md)
+- [DB_WAIT_MAX_ATTEMPTS](DB_WAIT_MAX_ATTEMPTS.md)
+- [HOST](HOST.md)
+- [PGSSLMODE](PGSSLMODE.md)
+- [PORT](PORT.md)
+- [SITE_URL](SITE_URL.md)
+- [UPLOADS_DIR](UPLOADS_DIR.md)
 
-## Base de données et attente
-
-- [DATABASE_URL](DATABASE_URL.md) — chaîne de connexion PostgreSQL.
-- [PGSSLMODE](PGSSLMODE.md) — repli de configuration TLS.
-- [DB_WAIT_MAX_ATTEMPTS](DB_WAIT_MAX_ATTEMPTS.md) — nombre de tentatives de connexion.
-- [DB_WAIT_DELAY_MS](DB_WAIT_DELAY_MS.md) — délai entre tentatives.
-
-## Stockage
-
-- [UPLOADS_DIR](UPLOADS_DIR.md) — répertoire des fichiers téléversés.
-
-La source de présence et d'exemples est [`.env.example`](../../../../.env.example). La manière dont une plateforme injecte les variables est décrite dans le runbook correspondant ; ne confondez pas un `EnvironmentFile` ou un `env_file` avec un fichier `.env` présent sur le disque.
+Les particularités de configuration propres à une cible restent dans son guide de déploiement. Toute nouvelle définition transversale doit être ajoutée à la référence centrale, pas copiée dans une de ces fiches de compatibilité.
