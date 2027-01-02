@@ -1,9 +1,5 @@
 # HOST
 
-```text
-HOST=0.0.0.0
-```
+> Ancienne fiche conservée pour compatibilité.
 
-`HOST` est l'adresse d'écoute du serveur Node standalone. Une valeur `0.0.0.0` rend le service joignable depuis l'extérieur de son conteneur ou de sa machine. Le serveur compilé lit cette variable au démarrage.
-
-Voir [Configuration du runtime](../learn.md#configuration-du-runtime).
+La référence canonique est [Configuration runtime et de build](../../reference/runtime-configuration.md#host).

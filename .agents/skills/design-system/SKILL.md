@@ -26,4 +26,4 @@ Primitives live in `src/components/starwind/`. Domain UI lives in `src/modules/<
 - `src/styles/starwind.css` holds the design tokens; Tailwind 4 and `tw-animate-css` are already configured.
 - Toasts require `<Toaster />` in the layout. `AdminLayout` mounts it; public pages do not, so use inline status text there.
 - The repo's own scripts are the source of truth for checks; see `package.json`.
-- Reference pattern: `Ishaq74/atlaselle:src/components/molecules/Engagement/`; see `docs/research/reference-repos-astro.md`.
+- Reference pattern: `Ishaq74/atlaselle:src/components/molecules/Engagement/`; see `docs/research/architecture/astro-reference-repositories.md`.

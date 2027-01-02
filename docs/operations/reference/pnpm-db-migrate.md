@@ -1,9 +1,5 @@
-# pnpm db:migrate
+# pnpm db migrate
 
-```text
-pnpm db:migrate
-```
+> Ancienne fiche conservée pour compatibilité.
 
-`pnpm db:migrate` lance `drizzle-kit migrate`. Il applique les fichiers `drizzle/*.sql` absents du journal `drizzle.__drizzle_migrations`. Il s'exécute après [`pnpm db:baseline`](pnpm-db-baseline.md) et avant le démarrage de l'application.
-
-Voir [Migration Drizzle](../learn.md#migration-drizzle).
+La référence canonique est [Commandes et scripts du dépôt](../../reference/commands.md#pnpm-db-migrate).

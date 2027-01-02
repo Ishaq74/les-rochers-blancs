@@ -1,43 +1,80 @@
 # Vérification
 
-Ces commandes sont celles du dépôt, telles qu'écrites dans [package.json](../../package.json) et [check.yml](../../.github/workflows/check.yml). Aucune commande n'est inventée.
+Cette page sépare les contrôles exécutés automatiquement des validations qui nécessitent un environnement hébergé. Les commandes et les étapes de CI sont référencées dans [package.json](../../package.json) et [check.yml](../../.github/workflows/check.yml).
 
-## Commandes locales
+## Contrôles automatisés
 
-| Commande | Ce que ça prouve | Source |
-| --- | --- | --- |
-| `pnpm audit --audit-level moderate` | Aucune vulnérabilité connue de niveau modéré ou supérieur dans l'arbre des dépendances. Exécuté en CI. | [check.yml](../../.github/workflows/check.yml) |
-| `pnpm check:migrations` | Applique chaque fichier `drizzle/*.sql` sur une base jetable, puis la supprime. Vérifie que les migrations sont applicables. | [package.json](../../package.json), [learn.md](../operations/learn.md#migration-drizzle), [check.yml](../../.github/workflows/check.yml) |
-| `pnpm check` | Chaîne complète : `typecheck`, `i18n:check`, `check:contrast`, `check:module-contracts`, `test` et `check:ops-docs`. | [package.json](../../package.json) |
-| `pnpm build` | Construit le serveur de production avec Astro (`astro build`). Produit `dist/server/entry.mjs`, requis par le smoke test. | [package.json](../../package.json), [prod-smoke.mjs](../../scripts/prod-smoke.mjs) |
-| `node scripts/prod-smoke.mjs` | Démarre le serveur construit, attend `/api/health`, puis vérifie pages, sitemap, robots, en-têtes de sécurité et texte du `Caddyfile`. Commande utilisée en CI, ce n'est pas un script `package.json`. | [check.yml](../../.github/workflows/check.yml), [prod-smoke.mjs](../../scripts/prod-smoke.mjs) |
-
-Le script `check:ops-docs` existe dans [package.json](../../package.json) et fait partie de `pnpm check`.
-
-L'ordre de la CI est : `pnpm check:migrations`, `pnpm check`, `pnpm build`, migrations appliquées, seed, puis `node scripts/prod-smoke.mjs`. Source : [check.yml](../../.github/workflows/check.yml).
+| Contrôle | Ce qu'il prouve | Ce qu'il ne prouve pas |
+|---|---|---|
+| `pnpm audit --audit-level moderate` | L'audit des dépendances n'a pas trouvé de vulnérabilité connue au seuil configuré au moment du job. | Absence de toute vulnérabilité ou sécurité globale de l'application. |
+| `pnpm check:migrations` | Les migrations versionnées sont applicables sur une base jetable selon le script. | Compatibilité sans interruption avec une base de production existante ou capacité de rollback. |
+| `pnpm check` | Typecheck, contrôles i18n/contraste/contrats, tests et contrôle documentaire passent. | Exactitude des procédures d'hébergeur ou disponibilité d'une production réelle. |
+| `pnpm build` | Le build Node standalone est produit. | Déploiement, stockage persistant, DNS ou TLS d'un hôte réel. |
+| `node scripts/prod-smoke.mjs` | L'artefact Node démarre localement et les contrôles publics définis par le script répondent. | Reverse proxy réel, réseau, emails externes ou comportement d'un hébergeur. |
+| `ASTRO_ADAPTER=vercel pnpm build` | L'artefact Vercel est construit. | Runtime Vercel, fonctions déployées, stockage, migrations ou domaine réel. |
+| Validation Caddy en CI | Le fichier Caddy est syntaxiquement valide avec la version utilisée par le job. | Certificat TLS, routage et headers réellement servis sur un VPS. |
 
 ## Cibles de build
 
-Le dépôt produit deux artefacts SSR sans changer de code : la sélection se fait au build via `ASTRO_ADAPTER` ([astro.config.mjs](../../astro.config.mjs)). Le défaut est le serveur Node standalone utilisé par Docker/Render ; la cible Vercel est un second build vérifié en CI. Pour reconstruire l'environnement Render, suis le [guide de A à Z](RENDER-DE-A-Z.md) : ce chapitre ne répète pas la procédure.
+Commandes exécutées par la CI sur les artefacts correspondants :
 
-| Cible | Commande de vérification | Ce que ça prouve |
-| --- | --- | --- |
-| Node standalone (défaut) | `pnpm build` puis `node scripts/prod-smoke.mjs` | Construit `dist/server/entry.mjs` et vérifie les contrôles publics sur l'artefact construit ([check.yml](../../.github/workflows/check.yml), [prod-smoke.mjs](../../scripts/prod-smoke.mjs)). |
-| Vercel | `ASTRO_ADAPTER=vercel pnpm build` | Construit l'artefact Vercel sélectionné au moment du build ; la CI pose `ASTRO_ADAPTER: vercel` puis lance `pnpm build` ([check.yml](../../.github/workflows/check.yml)). |
+- Build Node standalone : `pnpm build`.
+- Smoke test du serveur Node construit : `node scripts/prod-smoke.mjs`.
+- Build Vercel séparé : `ASTRO_ADAPTER=vercel pnpm build`.
 
-Sur la cible Node standalone, le build et `node scripts/prod-smoke.mjs` vérifient le comportement d'exécution de l'artefact construit, la suite navigateur s'exécutant sur le serveur de développement ; sur la cible Vercel, seul le succès du build est vérifié, sans smoke d'exécution ni comportement d'hébergement, ceux-ci nécessitant un déploiement Vercel.
+Voir les parcours [VPS Node](vps/README.md), [Render](render/README.md) et [Vercel](vercel/README.md). Le build Vercel ne valide pas le runtime hébergé ni le stockage durable.
+
+## Cibles et maturité
+
+| Cible | Preuve disponible | Validation encore nécessaire |
+|---|---|---|
+| VPS Node standalone | Build Node et smoke test de production local en CI. | Installation sur le VPS cible, systemd, permissions, DNS/TLS, reverse proxy et test de restauration. |
+| VPS Docker Compose | Syntaxe Caddy validée ; configuration Compose et Dockerfile présents dans le dépôt. | Build Docker réel et démarrage complet de la stack Compose avec volumes, migrations, health checks et sauvegardes. |
+| Render Docker | Guides et références Render présents ; comportement applicatif et build Node vérifiés en CI. | Build de l'image Docker, exécution des migrations dans le bon contexte, disque persistant, déploiement et smoke test Render réels. |
+| Vercel SSR | Build Vercel exécuté en CI. | Smoke runtime réel, auth, migrations, stockage externe durable, uploads et documents de facturation. |
+
+Ne pas présenter une cible comme « validée en production » sur la seule base d'un build CI.
+
+## Contrôles publics du smoke test
+
+Ces chemins sont vérifiés par [prod-smoke.mjs](../../scripts/prod-smoke.mjs) sur l'artefact Node local :
+
+| Chemin | Ce que ça prouve |
+|---|---|
+| `/api/health` | Le serveur répond `200` et le corps indique `status=ok`. |
+| `/fr/legal` | La page légale répond et ne contient pas les placeholders recherchés par le smoke test. |
+| `/sitemap-index.xml` | Le sitemap répond en XML, utilise l'origine configurée et ne contient pas localhost. |
+| `/robots.txt` | Le fichier répond en texte, pointe vers le sitemap attendu et ne contient pas localhost. |
+
+La règle de health check Render est décrite dans [Health checks](render/reference/health-checks.md). Le smoke test ne remplace pas un contrôle sur le domaine public réel.
+
+## Vérifications manuelles avant mise en ligne
+
+- [ ] Le domaine résout vers la plateforme attendue.
+- [ ] HTTPS et le certificat sont valides.
+- [ ] `/api/health` répond depuis l'extérieur.
+- [ ] Les logs ne révèlent pas d'erreur de démarrage ou de migration.
+- [ ] Une connexion admin fonctionne.
+- [ ] Un email transactionnel de test est effectivement délivré.
+- [ ] Un upload est conservé après redémarrage/redéploiement.
+- [ ] Un document de facturation est généré, stocké et relu.
+- [ ] Une sauvegarde de la base et des fichiers existe.
+- [ ] Une restauration a été testée dans un environnement isolé.
+
+Pour les règles communes, voir [Checklist de production](shared/production-checklist.md), [PostgreSQL et migrations](shared/database-and-migrations.md) et [Stockage persistant](shared/persistent-storage.md).
+
+## Anciennes sections — compatibilité
+
+Ces titres conservent les anciennes ancres documentaires. Les contenus actuels ont été renommés pour mieux séparer contrôles automatiques et validations hébergées.
+
+## Commandes locales
+
+Voir [Contrôles automatisés](#controles-automatises).
+
+## Cibles de build
+
+Voir [Cibles et maturité](#cibles-et-maturite).
 
 ## Contrôles publics
 
-Ces contrôles sont ceux de [prod-smoke.mjs](../../scripts/prod-smoke.mjs).
-
-| Chemin | Ce que ça prouve |
-| --- | --- |
-| `/api/health` | Le serveur répond `200` et le corps indique `status=ok`. C'est aussi la condition de disponibilité attendue par Render. |
-| `/fr/legal` | La page légale répond `200`, avec `lang="fr"`, et ne contient ni placeholder « À compléter », ni jeton `{{variable}}` non résolu, ni « [To be completed] ». |
-| `/sitemap-index.xml` | Le sitemap répond `200`, est servi en XML, utilise l'origine de production et ne contient ni `localhost` ni `127.0.0.1`. |
-| `/robots.txt` | Le fichier répond `200`, est servi en `text/plain`, pointe vers le sitemap de production et ne contient ni `localhost` ni `127.0.0.1`. |
-
-La règle de succès d'un health check Render est décrite dans [Health checks](../onrender/health-checks.md#2-succès-échec-et-en-tête-host). La surveillance en production repose sur les logs Render, `/api/health` et des contrôles `curl -I` ; il n'y a ni APM ni suivi d'erreurs centralisé, d'après [learn.md](../operations/learn.md).
-
-La validation réelle de Caddy n'est pas faite par `prod-smoke.mjs` : celui-ci ne vérifie que le texte du `Caddyfile`. Voir [Limites connues](known-limits.md#limites-connues).
+Voir [Contrôles publics du smoke test](#controles-publics-du-smoke-test).

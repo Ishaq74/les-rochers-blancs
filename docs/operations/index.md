@@ -1,21 +1,37 @@
-# Opérations — base Render, déploiement et maintenance
+# Opérations et maintenance
 
-Cette section couvre les modes de déploiement, la base PostgreSQL et la maintenance après mise en ligne. Chaque fait est cité ; aucun libellé d'interface non documenté n'est utilisé.
+Cette ancienne adresse est conservée pour compatibilité. L'index canonique est désormais [Opérations et maintenance](README.md).
+
+## Guides de maintenance
+
+Voir [Base de données](database/README.md), [Incidents](incidents/README.md), [Sauvegarde et restauration](backup-restore/README.md) et [Contenu](content/README.md).
+
+## Références techniques
+
+Voir [Références transversales](../reference/README.md).
+
+## Concepts
+
+Voir [Concepts d'exploitation](concepts/README.md).
+
+## Anciennes sections — compatibilité
+
+## Opérations — base Render, déploiement et maintenance
+
+Voir [l'index canonique](README.md).
 
 ## Quick starts
 
-- [Déployer sur un VPS IONOS](guides/deployer-sur-vps-ionos.md) — premier serveur Node en production.
-- [Déployer sur Vercel](guides/deployer-sur-vercel.md) — premier déploiement sans serveur.
-- [Déployer sur Render](guides/deployer-sur-render.md) — premier service Docker.
+Les démarrages de plateforme se trouvent dans [Déploiement](../deployment/README.md).
 
 ## Learn
 
-Les concepts et leur ordre d'apprentissage sont dans [Learn](learn.md).
+Voir [Concepts d'exploitation](concepts/README.md).
 
 ## Guides
 
-Les tâches sont dans les [Guides](guides/deployer-sur-render.md).
+Voir les index de dossiers ci-dessus.
 
 ## Reference
 
-Les signatures et les variables sont dans la [Reference](reference/DATABASE_URL.md). Les bases du déploiement sont décrites dans la section « Déploiement avec base managée (production) » du [README](../../README.md).
+Voir [Références transversales](../reference/README.md).

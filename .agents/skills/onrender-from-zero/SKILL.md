@@ -1,29 +1,43 @@
 ---
 name: onrender-from-zero
-description: Reconstruire l'environnement Render (Postgres + Web Service) depuis zéro, étape par étape, avec des libellés vérifiés uniquement.
+description: Reconstruire volontairement un environnement Render existant (Postgres + Web Service) après sauvegardes testées, en suivant le runbook distinct et les sources vérifiées.
 disable-model-invocation: true
 ---
 
-# Onrender : repartir de zéro
+# Onrender : reconstruire un environnement existant
 
-Cette procédure sert quand l'environnement Render doit être supprimé puis recréé. Elle ne contient aucun libellé d'interface inventé : chaque nom de champ ou de bouton vient des docs officielles `render.com/docs` ou de la capture du tableau de bord faite par le propriétaire.
+Ce parcours est **destructif**. Il ne sert ni à la première installation, ni à une mise à jour normale.
 
-## Étapes
+## Sources obligatoires
 
-1. Lis `docs/deployment/from-zero.md` et `docs/onrender/README.md` avant toute action.
-   **Critère :** tu connais l'ordre des étapes et tu sais quelles valeurs sont secrètes.
+1. Lis [Reconstruction Render](../../../docs/deployment/render/rebuild-existing.md).
+2. Lis [l'index des références Render](../../../docs/deployment/render/reference/README.md) et les recherches de sources primaires dans [Research — Render](../../../docs/research/platforms/render/README.md).
+3. Pour créer un environnement neuf sans supprimer de ressource existante, suis plutôt [Première installation Render](../../../docs/deployment/render/first-install.md).
+4. Pour publier une nouvelle version en conservant les données, suis [Mise à jour Render](../../../docs/deployment/render/updates.md).
 
-2. Lance l'assistant interactif avec le fichier d'environnement Render :
+## Portes de sécurité avant toute suppression
 
-   ```bash
-   ENV_FILE=.env.render bash scripts/onrender-from-zero.sh
-   ```
+- Identifier précisément le workspace, le service, la base, le disque et le domaine concernés.
+- Vérifier l'existence des sauvegardes PostgreSQL **et** des fichiers persistants ; une sauvegarde DB seule ne couvre pas uploads/factures.
+- Tester la restauration dans un environnement isolé et consigner le résultat.
+- Vérifier que les sauvegardes sont indépendantes des ressources qui vont être supprimées.
+- Consigner les identifiants des ressources, la fenêtre d'interruption, la stratégie DNS, les pertes possibles et le plan de retour arrière.
+- Obtenir une confirmation explicite du propriétaire avant toute action destructive.
 
-   Il ouvre les URL, demande chaque valeur, cache les secrets et écrit les valeurs dans `.env.render`.
-   **Critère :** le résumé final `Setup complete` s'affiche, ou tu sais exactement quelles valeurs restent à poser à la main.
+Ne jamais déduire qu'une sauvegarde est exploitable de sa seule existence. Ne jamais commencer par supprimer le service ou la base.
 
-3. Exécute les vérifications de `docs/deployment/verification.md` : `pnpm check:migrations`, `pnpm check`, `pnpm build`, `node scripts/prod-smoke.mjs`, puis les contrôles publics `/api/health`, `/fr/legal`, `/sitemap-index.xml` et `/robots.txt`.
-   **Critère :** chaque commande passe et chaque contrôle public renvoie le code attendu.
+## Exécution assistée
 
-4. Si un libellé d'interface ou une valeur manque dans les docs, arrête-toi et demande au propriétaire. N'imagine ni bouton, ni menu, ni variable d'environnement injectée automatiquement.
-   **Critère :** aucune affirmation n'est faite en dehors des sources citées.
+Le propriétaire peut lancer l'assistant existant :
+
+```bash
+ENV_FILE=.env.render bash scripts/onrender-from-zero.sh
+```
+
+L'assistant interactif ne remplace pas les préconditions de sauvegarde et de confirmation ci-dessus. Il ne doit pas être exécuté tant que ces portes ne sont pas satisfaites.
+
+## Vérification
+
+Utilise les critères de [Vérification du déploiement](../../../docs/deployment/verification.md) et les commandes centrales dans [Commandes et scripts](../../../docs/reference/commands.md). Ne présente pas une reconstruction comme réussie sans vérifier base, fichiers, email, facturation, accès et domaine sur le nouvel environnement.
+
+Si un libellé d'interface ou une valeur manque dans la documentation officielle actuelle, arrête-toi et demande au propriétaire. N'invente ni bouton, ni menu, ni variable injectée automatiquement. Les logs du tableau de bord Render ne sont pas accessibles ici ; demander le message exact plutôt que d'inférer une cause.

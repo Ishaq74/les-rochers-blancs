@@ -1,35 +1,21 @@
 # Déployer sur Render
 
-Ce guide déploie l'application sur Render avec une base PostgreSQL managée. Il aboutit à une application qui répond sur son origine publique.
+> **Page historique conservée pour les anciens liens.** Ne l'utilisez pas comme procédure opérationnelle ; ses instructions d'origine sont remplacées par les guides canoniques.
 
 ## Ce que ça suppose
 
-Aucune lecture préalable. Les concepts rencontrés sont reliés à leur home : [Origine publique](../learn.md#origine-publique), [Base managée Render](../learn.md#base-managee-render), [TLS de la base](../learn.md#tls-de-la-base) et [Migration Drizzle](../learn.md#migration-drizzle).
+Consultez les prérequis communs dans [Configuration commune](../../deployment/shared/configuration.md).
 
 ## Étapes
 
-1. Configurez le déploiement dans le tableau de bord Render. Le dépôt ne contient pas de `render.yaml`. L'image est construite depuis `Dockerfile`. [Base managée Render](../learn.md#base-managee-render).
+- [Première installation sur Render](../../deployment/render/first-install.md)
+- [Mettre à jour un déploiement Render](../../deployment/render/updates.md)
+- [Migrations Drizzle sur Render](../../deployment/render/migrations.md)
+- [Disque persistant Render](../../deployment/render/persistent-disk.md)
+- [Reconstruire un environnement Render existant](../../deployment/render/rebuild-existing.md)
 
-2. Définissez [`DATABASE_URL`](../reference/DATABASE_URL.md) avec `?sslmode=require` dans les variables Render. Ne commitez jamais ces valeurs. [TLS de la base](../learn.md#tls-de-la-base).
-
-3. Définissez [`SITE_URL`](../reference/SITE_URL.md) dans Render et dans le fichier local `.env.render`. `BETTER_AUTH_URL` reste seulement un alias déprécié. La résolution de cette origine est décrite dans [Origine publique](../learn.md#origine-publique).
-
-4. Lancez la chaîne de migration avant l'application : [`pnpm db:wait`](../reference/pnpm-db-wait.md), puis [`pnpm db:baseline`](../reference/pnpm-db-baseline.md), puis [`pnpm db:migrate`](../reference/pnpm-db-migrate.md). [Migration Drizzle](../learn.md#migration-drizzle).
-
-5. Vérifiez la base avec [`pnpm db:check`](../reference/pnpm-db-check.md) et l'application avec `/api/health`. [Santé et observation](../learn.md#sante-et-observation).
+La procédure historique mélangeait installation, mise à jour et configuration de ressources. Ces opérations sont maintenant séparées ; la reconstruction peut détruire une base ou des fichiers.
 
 ## Résultat complet
 
-```text
-# Tableau de bord Render :
-#   Build : Dockerfile
-#   Variables : DATABASE_URL (?sslmode=require), SITE_URL, BETTER_AUTH_SECRET
-#   Ajouter aussi INVOICE_ISSUER_*, le SMTP réel et un disque persistant /app/storage
-#   Aucun render.yaml ; .env.render n'entre jamais dans l'image
-
-pnpm db:wait && pnpm db:baseline && pnpm db:migrate
-pnpm db:check
-curl -I https://<ORIGINE_PUBLIQUE>/api/health
-```
-
-L'application répond sur son origine publique. La procédure canonique complète — identité vendeur, SMTP, persistance et vérifications — est dans [RENDER-DE-A-Z.md](../../deployment/RENDER-DE-A-Z.md).
+Voir [Vérification du déploiement](../../deployment/verification.md) et [Checklist de production](../../deployment/shared/production-checklist.md).

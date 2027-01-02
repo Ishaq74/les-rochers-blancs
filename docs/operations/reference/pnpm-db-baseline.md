@@ -1,9 +1,5 @@
-# pnpm db:baseline
+# pnpm db baseline
 
-```text
-pnpm db:baseline
-```
+> Ancienne fiche conservée pour compatibilité.
 
-`pnpm db:baseline` exécute `scripts/db-baseline.ts`. Sur une base déjà remplie, il marque comme appliquées toutes les migrations du journal `drizzle/meta/_journal.json`, mais seulement si toutes les tables attendues sont présentes. Sur une base vide, il ne fait rien. Il refuse un schéma partiel ou étranger et n'écrit alors rien dans `drizzle.__drizzle_migrations`.
-
-Voir [Baseline d'un schéma existant](../learn.md#baseline-dun-schema-existant).
+La référence canonique est [Commandes et scripts du dépôt](../../reference/commands.md#pnpm-db-baseline).
