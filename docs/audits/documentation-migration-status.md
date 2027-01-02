@@ -22,15 +22,15 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 
 | Contrôle attendu | Réalisation | État |
 |---|---|---|
-| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert : workflow #53230044913, commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
-| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert : 148 fichiers Markdown contrôlés par workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
-| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`, workflow #53230044913, commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
-| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré après remplacement et contrôle vert, confirmé par le workflow #53230044913 sur la tête actuelle testée. |
+| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert : workflow #53231115448, commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09`. |
+| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert : 148 fichiers Markdown contrôlés par workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09`. |
+| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`, workflow #53231115448, commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09`. |
+| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré après remplacement et contrôle vert, confirmé par le workflow #53231115448 sur la tête actuelle testée. |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
-| `pnpm check:migrations` et `pnpm check` | Contrôle migration, typecheck, i18n, contraste, contrats et suite Vitest. | Verts dans le workflow #53230044913 : 135 fichiers de tests, 675 tests réussis. |
-| Build et QA applicative | Build Node, migrations, seed, compte QA, smoke test serveur, deep browser suite, QA smoke et browser smoke. | Tous réussis dans le workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
-| Build de cibles et configuration | Build Vercel avec `ASTRO_ADAPTER=vercel` et validation Caddy. | Réussis dans le workflow #53230044913. Le build Docker/Compose complet n'est pas exécuté par cette CI. |
-| Restauration technique DB + fichiers | `scripts/check-backup-restore.sh` : dump/restauration PostgreSQL 17 sur base jetable, archives uploads/factures synthétiques, vérification SHA-256. | Réussi dans le workflow #53230044913 le 2 janvier 2027 ; aucun hôte VPS/Render/Vercel réel n'est inclus dans cet exercice. |
+| `pnpm check:migrations` et `pnpm check` | Contrôle migration, typecheck, i18n, contraste, contrats et suite Vitest. | Verts dans le workflow #53231115448 : 135 fichiers de tests, 675 tests réussis. |
+| Build et QA applicative | Build Node, migrations, seed, compte QA, smoke test serveur, deep browser suite, QA smoke et browser smoke. | Tous réussis dans le workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09`. |
+| Build de cibles et configuration | Build Vercel avec `ASTRO_ADAPTER=vercel` et validation Caddy. | Réussis dans le workflow #53231115448. Le build Docker/Compose complet n'est pas exécuté par cette CI. |
+| Restauration technique DB + fichiers | `scripts/check-backup-restore.sh` : dump/restauration PostgreSQL 17 sur base jetable, archives uploads/factures synthétiques, vérification SHA-256. | Réussi dans le workflow #53231115448 le 2 janvier 2027 ; aucun hôte VPS/Render/Vercel réel n'est inclus dans cet exercice. |
 
 ## Sécurité des commandes de seed
 
@@ -38,7 +38,7 @@ La revue de `scripts/seed.ts`, `scripts/seed-manifest.ts` et `src/database/data/
 
 ## Blocages et validations opérationnelles — non déclarées faites
 
-Le workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` a terminé avec **failure uniquement à l'étape finale** `pnpm audit --audit-level moderate`. Toutes les étapes précédentes ont réussi : `check-docs` (148 fichiers), `pnpm check:migrations`, `pnpm check` (135 fichiers de tests / 675 tests), build Node, migrations de base, seed, création du compte QA, exercice isolé PostgreSQL + archives fichiers, smoke test du serveur, deep browser suite, QA smoke, browser smoke, build Vercel et validation Caddy. L'audit final signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé ; l'audit a été placé à la fin afin de ne pas interrompre les contrôles demandés par ce plan.
+Le workflow #53231115448 sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09` a terminé avec **failure uniquement à l'étape finale** `pnpm audit --audit-level moderate`. Toutes les étapes précédentes ont réussi : `check-docs` (148 fichiers), `pnpm check:migrations`, `pnpm check` (135 fichiers de tests / 675 tests), build Node, migrations de base, seed, création du compte QA, exercice isolé PostgreSQL + archives fichiers, smoke test du serveur, deep browser suite, QA smoke, browser smoke, build Vercel et validation Caddy. L'audit final signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé ; l'audit a été placé à la fin afin de ne pas interrompre les contrôles demandés par ce plan.
 
 | Sujet | Preuve nécessaire avant de déclarer validé |
 |---|---|
