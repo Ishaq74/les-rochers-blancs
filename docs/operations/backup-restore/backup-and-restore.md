@@ -23,7 +23,7 @@ Prévoyez séparément une copie protégée des fichiers persistants et de la sa
 
 Le service applicatif s'appelle app et monte les volumes nommés sur /app/storage/uploads et /app/storage/invoices. Le service backup ne les inclut pas. Arrêtez l'application avant la copie afin de figer les écritures, mais laissez PostgreSQL en service :
 
-\`\`\`bash
+```bash
 set -euo pipefail
 umask 077
 BACKUP_DIR="/mnt/backups/les-rochers-blancs/$(date -u +%Y%m%dT%H%M%SZ)"
@@ -55,7 +55,7 @@ docker run --rm -v "$INVOICES_VOLUME:/source:ro" -v "$BACKUP_DIR:/backup" alpine
 )
 docker compose start app
 trap - EXIT
-\`\`\`
+```
 
 Le dossier BACKUP_DIR doit être sur un volume ou un stockage distinct de l'hôte de production et doit ensuite être copié vers une destination indépendante. Si l'une des commandes échoue, le trap redémarre le service applicatif ; considérez la sauvegarde comme incomplète et ne supprimez pas les archives antérieures.
 
@@ -63,7 +63,7 @@ Le dossier BACKUP_DIR doit être sur un volume ou un stockage distinct de l'hôt
 
 Conditions préalables : disposer des variables exportées DATABASE_URL, UPLOADS_DIR et INVOICE_DOCUMENTS_DIR via le gestionnaire de secrets ; vérifier que la destination est indépendante du disque applicatif ; coordonner l'arrêt de tous les processus qui écrivent dans les fichiers. L'exemple arrête l'application Node pour éviter un décalage entre le dump et les archives fichiers :
 
-\`\`\`bash
+```bash
 set -euo pipefail
 test -n "$DATABASE_URL" && test -n "$UPLOADS_DIR" && test -n "$INVOICE_DOCUMENTS_DIR"
 umask 077
@@ -89,7 +89,7 @@ tar --create --gzip --file="$BACKUP_DIR/invoices.tar.gz" --directory="$INVOICE_D
 )
 sudo systemctl start les-rochers-blancs
 trap - EXIT
-\`\`\`
+```
 
 Copiez BACKUP_DIR vers la destination indépendante, vérifiez à nouveau les sommes après transfert et consignez la rétention. Si l'arrêt, le dump ou l'archivage échoue, ne poursuivez pas une reconstruction ou une mise à jour destructive.
 
@@ -112,7 +112,7 @@ Les disques persistants Render reçoivent automatiquement un snapshot toutes les
 
 Les variables RESTORE_DATABASE_URL, RESTORE_UPLOADS_DIR et RESTORE_INVOICES_DIR doivent viser une base vide et deux répertoires neufs. BACKUP_DIR doit pointer vers la copie vérifiée de la sauvegarde :
 
-\`\`\`bash
+```bash
 set -euo pipefail
 test -n "$RESTORE_DATABASE_URL" && test -n "$RESTORE_UPLOADS_DIR" \
   && test -n "$RESTORE_INVOICES_DIR" && test -n "$BACKUP_DIR"
@@ -133,7 +133,7 @@ tar --extract --gzip --file="$BACKUP_DIR/invoices.tar.gz" \
   --directory="$RESTORE_INVOICES_DIR"
 
 DATABASE_URL="$RESTORE_DATABASE_URL" pnpm exec tsx scripts/db-check.ts
-\`\`\`
+```
 
 La base cible doit être créée au préalable par l'administrateur avec les droits adaptés. La commande pg_restore ci-dessus n'utilise pas --clean : elle restaure dans une base vide et n'efface donc pas les objets d'une autre base. Pour l'export SQL compressé produit par le service Compose, utilisez gzip -dc "$BACKUP_DIR/database.sql.gz" | psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 après avoir préparé une base vide.
 
@@ -150,11 +150,11 @@ La base cible doit être créée au préalable par l'administrateur avec les dro
 
 ### Exercice automatisé en CI
 
-scripts/check-backup-restore.sh réalise une restauration isolée sur la base PostgreSQL 17 jetable de GitHub Actions et restaure deux archives de fichiers de test (uploads et factures), puis vérifie leurs sommes SHA-256. L'exercice est exécuté après migrations, seed et création du compte de test. Il couvre le round-trip technique des commandes ; il ne valide pas les volumes, comptes, règles réseau ou sauvegardes d'un hébergeur réel.
+Le 2 janvier 2027, le script `scripts/check-backup-restore.sh` a réussi dans le workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c`. Le test utilise la base PostgreSQL 17 jetable de GitHub Actions après migrations et seed : il réalise un `pg_dump`, restaure dans une base neuve via `pg_restore`, et vérifie les données restaurées. Il crée aussi deux archives synthétiques (uploads et factures), les extrait dans des répertoires neufs et vérifie leurs sommes SHA-256. Le log CI confirme : `Backup/restore smoke passed: PostgreSQL data, uploads archive, invoice archive, and SHA-256 checks.` Ce test prouve le round-trip technique en CI, mais pas la restauration des véritables volumes ni une restauration sur un hébergeur réel.
 
 ## État de validation
 
-La présence d'un service de sauvegarde ou d'un export ne prouve pas qu'une restauration fonctionne. Le round-trip PostgreSQL + archives de fichiers synthétiques est couvert par le smoke test CI, mais les sauvegardes des volumes persistants réels restent à configurer et les restaurations sur VPS/Render/Vercel restent à exercer dans leurs environnements. Le dépôt ne fournit pas actuellement une sauvegarde automatisée de l'ensemble des volumes applicatifs ; cette partie doit être fournie par l'exploitation de la plateforme ou une stratégie externe.
+La présence d'un service de sauvegarde ou d'un export ne prouve pas qu'une restauration fonctionne sur un hébergeur réel. Le round-trip isolé PostgreSQL + archives fichiers synthétiques est validé par le workflow #53230044913 (2 janvier 2027). Les sauvegardes des volumes persistants réels et les restaurations sur VPS/Render/Vercel restent à configurer et à tester dans leurs environnements. Le dépôt ne fournit pas actuellement une sauvegarde automatisée de l'ensemble des volumes applicatifs ; cette partie doit être fournie par l'exploitation de la plateforme ou une stratégie externe.
 
 ## Anciennes sections — compatibilité
 

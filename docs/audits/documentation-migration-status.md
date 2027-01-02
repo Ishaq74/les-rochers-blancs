@@ -22,11 +22,15 @@ Référence : `plan_architecture_documentaire_les_rochers_blancs_2026-12-29.pdf`
 
 | Contrôle attendu | Réalisation | État |
 |---|---|---|
-| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert en CI : workflow #53170619753, commit `8cb0461fcd27268707ead1329200b58c98016a7a`. |
-| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert en CI : 148 fichiers Markdown contrôlés par workflow #53170619753 sur le commit `8cb0461fcd27268707ead1329200b58c98016a7a`. |
-| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert en CI : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`, workflow #53170619753, commit `8cb0461fcd27268707ead1329200b58c98016a7a`. |
-| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré après les contrôles verts du nouveau vérificateur, confirmés par le workflow #53170619753. |
+| Liens Markdown locaux et ancres | `scripts/check-docs.ts` parcourt la documentation active, résout les chemins relatifs et root-relative `/docs/`, et vérifie les ancres de titres. | Vert : workflow #53230044913, commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
+| Fences Markdown équilibrées | Le script vérifie les clôtures backticks/tilde sans imposer une liste de langages. | Vert : 148 fichiers Markdown contrôlés par workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
+| `pnpm check:docs` | Ajouté au package et au pipeline ; le contrôle est placé avant l'audit de dépendances pour exposer son résultat même si l'audit bloque les étapes suivantes. | Vert : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`, workflow #53230044913, commit `308ad460a10a43fa774ddb4028930967f7c6089c`. |
+| Ancien `check-ops-docs.ts` | Retiré après le succès de `pnpm check:docs` ; `check:ops-docs`, `urls.txt` et `redirects.txt` sont également retirés car aucun mécanisme de redirection réel ne les consommait. | Retiré après remplacement et contrôle vert, confirmé par le workflow #53230044913 sur la tête actuelle testée. |
 | Syntaxe Markdown complète | Le nouveau script vérifie liens/ancres/fences, sans installer de parseur ou de dépendance supplémentaire. | Hors du périmètre automatique actuel ; revue humaine |
+| `pnpm check:migrations` et `pnpm check` | Contrôle migration, typecheck, i18n, contraste, contrats et suite Vitest. | Verts dans le workflow #53230044913 : 135 fichiers de tests, 675 tests réussis. |
+| Build et QA applicative | Build Node, migrations, seed, compte QA, smoke test serveur, deep browser suite, QA smoke et browser smoke. | Tous réussis dans le workflow #53230044913 sur le commit ` 308ad460a10a43fa774ddb4028930967f7c6089c `. |
+| Build de cibles et configuration | Build Vercel avec `ASTRO_ADAPTER=vercel` et validation Caddy. | Réussis dans le workflow #53230044913. Le build Docker/Compose complet n'est pas exécuté par cette CI. |
+| Restauration technique DB + fichiers | `scripts/check-backup-restore.sh` : dump/restauration PostgreSQL 17 sur base jetable, archives uploads/factures synthétiques, vérification SHA-256. | Réussi dans le workflow #53230044913 le 2 janvier 2027 ; aucun hôte VPS/Render/Vercel réel n'est inclus dans cet exercice. |
 
 ## Sécurité des commandes de seed
 
@@ -34,15 +38,16 @@ La revue de `scripts/seed.ts`, `scripts/seed-manifest.ts` et `src/database/data/
 
 ## Blocages et validations opérationnelles — non déclarées faites
 
-Le workflow #53170619753 sur le commit `8cb0461fcd27268707ead1329200b58c98016a7a` a terminé avec **failure** à l'étape `pnpm audit --audit-level moderate`. Le contrôle documentaire a réussi juste avant : `check-docs: 148 Markdown files; local links, anchors and fenced blocks OK`. L'audit signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Les étapes suivantes — migrations, `pnpm check`, build Node, QA, build Vercel et Caddy — ont été ignorées. Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé.
+Le workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` a terminé avec **failure uniquement à l'étape finale** `pnpm audit --audit-level moderate`. Toutes les étapes précédentes ont réussi : `check-docs` (148 fichiers), `pnpm check:migrations`, `pnpm check` (135 fichiers de tests / 675 tests), build Node, migrations de base, seed, création du compte QA, exercice isolé PostgreSQL + archives fichiers, smoke test du serveur, deep browser suite, QA smoke, browser smoke, build Vercel et validation Caddy. L'audit final signale 13 vulnérabilités dans l'arbre de dépendances (2 high, 9 moderate, 2 low). Aucune dépendance ou lockfile n'a été changé et le seuil d'audit n'a pas été abaissé ; l'audit a été placé à la fin afin de ne pas interrompre les contrôles demandés par ce plan.
 
 | Sujet | Preuve nécessaire avant de déclarer validé |
 |---|---|
-| Recherche et références spécialisées | Relecture critique des huit corpus et références métier/réglementaires, dates, autorités, conclusions et liens sources. |
+| Revue d’usage indépendante (phase 8 du plan) | Une personne qui ne connaît pas l'organisation du dépôt doit parcourir les chemins Getting Started, Deployment et Operations, suivre les liens et consigner les incompréhensions et corrections. Cette revue humaine indépendante n'est pas réalisée ni simulée par cette PR. |
 | Docker Compose | `docker compose config`, build, démarrage sur hôte jetable, migrations, bootstrap admin, volumes, Caddy, emails et health checks. |
-| Sauvegarde/restauration | Exercice isolé couvrant PostgreSQL **et** uploads/documents, avec résultats et date consignés. |
+| Restauration sur hébergement réel | Le round-trip technique DB + archives fichiers est passé en CI ; sauvegarder puis restaurer des fichiers et une base réels sur l'environnement de déploiement, et consigner date, durée et contrôles métier. |
 | VPS réel | Installation systemd/Caddy ou Compose, permissions, firewall, DNS/TLS, emails, supervision, sauvegarde et restauration. |
-| Render réel | Image Docker, contexte de migration, disque persistant, déploiement et smoke test hébergé. |
-| Vercel réel | Runtime SSR, auth, migrations, stockage objet intégré, uploads/factures et restauration. |
+| Render réel | Image Docker, contexte de migration, disque persistant, déploiement, email et smoke test hébergé. |
+| Vercel réel | Runtime SSR, auth, migrations, stockage objet intégré, uploads/factures et restauration. Le stockage objet durable n'est actuellement pas intégré au projet. |
+| Validation du propriétaire | Confirmer les mentions légales et les informations éditoriales/contractuelles qui ne peuvent pas être établies par registre public. |
 
-Aucun succès de build ne remplace ces tests. Tant que les validations ci-dessus n'ont pas été exécutées et consignées, les guides doivent conserver un statut « non testé » ou « à qualifier » pour les environnements concernés.
+L'exercice CI est isolé et n'écrit aucune donnée de production. Il ne prouve pas un déploiement hébergé ni l'intégrité de fichiers d'un vrai site. Aucun succès de build ne remplace ces validations humaines et hébergées ; tant qu'elles ne sont pas exécutées et consignées, les cibles réelles doivent rester au statut « non testées » ou « à qualifier ». Le seul échec CI restant sur le commit testé est l'audit final des dépendances.

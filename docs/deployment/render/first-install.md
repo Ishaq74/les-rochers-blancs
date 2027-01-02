@@ -4,13 +4,14 @@
 
 | Contrôle | État connu |
 |---|---|
-| Référence documentaire | Sources Render relues le 29 décembre 2026 ; code de référence audité au commit `d9ac65dfb2a4`. |
+| Référence documentaire | Sources Render relues le 29 décembre 2026 ; revalidation ciblée le 1er janvier 2027 ; code de référence initial audité au commit `d9ac65dfb2a4`. |
 | Branche/commit déployé sur Render | Aucun déploiement Render réel de cette branche n'est consigné. |
 | Build | Le workflow ne construit pas encore l'image Docker complète ; le build Node n'est pas une preuve de build Docker. |
 | Runtime hébergé | Web Service, health check, migrations et déploiement Render réel non testés sur ce commit. |
 | Services externes | PostgreSQL managé, disque persistant et fournisseur email réel à vérifier dans le workspace cible. |
-| Sauvegarde/restauration | PostgreSQL et fichiers persistants doivent être testés séparément ; aucun exercice complet n'est déclaré réussi. |
+| Sauvegarde/restauration | Round-trip automatisé PostgreSQL 17 + archives uploads/factures synthétiques réussi en CI (workflow #53230044913, 2 janvier 2027). Aucune restauration sur disque Render ou service Render réel n'a été exécutée. |
 | Limites restantes | Le runtime Docker minimal n'embarque pas les outils Drizzle ; le port `4321`, le disque et les restrictions SMTP/plan doivent être configurés explicitement. |
+| Validation CI (02/01/2027) | Workflow #53230044913 sur le commit `308ad460a10a43fa774ddb4028930967f7c6089c` : contrôles docs, migrations, tests, build et smoke tests passés ; l'essai isolé de restauration PostgreSQL + archives de fichiers synthétiques a réussi. Le runtime et la restauration sur la plateforme réelle restent non testés. |
 
 Ce parcours crée un nouvel environnement Render sans supprimer de ressource existante. Pour une mise à jour, voir [Mettre à jour un déploiement Render](updates.md). Pour une suppression/recréation volontaire, lire [Reconstruction d'un environnement existant](rebuild-existing.md).
 
