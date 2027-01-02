@@ -3,9 +3,9 @@
 - Date de l'inventaire : 29 décembre 2026.
 - Référence Git inspectée : `main`, commit `d9ac65dfb2a4c9ebea9b93dd915232772b58b116`.
 - Périmètre : les 60 fichiers Markdown sous `docs/`.
-- Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les documents de recherche volumineux et plusieurs notes spécialisées n'ont pas encore fait l'objet d'une relecture critique intégrale.
+- Méthode : inventaire Git récursif de l'état de référence, puis lectures ciblées du code et des fichiers de configuration associés aux guides (Dockerfile, Compose, Astro, scripts de migration, déploiement et seed). Les huit notes de recherche ont été relues intégralement et leur registre précise les dates de vérification, les sources, les conclusions et les limites. Les revalidations externes du 1er janvier 2027 sont ciblées : elles ne valent pas certification de tous les plans, interfaces ou environnements hébergés.
 - État du périmètre : 60 fichiers Markdown dans `docs/` sur le commit de référence ; 144 fichiers Markdown présents dans `docs/` sur la branche après ajout des index de sous-dossiers Research. Le comptage courant inclut aussi les pages de compatibilité ; il ne modifie pas le périmètre historique initial de 60 fichiers. Le comptage décrit l'état actuel de la branche et ne modifie pas le périmètre historique initial de 60 fichiers.
-- Statut : audit de structure et de cohérence ciblé, accompagné d'une refonte en cours. Ce n'est pas une certification technique ni une preuve de déploiement.
+- Statut : inventaire historique et matrice de migration conservés ; la réorganisation documentaire est mise en place sur la branche. Les contrôles de liens/fences et les tests automatisés sont consignés séparément. Ce n'est pas une certification technique ni une preuve de déploiement hébergé.
 
 ## Synthèse
 
@@ -133,14 +133,14 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 
 | Fichier | Devenir proposé |
 |---|---|
-| `research/french-invoicing-compliance.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/compliance/french-invoicing.md`. Relecture critique intégrale encore requise. |
-| `research/legal-identity-sources.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/legal/identity-sources.md`. Relecture critique intégrale encore requise. |
-| `research/reference-repos-astro.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/architecture/astro-reference-repositories.md`. Relecture critique intégrale encore requise. |
-| `research/render-health-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/health-checks.md`. Relecture critique intégrale encore requise. |
-| `research/render-postgres-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/postgres.md`. Relecture critique intégrale encore requise. |
-| `research/render-web-service-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/web-service.md`. Relecture critique intégrale encore requise. |
-| `research/vercel-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/vercel/primary-sources.md`. Relecture critique intégrale encore requise. |
-| `research/vps-ionos-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/vps/ionos.md`. Relecture critique intégrale encore requise. |
+| `research/french-invoicing-compliance.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/compliance/french-invoicing.md`. Note relue intégralement ; revalidation réglementaire à refaire avant décision légale. |
+| `research/legal-identity-sources.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/legal/identity-sources.md`. Note relue intégralement ; les informations privées/site web sont signalées comme restant à confirmer par le propriétaire. |
+| `research/reference-repos-astro.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/architecture/astro-reference-repositories.md`. Note relue intégralement ; les instantanés sont identifiés comme historiques, pas comme garantie de compatibilité actuelle. |
+| `research/render-health-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/health-checks.md`. Note relue intégralement ; contrôles externes ciblés consignés dans le registre Research. |
+| `research/render-postgres-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/postgres.md`. Note relue intégralement ; contrôles externes ciblés consignés dans le registre Research. |
+| `research/render-web-service-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/render/web-service.md`. Note relue intégralement ; contrôles externes ciblés consignés dans le registre Research. |
+| `research/vercel-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/vercel/primary-sources.md`. Note relue intégralement ; contrôles externes ciblés consignés dans le registre Research. |
+| `research/vps-ionos-primary.md` | Ancien chemin conservé comme renvoi ; contenu canonique regroupé sous `research/platforms/vps/ionos.md`. Note relue intégralement ; contrôles externes ciblés consignés dans le registre Research. |
 
 ## Constats transverses initiaux et traitement
 
@@ -151,7 +151,7 @@ L'action « conserver » signifie conserver le contenu et le rôle général, pa
 5. **Guides VPS/Vercel mal rangés — traité :** les pages sous `operations/guides/` sont des pointeurs de compatibilité vers `deployment/vps/` et `deployment/vercel/`.
 6. **Références Render parallèles — traité :** les fiches canoniques sont sous `deployment/render/reference/`; les quatre fichiers et l'index de l'ancien dossier `onrender/` ont été supprimés. Les recherches sont sous `research/platforms/render/`.
 7. **README racine concurrent — traité :** le README racine renvoie vers l'index documentaire et garde les informations de développement local.
-8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions #53167090966 sur le commit `a319cfae5540ede577c1aea515cf8f6cb4ffcc9e` le 1er janvier 2027 ; 146 fichiers Markdown ont été contrôlés (142 dans `docs/` et quatre à la racine). Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
+8. **Contrôle documentaire général — mis en place et exécuté :** `scripts/check-docs.ts` parcourt `docs/` et les documents racine retenus ; il vérifie les liens Markdown locaux, les ancres de titres et les fences équilibrées. `pnpm check:docs` a réussi dans le workflow GitHub Actions [#532311](https://github.com/Ishaq74/les-rochers-blancs/actions/runs/53231115448) sur le commit `19130d5ccfe8b9dd892c314806e1cd91517f0e09` le 2 janvier 2027 ; 148 fichiers Markdown ont été contrôlés (144 dans `docs/` et quatre à la racine). Le contrôle ne valide pas les liens externes, l'exactitude technique ni les déploiements réels.
 9. **Anciens manifestes d'URL — retirés :** `urls.txt` et `redirects.txt` n'étaient consommés par aucun mécanisme de redirection réel ; ils ont été supprimés avec l'ancien vérificateur.
 10. **Périmètre IONOS — traité dans la documentation :** le guide distingue IONOS Cloud/DCD des offres VPS grand public et sépare ces détails du parcours générique Linux.
 
@@ -191,7 +191,7 @@ Le nouveau contrôle `scripts/check-docs.ts` remplace progressivement le périm�
 - fences équilibrées sans liste fermée de langages ;
 - commande `pnpm check:docs`, appelée individuellement dans le workflow avant `pnpm audit` et à la fin de `pnpm check`.
 
-Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé à nouveau dans le workflow #53167090966 sur le SHA `a319cfae5540ede577c1aea515cf8f6cb4ffcc9e` (148 fichiers Markdown) ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
+Limites restantes : le nouveau script ne valide pas le contenu technique des procédures, les liens externes, la vérité des ancres dans les systèmes de publication tiers ni le comportement des déploiements. Le contrôle a passé dans le workflow [#532311](https://github.com/Ishaq74/les-rochers-blancs/actions/runs/53231115448) sur le SHA `19130d5ccfe8b9dd892c314806e1cd91517f0e09` (148 fichiers Markdown) ; l'ancien `check-ops-docs.ts` et ses manifestes sans consommateur ont été retirés.
 
 ## État de réalisation au moment de cette révision
 
@@ -208,7 +208,7 @@ Cet audit reste un document vivant. Il ne faut pas afficher un taux de compléti
 
 ## Limites de cet audit
 
-L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de référence audité, pas à l'état courant de la branche. Sur la branche de travail, le dépôt contient maintenant 138 pages Markdown sous `docs/`, y compris les destinations canoniques et les stubs de compatibilité. Cette refonte ne constitue pas une relecture ligne par ligne ni une validation d'exécution de chacun des documents. Avant de supprimer un stub, comparer son texte source, ses liens entrants et les références de code/CI qui le consomment.
+L'inventaire historique de 60/60 fichiers sous `docs/` se rapporte au commit de référence audité, pas à l'état courant de la branche. Sur la branche de travail, le dépôt contient maintenant 138 pages Markdown sous `docs/`, y compris les destinations canoniques et les stubs de compatibilité. Les huit notes de recherche ont été relues intégralement ; les guides de parcours, runbooks, références centrales et index structurants ont été relus à leur destination. Les archives et stubs sont explicitement historiques/de compatibilité et ne sont pas présentés comme des sources canoniques. Cette revue documentaire ne remplace ni une relecture d'usage indépendante par un nouvel arrivant ni une validation sur hébergement réel.
 
 ## Travaux restants avant une fusion sereine
 
