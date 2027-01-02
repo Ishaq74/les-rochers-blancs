@@ -535,13 +535,17 @@
   }
 }
 
-/* ===== Print Styles — one clean A4 page per restaurant menu ===== */
+/* ===== Print Styles — branded, readable A4 restaurant menus ===== */
 @page {
   size: A4;
-  margin: 12mm 14mm;
+  margin: 12mm 14mm 14mm;
 }
 
 @media print {
+  body {
+    background: Canvas !important;
+  }
+
   body > *:not(main),
   nav, footer, header,
   main > *:not(#menu) {
@@ -555,11 +559,22 @@
   }
 
   #menu {
+    --print-paper: Canvas;
+    --print-ink: CanvasText;
+    --print-muted: GrayText;
+    --print-primary: var(--forest);
+    --print-accent: var(--gold);
+    --print-border: color-mix(in srgb, CanvasText 18%, Canvas);
+
     display: block !important;
     padding: 0 !important;
     margin: 0 !important;
-    background: white !important;
+    background: var(--print-paper) !important;
+    color: var(--print-ink) !important;
+    color-scheme: light;
     overflow: visible !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   #menu > div {
     max-width: 100% !important;
@@ -579,110 +594,276 @@
     display: none !important;
   }
 
-  /* One compact branded line: brand ◆ menu name — price/dates. */
+  #menu .print-menu-document > * + * {
+    margin-block: 0 !important;
+  }
+
+  /* Branded cover header. */
   #menu .print-menu-header {
-    margin: 0 0 3mm !important;
-    padding: 0 0 1.5mm !important;
-    border-bottom: 1px solid #d1d5db !important;
+    margin: 0 0 6mm !important;
+    padding: 4mm 0 5mm !important;
+    border-top: 0.8mm solid var(--print-primary) !important;
+    border-bottom: 0.3mm solid var(--print-accent) !important;
+    text-align: center !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
     break-after: avoid;
     page-break-after: avoid;
   }
-  #menu .print-menu-header-line {
+  #menu .print-menu-brand-row {
     display: flex !important;
-    align-items: baseline !important;
+    align-items: center !important;
     justify-content: center !important;
-    flex-wrap: nowrap !important;
-    gap: 2mm !important;
-    white-space: nowrap !important;
-    line-height: 1.1 !important;
+    gap: 4mm !important;
+  }
+  #menu .print-menu-logo {
+    display: block !important;
+    width: 14mm !important;
+    height: 14mm !important;
+    border-radius: 3mm !important;
+    object-fit: cover !important;
+  }
+  #menu .print-menu-brand-copy {
+    text-align: left !important;
   }
   #menu .print-brand {
-    font-size: 11pt !important;
+    margin: 0 !important;
+    color: var(--print-primary) !important;
+    font-family: var(--font-display) !important;
+    font-size: 20pt !important;
     font-weight: 700 !important;
-    letter-spacing: 0.08em !important;
+    line-height: 1.05 !important;
+    letter-spacing: 0.02em !important;
+  }
+  #menu .print-brand-subtitle {
+    margin: 1.5mm 0 0 !important;
+    color: var(--print-muted) !important;
+    font-size: 8.5pt !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.16em !important;
     text-transform: uppercase !important;
   }
-  #menu .print-divider {
-    font-size: 7pt !important;
+  #menu .print-menu-ornament {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3mm !important;
+    margin: 4mm auto !important;
+  }
+  #menu .print-menu-ornament-line {
+    display: block !important;
+    width: 18mm !important;
+    height: 0 !important;
+    border-top: 0.3mm solid var(--print-accent) !important;
+  }
+  #menu .print-menu-diamond {
+    color: var(--print-accent) !important;
+    font-size: 6pt !important;
+    line-height: 1 !important;
   }
   #menu .print-menu-name {
-    font-size: 9.5pt !important;
+    margin: 0 !important;
+    color: var(--print-primary) !important;
+    font-family: var(--font-display) !important;
+    font-size: 26pt !important;
     font-weight: 700 !important;
+    line-height: 1.08 !important;
+    letter-spacing: 0.01em !important;
+  }
+  #menu .print-menu-description {
+    max-width: 125mm !important;
+    margin: 3mm auto 0 !important;
+    color: var(--print-muted) !important;
+    font-family: var(--font-heading) !important;
+    font-size: 10.5pt !important;
+    font-style: italic !important;
+    line-height: 1.4 !important;
   }
   #menu .print-menu-meta {
-    font-size: 8pt !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 2mm 3mm !important;
+    margin: 4mm 0 0 !important;
+  }
+  #menu .print-menu-price {
+    display: inline-block !important;
+    padding: 1.5mm 3mm !important;
+    border: 0.3mm solid var(--print-accent) !important;
+    border-radius: 99mm !important;
+    color: var(--wood) !important;
+    font-size: 10pt !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  #menu .print-menu-dates {
+    color: var(--print-muted) !important;
+    font-size: 9pt !important;
+    line-height: 1.3 !important;
   }
 
-  /* Category heading stays with its first dishes. */
-  #menu [data-menu-content] .space-y-5 {
+  /* Category titles stay with the dishes that follow them. */
+  #menu .print-menu-category {
+    margin: 0 0 5mm !important;
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  #menu .print-menu-category-header {
     margin: 0 0 3mm !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    text-align: center !important;
+    break-after: avoid;
+    page-break-after: avoid;
   }
-  #menu [data-menu-content] .space-y-5 > div:first-child {
+  #menu .print-menu-category-header h4 {
     margin: 0 !important;
-  }
-  #menu [data-menu-content] h4 {
-    font-size: 9.5pt !important;
+    padding: 0 !important;
+    border: 0 !important;
+    color: var(--print-primary) !important;
+    font-family: var(--font-heading) !important;
+    font-size: 13pt !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
     letter-spacing: 0.14em !important;
-    margin: 0 !important;
-    padding: 1mm 0 !important;
-    border-bottom: 1px solid #e5e7eb !important;
+    text-transform: uppercase !important;
   }
-  #menu [data-menu-content] .space-y-5 svg,
-  #menu [data-menu-content] .space-y-5 .h-px {
-    display: none !important;
+  #menu .print-menu-category-header > p {
+    margin: 1mm 0 0 !important;
+    color: var(--print-muted) !important;
+    font-size: 9pt !important;
+    font-style: italic !important;
+    line-height: 1.3 !important;
+  }
+  #menu .print-menu-category-ornament {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2.5mm !important;
+    margin: 2mm 0 0 !important;
+  }
+  #menu .print-menu-category-ornament .h-px {
+    display: block !important;
+    width: 14mm !important;
+    height: 0 !important;
+    border-top: 0.25mm solid var(--print-accent) !important;
+    background: transparent !important;
+  }
+  #menu .print-menu-category-ornament svg {
+    display: block !important;
+    width: 4mm !important;
+    height: 4mm !important;
+    color: var(--print-accent) !important;
   }
 
-  /* Two compact columns of dishes keep the whole card on one A4 page. */
-  #menu [data-menu-content] .grid {
+  /* One generous row per dish: readable on paper and in a shared PDF. */
+  #menu .print-menu-items {
+    display: block !important;
+  }
+  #menu .print-menu-document--columns .print-menu-items {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 0 6mm !important;
+    column-gap: 6mm !important;
   }
-  #menu .card-elevated {
-    box-shadow: none !important;
-    transform: none !important;
+  #menu .print-menu-item {
+    display: block !important;
+    margin: 0 !important;
+    padding: 2.5mm 0 !important;
     border: 0 !important;
-    border-bottom: 1px solid #e5e7eb !important;
+    border-bottom: 0.25mm solid var(--print-border) !important;
     border-radius: 0 !important;
     background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
-    margin: 0 !important;
   }
-  #menu .card-elevated > div:first-child {
+  #menu .print-menu-item > div:first-child {
     display: none !important;
   }
-  #menu .card-elevated > div:last-child {
-    padding: 1mm 0 !important;
+  #menu .print-menu-item-body {
+    padding: 0 !important;
   }
-  #menu .card-elevated h5 {
-    font-size: 9pt !important;
+  #menu .print-menu-item-top {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 3mm !important;
   }
-  #menu .card-elevated p {
+  #menu .print-menu-item-copy {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  #menu .print-menu-item-heading {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 1mm 1.5mm !important;
+  }
+  #menu .print-menu-item-name {
+    display: inline !important;
+    color: var(--print-ink) !important;
+    font-family: var(--font-heading) !important;
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+  }
+  #menu .print-menu-item-heading svg {
+    flex: none !important;
+    width: 3.5mm !important;
+    height: 3.5mm !important;
+    color: var(--print-primary) !important;
+  }
+  #menu .print-menu-item-heading svg[data-icon="mdi:star"] {
+    color: var(--print-accent) !important;
+  }
+  #menu .print-menu-item-heading > span {
+    padding: 0.2mm 1mm !important;
+    border: 0.25mm solid var(--print-primary) !important;
+    border-radius: 99mm !important;
+    background: transparent !important;
+    color: var(--print-primary) !important;
     font-size: 7.5pt !important;
     line-height: 1.2 !important;
-    margin: 0 !important;
   }
-  #menu .card-elevated .text-accent {
-    font-size: 8.5pt !important;
+  #menu .print-menu-item-description {
+    display: block !important;
+    margin: 1mm 0 0 !important;
+    overflow: visible !important;
+    color: var(--print-muted) !important;
+    font-size: 9pt !important;
+    line-height: 1.4 !important;
+    -webkit-line-clamp: unset !important;
+    -webkit-box-orient: unset !important;
+  }
+  #menu .print-menu-item-price {
+    flex: none !important;
+    margin: 0 !important;
+    color: var(--wood) !important;
+    font-family: var(--font-heading) !important;
+    font-size: 11pt !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
   }
 
-  #menu * {
-    color: #111 !important;
-  }
-  #menu .text-gray-400,
-  #menu .text-gray-500 {
-    color: #6b7280 !important;
-  }
   #menu .print-menu-footer {
+    margin-top: 4mm !important;
+    padding-top: 3mm !important;
+    border-top: 0.3mm solid var(--print-accent) !important;
     text-align: center !important;
-    margin-top: 3mm !important;
-    padding-top: 1mm !important;
-    border-top: 1px solid #d1d5db !important;
-    font-size: 7.5pt !important;
-    line-height: 1.1 !important;
-    white-space: nowrap !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #menu .print-menu-footer p {
+    margin: 0.5mm 0 !important;
+    color: var(--print-muted) !important;
+    font-size: 8.5pt !important;
+    line-height: 1.4 !important;
+    white-space: normal !important;
+  }
+  #menu .print-menu-footer .print-menu-footer-address {
+    color: var(--print-ink) !important;
+    font-weight: 600 !important;
   }
 }

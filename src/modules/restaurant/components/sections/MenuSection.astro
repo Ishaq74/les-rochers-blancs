@@ -108,7 +108,7 @@ const [
   menuTitle, menuSubtitle, vegetarianLabel, glutenFreeLabel, chefSignatureLabel,
   activeLabel, inactiveLabel, allYearLabel, menuPriceLabel, aLaCarteLabel, personLabel,
   printLabel, comingSoonLabel, availableFromLabel,
-  brandName,
+  brandName, heroSubtitle,
   contactAddress, contactPhone, contactEmail,
 ] = await Promise.all([
   contentLoaders.text('menuSection', 'title', lang, 'menuSection.title'),
@@ -126,6 +126,7 @@ const [
   contentLoaders.text('menuSection', 'comingSoon', lang, 'menuSection.comingSoon'),
   contentLoaders.text('menuSection', 'availableFrom', lang, 'menuSection.availableFrom'),
   contentLoaders.setting('brand_name', 'footer.brandName', lang),
+  contentLoaders.text('hero', 'subtitle', lang, 'hero.subtitle'),
   contentLoaders.setting('address', 'contact.addressValue', lang),
   contentLoaders.setting('phone', 'contact.phoneValue', lang),
   contentLoaders.setting('email', 'contact.emailValue', lang),
@@ -247,19 +248,34 @@ const [
         const menuCats = getCategoriesByMenu(menu.id);
         const activeNow = isMenuActive(menu.start_date, menu.end_date);
         const hasContent = menuCats.length > 0;
+        const useCompactPrint = itemCountFor(menu.id) > 8;
         return (
           <TabsContent value={menu.id} data-menu-content={menu.id}>
-            <div class="space-y-10">
+            <div class:list={['space-y-10 print-menu-document', useCompactPrint && 'print-menu-document--columns']}>
 
-              {/* ── Print-only branded header: one compact line (brand ◆ menu — price/dates) ── */}
+              {/* ── Print-only branded A4 header ── */}
               <div class="hidden print:block print-menu-header">
-                <div class="print-menu-header-line">
-                  <span class="print-brand">{brandName}</span>
-                  <span class="print-divider" aria-hidden="true">◆</span>
-                  <span class="print-menu-name">{menu.name}</span>
-                  <span class="print-menu-meta">
-                    {menu.price ? `${menu.price}€ / ${personLabel}` : aLaCarteLabel}{menu.start_date ? ` · ${formatMenuDate(menu.start_date, menu.end_date)}` : ''}
+                <div class="print-menu-brand-row">
+                  <img src="/icon-192.png" alt="" class="print-menu-logo" />
+                  <div class="print-menu-brand-copy">
+                    <p class="print-brand">{brandName}</p>
+                    <p class="print-brand-subtitle">{heroSubtitle}</p>
+                  </div>
+                </div>
+                <div class="print-menu-ornament" aria-hidden="true">
+                  <span class="print-menu-ornament-line"></span>
+                  <span class="print-menu-diamond">◆</span>
+                  <span class="print-menu-ornament-line"></span>
+                </div>
+                <h2 class="print-menu-name">{menu.name}</h2>
+                {menu.description && <p class="print-menu-description">{menu.description}</p>}
+                <div class="print-menu-meta">
+                  <span class="print-menu-price">
+                    {menu.price ? `${menu.price}€ / ${personLabel}` : aLaCarteLabel}
                   </span>
+                  {menu.start_date && (
+                    <span class="print-menu-dates">{formatMenuDate(menu.start_date, menu.end_date)}</span>
+                  )}
                 </div>
               </div>
 
@@ -346,8 +362,8 @@ const [
               {menuCats.map((category: any) => {
                 const categoryItems = getItemsByCategory(category.id);
                 return (
-                  <div class="space-y-5 print:space-y-3">
-                    <div class="text-center">
+                  <div class="space-y-5 print:space-y-3 print-menu-category">
+                    <div class="text-center print-menu-category-header">
                       <h4 class="heading-subsection print:text-sm print:font-bold print:uppercase print:tracking-widest print:mt-3 print:mb-0">
                         {category.name}
                       </h4>
@@ -356,16 +372,16 @@ const [
                           {category.description}
                         </p>
                       )}
-                      <div class="flex items-center justify-center gap-3 mt-4 print:mt-1 print:mb-0">
+                      <div class="flex items-center justify-center gap-3 mt-4 print:mt-1 print:mb-0 print-menu-category-ornament">
                         <div class="h-px w-16 bg-accent/40 print:w-10 print:bg-gray-300" />
                         <Icon name="mdi:silverware-variant" class="size-5 text-accent/50 print:size-3 print:text-gray-400" />
                         <div class="h-px w-16 bg-accent/40 print:w-10 print:bg-gray-300" />
                       </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-1 print:gap-0">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-1 print:gap-0 print-menu-items">
                       {categoryItems.map((item: any) => (
-                        <div class="group card-elevated overflow-hidden print:shadow-none print:border-0 print:rounded-none print:border-b print:border-gray-100 flex flex-row print:block">
+                        <div class="group card-elevated overflow-hidden print:shadow-none print:border-0 print:rounded-none print:border-b print:border-gray-100 flex flex-row print:block print-menu-item">
                           <div class="w-28 sm:w-32 shrink-0 overflow-hidden print:hidden">
                             <ImageFallback
                               src={item.image_url}
@@ -376,11 +392,11 @@ const [
                               imageClass="group-hover:scale-105 transition-transform duration-700 ease-out"
                             />
                           </div>
-                          <div class="p-4 flex-1 min-w-0 print:p-1.5 print:px-0">
-                            <div class="flex justify-between items-start gap-3 print:gap-1 print:items-baseline">
-                              <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap print:gap-1 print:inline">
-                                  <h5 class="heading-card group-hover:text-accent transition-colors print:text-xs print:font-semibold print:inline">
+                          <div class="p-4 flex-1 min-w-0 print:p-1.5 print:px-0 print-menu-item-body">
+                            <div class="flex justify-between items-start gap-3 print:gap-1 print:items-baseline print-menu-item-top">
+                              <div class="flex-1 min-w-0 print-menu-item-copy">
+                                <div class="flex items-center gap-2 flex-wrap print:gap-1 print:inline print-menu-item-heading">
+                                  <h5 class="heading-card group-hover:text-accent transition-colors print:text-xs print:font-semibold print:inline print-menu-item-name">
                                     {item.name}
                                   </h5>
                                   {item.is_signature && (
@@ -397,13 +413,13 @@ const [
                                   )}
                                 </div>
                                 {item.description && (
-                                  <p class="text-muted-foreground mt-1 text-sm leading-relaxed line-clamp-2 print:text-[10px] print:text-gray-500 print:mt-0 print:leading-tight">
+                                  <p class="text-muted-foreground mt-1 text-sm leading-relaxed line-clamp-2 print:text-[10px] print:text-gray-500 print:mt-0 print:leading-tight print-menu-item-description">
                                     {item.description}
                                   </p>
                                 )}
                               </div>
                               {item.price > 0 && (
-                                <div class="text-accent font-serif text-lg font-bold whitespace-nowrap print:text-xs print:text-gray-800">
+                                <div class="text-accent font-serif text-lg font-bold whitespace-nowrap print:text-xs print:text-gray-800 print-menu-item-price">
                                   {item.price.toFixed(0)}€
                                 </div>
                               )}
@@ -416,9 +432,10 @@ const [
                 );
               })}
 
-              {/* ── Print footer: one discreet line ── */}
+              {/* ── Print footer: contact details on two readable lines ── */}
               <div class="hidden print:block print-menu-footer">
-                <p>{contactAddress} — {contactPhone} — {contactEmail}</p>
+                <p class="print-menu-footer-address">{contactAddress}</p>
+                <p>{contactPhone} · {contactEmail}</p>
               </div>
             </div>
           </TabsContent>
